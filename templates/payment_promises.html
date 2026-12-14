@@ -26,5 +26,5 @@
 </div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save promise</button></div></form></div></div>
 <div class="modal fade" id="ppResetModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog"><form class="modal-content" id="ppResetForm"><div class="modal-header"><h5 class="modal-title">Reschedule promise</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><p id="ppResetLabel"></p><label class="form-label" for="ppResetDue">New date and time (Pakistan)</label><input class="form-control mb-3" id="ppResetDue" type="datetime-local" required><label class="form-label" for="ppReason">Reason (optional)</label><input class="form-control" id="ppReason" maxlength="200"><div class="alert alert-danger mt-3 d-none" id="ppResetError" role="alert"></div></div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save new time</button></div></form></div></div>
 {% endif %}
-<script src="{{ url_for('static', filename='payment_promises.js') }}?v=2"></script>
+<script src="{{ url_for('static', filename='payment_promises.js') }}?v=3"></script>
 {% endblock %}

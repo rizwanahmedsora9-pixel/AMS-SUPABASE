@@ -1,7 +1,7 @@
 ---
 title: API and Interface Specification
-doc_version: 1.0.3
-last_updated: 2026-12-12
+doc_version: 1.0.4
+last_updated: 2026-12-14
 owner: UNVERIFIED
 status: living
 update_triggers: endpoint/route/CLI/webhook/event contract change
@@ -32,7 +32,8 @@ update_triggers: endpoint/route/CLI/webhook/event contract change
   header, compared with `secrets.compare_digest` (`app/hooks.py:367–394`). Login form
   included. Skip only in `TESTING` unless `AMS_CSRF_ALWAYS`.
 - **JSON success:** `{"ok": true, ...}`; failure: `{"error": "..."}` (HTTP 400/403) or
-  flash+redirect for HTML.
+  flash+redirect for HTML. Payment Promises API endpoints return JSON `401` when unauthenticated;
+  only the HTML board route redirects to login.
 - **Permissions:** endpoint→permission mapping in `ENDPOINT_PERMISSION_MAP`
   (`app/services/constants.py:216`); `/api` blueprint has a deny-by-default floor
   (audit fix AMS-2026-1119-02, `app/blueprints/api.py`). Admin/root bypass.
@@ -64,7 +65,7 @@ update_triggers: endpoint/route/CLI/webhook/event contract change
 | GET | `/api/ui/theme` | login | — | theme (`api.py:19`) |
 | GET/POST | `/tasker/api/tasks` (+`/<id>`, `/action`, `/delete`, `/open_sale`, `/reset_deadline`, `/bulk_delete`) | login | JSON | Tasker CRUD (`blueprints/tasker/api.py`) |
 | GET | `/tasker/api/alarm_state`, `/board`, `/cleanup`, `/tabs` | login | — | board/alarm polling |
-| GET/POST | `/payment-promises/api/promises*` | login | JSON | promise CRUD |
+| GET/POST | `/payment-promises/api/*` | login; unauthenticated → JSON 401 | JSON | board, party search, alarm polling, promise CRUD; HTML board keeps login redirect |
 | GET | `/client-follow-up/api/board`, `/notes*`, `/tabs*` | login (allowlist 403 others) | JSON | follow-up board |
 | POST | `/import_export/upload`, `/uploads/<id>/start`, `/jobs/<id>/cancel` | admin-ish | multipart/JSON | import job lifecycle (`app/services/import_jobs.py:105–311`) |
 | GET | `/import_export/jobs/<id>/progress` | login | — | progress snapshot |
@@ -126,3 +127,4 @@ PY
 | 2026-12-10 | Initial API spec: 666 routes measured, contract families, regeneration snippet | AI agent (Arena) | CHG-0001 |
 | 2026-12-11 | Material Analysis print route documented | AI agent (Arena) | CHG-0003 |
 | 2026-12-12 | `/api/client_booking_status` gained optional `exclude_sale_id` (edit-form view) | AI agent (Arena) | CHG-0007 |
+| 2026-12-14 | Payment Promises API now returns JSON 401 to unauthenticated calls; board client handles non-JSON responses safely | AI agent (Arena) | CHG-0009 |

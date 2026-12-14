@@ -8,8 +8,21 @@
     function when(s) { return s ? esc(s.replace('T', ' ').slice(0, 16)) : '—'; }
     function showError(id, msg) { var box = el(id); if (!box) return; box.textContent = msg || ''; box.classList.toggle('d-none', !msg); }
     function api(url, body) {
-        return fetch(url, {method: body ? 'POST' : 'GET', credentials:'same-origin', headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined})
-            .then(function(r) { return r.json().then(function(data) { if (!r.ok) throw new Error(data.error || 'Request failed'); return data; }); });
+        var headers = {'Accept':'application/json'};
+        if (body) headers['Content-Type'] = 'application/json';
+        return fetch(url, {method: body ? 'POST' : 'GET', credentials:'same-origin', cache:'no-store', headers:headers, body: body ? JSON.stringify(body) : undefined})
+            .then(function(r) {
+                return r.text().then(function(text) {
+                    var data;
+                    try { data = text ? JSON.parse(text) : {}; }
+                    catch (_) {
+                        if (r.redirected) throw new Error('Your session may have expired. Refresh the page and sign in again.');
+                        throw new Error('The server returned an unexpected response (HTTP ' + r.status + '). Please refresh and try again.');
+                    }
+                    if (!r.ok) throw new Error(data.error || 'Request failed (HTTP ' + r.status + ').');
+                    return data;
+                });
+            });
     }
     function money(n) {
         var v = Number(n || 0);
@@ -32,7 +45,14 @@
         });
     }
     function refresh() {
-        return api('/payment-promises/api/board').then(function(d) { var next=JSON.stringify([d.promises,d.is_admin]); if (next !== fingerprint) { rows=d.promises; isAdmin=d.is_admin; fingerprint=next; render(); } showError('ppError',''); }).catch(function(e) { showError('ppError', 'Could not load promises: ' + e.message); });
+        return api('/payment-promises/api/board').then(function(d) { var next=JSON.stringify([d.promises,d.is_admin]); if (next !== fingerprint) { rows=d.promises; isAdmin=d.is_admin; fingerprint=next; render(); } showError('ppError',''); }).catch(function(e) {
+            fingerprint = null;
+            showError('ppError', 'Could not load promises: ' + e.message);
+            ['Pending', 'Completed'].forEach(function(key) {
+                el('pp' + key + 'Count').textContent = '—';
+                el('pp' + key).innerHTML = '<div class="pp-empty">Could not load promises. Refresh the page or try again shortly.</div>';
+            });
+        });
     }
     function submit(form, url, body, err, modal) {
         if (busy) return;

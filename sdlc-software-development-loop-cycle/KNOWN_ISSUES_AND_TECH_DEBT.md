@@ -1,7 +1,7 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-14
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
@@ -32,10 +32,11 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 
 | ID | Issue | Resolved |
 |----|-------|----------|
-| — | (none yet in this folder) | |
+| KI-013 | Payment Promises board surfaced HTML login/server responses as JSON parse errors and stayed at Loading | 2026-12-14 — API now returns JSON 401 for unauthenticated calls; frontend safely handles non-JSON responses and replaces stale Loading indicators; CHG-0009 |
 
 ## Change History (append-only)
 
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | 12 issues recorded from study + suite run | AI agent (Arena) | CHG-0001 |
+| 2026-12-14 | KI-013 resolved: Payment Promises handles API auth/non-JSON failures without parse errors or stuck loading cards | AI agent (Arena) | CHG-0009 |

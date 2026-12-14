@@ -1,7 +1,7 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.6
-last_updated: 2026-12-12
+doc_version: 1.0.7
+last_updated: 2026-12-14
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0009 — 2026-12-14 — fix
+
+- **Summary:** Fixed the Payment Promises board's HTML-as-JSON failure mode. Tracker API endpoints now return JSON 401 responses for expired/absent sessions instead of redirecting fetch() to an HTML login page. The board client explicitly requests JSON, handles malformed/non-JSON replies with readable retry or sign-in guidance, disables cache for polls, and replaces both stale Loading states when refresh fails. Bumped the script query version to invalidate cached browser JS. Regression test covers anonymous board/search/alarm/mutation calls and preserves the HTML page's login redirect.
+- **Files touched:** `blueprints/payment_promises.py`, `static/payment_promises.js`, `templates/payment_promises.html`, `tests/test_payment_promises.py`
+- **Docs updated:** `SDLC/10_CHANGELOG.md`, `09_API_AND_INTERFACE_SPEC.md`, `10_UI_UX_DESIGN_SYSTEM.md`, `14_TEST_STRATEGY_AND_QA.md`, `KNOWN_ISSUES_AND_TECH_DEBT.md`, `CHANGELOG.md`, `SDLC_LOOP_LOG.md`
+- **Author:** AI agent (Arena)
 
 ## CHG-0008 — 2026-12-12 — fix
 

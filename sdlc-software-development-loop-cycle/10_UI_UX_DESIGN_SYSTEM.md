@@ -1,7 +1,7 @@
 ---
 title: UI/UX Design System
-doc_version: 1.0.3
-last_updated: 2026-12-12
+doc_version: 1.0.4
+last_updated: 2026-12-14
 owner: UNVERIFIED
 status: living
 update_triggers: screen/component/design-token/navigation change
@@ -71,6 +71,9 @@ Theme switch: `static/theme.js` + `sidebar_settings.js`.
   `clients.py:107`, `pending_bills.py:78`) to keep first paint light.
 - **Live data:** `/api/ledger_revision` polling (`ledger_live.js`); Tasker alarm polling
   (`tasker_alarm.js`), siren sound (`tasker_siren.js`, tested by `tests/test_payment_promises_siren.js`).
+  Payment Promises fetches request JSON explicitly, render a readable retry/session message for
+  HTML or malformed responses, and clear loading placeholders on failure; unauthenticated API
+  requests return JSON 401 rather than following an HTML login redirect.
 - **Receipts:** print CSS partials + auto-print hook (`partials/_receipt_auto_print.html`);
   Urdu terms modal (`partials/urdu_terms_modal.html`).
 - **Dates:** flatpickr; PK naive timestamps.
@@ -104,3 +107,4 @@ Theme switch: `static/theme.js` + `sidebar_settings.js`.
 | 2026-12-11 | Material Analysis printed as the Urdu bill sheet | AI agent (Arena) | CHG-0004 |
 | 2026-12-11 | Notifications search → shared client combobox documented | AI agent (Arena) | CHG-0005 |
 | 2026-12-12 | Edit sheet Manual Bill No: always editable, has-bill checkbox derived (never a lock); null bill renders empty, not "None" | AI agent (Arena) | CHG-0008 |
+| 2026-12-14 | Payment Promises reports readable API/session errors instead of exposing JSON parse errors or leaving cards at Loading | AI agent (Arena) | CHG-0009 |

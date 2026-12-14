@@ -7,6 +7,7 @@ so creating/completing a promise never touches a ledger.
 """
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from functools import wraps
 
 from flask import Blueprint, jsonify, render_template, request
 from flask_login import current_user, login_required
@@ -23,6 +24,16 @@ def admin():
 
 def error(message, status=400):
     return jsonify(success=False, error=message), status
+
+
+def api_login_required(view):
+    """Keep unauthenticated API calls JSON instead of redirecting to HTML login."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return error('Please sign in to continue.', 401)
+        return view(*args, **kwargs)
+    return wrapped
 
 
 def log(row, action, detail=''):
@@ -58,7 +69,7 @@ def board():
 
 
 @payment_promises_bp.route('/api/board')
-@login_required
+@api_login_required
 def api_board():
     now = pk_model_now()
     rows = PaymentPromise.query.options(selectinload(PaymentPromise.events)).order_by(
@@ -105,7 +116,7 @@ def _pending_promise_totals(party_type):
 
 
 @payment_promises_bp.route('/api/parties/search')
-@login_required
+@api_login_required
 def parties_search():
     """Searchable party picker with running ledger balances (read-only).
 
@@ -179,7 +190,7 @@ def parties_search():
 
 
 @payment_promises_bp.route('/api/alarm_state')
-@login_required
+@api_login_required
 def alarm_state():
     rows = PaymentPromise.query.filter(PaymentPromise.status == 'PENDING',
                                        PaymentPromise.due_at < pk_model_now()).order_by(PaymentPromise.due_at).all()
@@ -188,7 +199,7 @@ def alarm_state():
 
 
 @payment_promises_bp.route('/api/promises', methods=['POST'])
-@login_required
+@api_login_required
 def create():
     if not admin():
         return error('Admin only.', 403)
@@ -214,7 +225,7 @@ def create():
 
 
 @payment_promises_bp.route('/api/promises/<int:id>/complete', methods=['POST'])
-@login_required
+@api_login_required
 def complete(id):
     row = PaymentPromise.query.get_or_404(id)
     if row.status != 'PENDING':
@@ -228,7 +239,7 @@ def complete(id):
 
 
 @payment_promises_bp.route('/api/promises/<int:id>/reset', methods=['POST'])
-@login_required
+@api_login_required
 def reset(id):
     if not admin():
         return error('Admin only.', 403)
@@ -252,7 +263,7 @@ def reset(id):
 
 
 @payment_promises_bp.route('/api/promises/<int:id>/delete', methods=['POST'])
-@login_required
+@api_login_required
 def delete(id):
     if not admin():
         return error('Admin only.', 403)
