@@ -1,7 +1,7 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.5
-last_updated: 2026-12-12
+doc_version: 1.0.6
+last_updated: 2026-12-14
 owner: UNVERIFIED
 status: living
 update_triggers: test/coverage/CI change
@@ -36,7 +36,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 |-------|-------|--------|
 | Business logic | `test_booking_fifo`, `test_booking_rate_maintenance`, `test_cement_conversion`, `test_decision_ledger_*` (3), `test_sales_date_filter`, `test_transaction_chronology`, `test_delivery_person_totals`, `test_entries_register` | FIFO, costs, chronology, ledgers |
 | Ledgers | `test_client_ledger_booking_due`, `…_pending_amounts`, `…_row_order`, `test_client_record_visibility`, `test_client_material_analysis_print` | ordering, dues, visibility, Material Analysis print sheet (Urdu bill sheet + English A4, report selection, totals, pagination with the "جاری" continuation header, every drawn run staying on the paper, tab wiring) |
-| Tracking modules | `test_tasker`, `test_payment_promises`, `test_client_followup`, `test_tracking_db` | CRUD, alarms, **registry pin** |
+| Tracking modules | `test_tasker`, `test_payment_promises`, `test_client_followup`, `test_tracking_db` | CRUD, alarms, **registry pin**; Payment Promises anonymous API responses stay JSON 401 while the board HTML redirects |
 | Import/export | `test_full_db_import_dialog`, `…_progress`, `…_snapshot_import`, JS `tests/js/*` | full-DB round trip (2 red) |
 | Notifications | `test_notifications_client_search`, JS `tests/js/notifications_client_combobox.js` | search box is the shared list-style client combobox (markup contract, active clients only, server-side `q` filter for name/code/bill/reason, anonymous redirect, jsdom typing → narrow / click → fill / clear → restore / ArrowDown+Enter pick) |
 | Sale flow (e2e) | `test_direct_sale_booked_due_flow` | Sale page → client with an open booking → **Booked + Due (Mixed Transaction)** create (booking item auto-split + due items + partial payment) → edit-modal → edit: flash contract (success vs `danger`), BookingAllocation survives the edit at the new qty, ledger entries rewritten with no stale rows, amount/paid recomputed, `Material.total` rebuilt from entries |
@@ -89,3 +89,4 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-12 | Booked+due sale create→save→edit e2e test added; suite collects 291 tests / 26 files | AI agent (Arena) | CHG-0006 |
 | 2026-12-12 | Edit-view booking-status exclusion test added (full-consumption no-op edit); suite collects 292 tests / 27 files | AI agent (Arena) | CHG-0007 |
 | 2026-12-12 | Manual-bill lock tests added (markup contract + jsdom runtime); suite collects 294 tests / 28 files | AI agent (Arena) | CHG-0008 |
+| 2026-12-14 | Payment Promises tests assert unauthenticated API routes return JSON 401, not login-page HTML | AI agent (Arena) | CHG-0009 |

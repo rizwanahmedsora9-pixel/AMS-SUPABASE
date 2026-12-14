@@ -70,7 +70,14 @@ def test_lifecycle_and_isolation(desk):
 
 def test_validation_permissions_and_sidebar(desk):
     app, admin, clerk = desk
-    assert app.test_client().get('/payment-promises/api/board').status_code in (302, 401)
+    anonymous = app.test_client()
+    for path in ('/payment-promises/api/board', '/payment-promises/api/alarm_state',
+                 '/payment-promises/api/parties/search'):
+        response = anonymous.get(path)
+        assert response.status_code == 401
+        assert response.is_json and response.get_json()['error'] == 'Please sign in to continue.'
+    assert anonymous.post('/payment-promises/api/promises/1/complete', json={}).status_code == 401
+    assert anonymous.get('/payment-promises').status_code in (302, 401)
     assert clerk.post('/payment-promises/api/promises', json=payload()).status_code == 403
     for changes in ({'amount':'NaN'}, {'amount':'-1'}, {'amount':'1.001'}, {'party_name':'  '},
                     {'party_type':'Other'}, {'due_at':'2000-01-01T12:00'}, {'due_at':'2030-01-01T12:00+05:00'}):
