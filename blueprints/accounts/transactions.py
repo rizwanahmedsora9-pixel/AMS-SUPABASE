@@ -172,10 +172,8 @@ def edit_account_transaction(tx_id):
         new_note = (request.form.get('note') or tx.note or '').strip()
         date_raw = (request.form.get('date_posted') or '').strip()
         if date_raw:
-            try:
-                new_dt = datetime.strptime(date_raw, '%Y-%m-%dT%H:%M')
-            except ValueError:
-                new_dt = tx.date_posted
+            from app.services.time_money import resolve_edited_posted_datetime
+            new_dt = resolve_edited_posted_datetime(date_raw, existing_dt=tx.date_posted)
         else:
             new_dt = tx.date_posted
 

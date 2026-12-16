@@ -35,9 +35,9 @@ def edit_ledger_transaction(trans_type, trans_id):
         # Check both the original posting and the requested date before mutation.
         try:
             from app.services.payments_crud import _assert_day_open, _assert_period_open
-            from app.services.time_money import resolve_posted_datetime
+            from app.services.time_money import resolve_edited_posted_datetime, resolve_posted_datetime
             requested_date = (request.form.get('date_posted') or '').strip()
-            new_posted = resolve_posted_datetime(requested_date, fallback_dt=payment.date_posted or pk_now()) if requested_date else payment.date_posted
+            new_posted = resolve_edited_posted_datetime(requested_date, existing_dt=payment.date_posted) if requested_date else payment.date_posted
             if new_amount != payment.amount or new_posted != payment.date_posted:
                 _assert_period_open(payment.payment_account_id, payment.date_posted, operation='edited')
                 _assert_day_open(payment.payment_account_id, payment.date_posted, operation='edited')
@@ -60,7 +60,7 @@ def edit_ledger_transaction(trans_type, trans_id):
         
         date_str = (request.form.get('date_posted') or '').strip()
         if date_str:
-            payment.date_posted = resolve_posted_datetime(date_str, fallback_dt=payment.date_posted or pk_now())
+            payment.date_posted = resolve_edited_posted_datetime(date_str, existing_dt=payment.date_posted)
         
         # Validate bill uniqueness
         if payment.manual_bill_no:

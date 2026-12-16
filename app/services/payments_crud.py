@@ -327,7 +327,7 @@ def save_client_payment(
     """Create/update a receipt, refund, or waive-off without changing its identity."""
     from app.services.accounting import _sync_payment_accounting
     from app.services.billing import AUTO_BILL_NAMESPACES, find_bill_conflict, get_next_bill_no, normalize_manual_bill
-    from app.services.time_money import resolve_posted_datetime
+    from app.services.time_money import resolve_edited_posted_datetime, resolve_posted_datetime
     from app.services.void_rebuild import rebuild_pending_bills
     from app.services.waive import _sync_payment_waive_off
 
@@ -479,7 +479,11 @@ def save_client_payment(
         if conflict and not (payment.id and conflict[0] == "Payment" and conflict[1] == payment.id):
             raise ValueError(f"Manual bill '{manual_bill_no}' already exists in {conflict[0]} #{conflict[1]}.")
 
-    posted = resolve_posted_datetime(date_posted, fallback_dt=(payment.date_posted if not created else None))
+    posted = (
+        resolve_posted_datetime(date_posted, fallback_dt=None)
+        if created
+        else resolve_edited_posted_datetime(date_posted, existing_dt=payment.date_posted)
+    )
     if posted and posted > pk_now():
         if created or not payment.date_posted or payment.date_posted != posted:
             raise ValueError("The transaction date cannot be in the future.")
@@ -605,7 +609,7 @@ def save_supplier_payment(
     """Create/update a supplier payment through one validation/accounting path."""
     from app.services.accounting import _sync_supplier_payment_accounting
     from app.services.billing import AUTO_BILL_NAMESPACES, find_bill_conflict, get_next_bill_no, normalize_manual_bill
-    from app.services.time_money import resolve_posted_datetime
+    from app.services.time_money import resolve_edited_posted_datetime, resolve_posted_datetime
 
     key = _normalise_key(idempotency_key)
     if not payment_id and key:
@@ -686,7 +690,11 @@ def save_supplier_payment(
         if conflict and not (payment.id and conflict[0] == "SupplierPayment" and conflict[1] == payment.id):
             raise ValueError(f"Manual bill '{manual_bill_no}' already exists in {conflict[0]} #{conflict[1]}.")
 
-    posted = resolve_posted_datetime(date_posted, fallback_dt=(payment.date_posted if not created else None))
+    posted = (
+        resolve_posted_datetime(date_posted, fallback_dt=None)
+        if created
+        else resolve_edited_posted_datetime(date_posted, existing_dt=payment.date_posted)
+    )
     if posted and posted > pk_now():
         if created or not payment.date_posted or payment.date_posted != posted:
             raise ValueError("The transaction date cannot be in the future.")

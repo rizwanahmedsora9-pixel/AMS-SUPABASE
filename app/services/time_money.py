@@ -89,7 +89,7 @@ def pk_today():
     return pk_now().date()
 
 
-_POSTED_DATE_FORMATS = ('%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d')
+_POSTED_DATE_FORMATS = ('%Y-%m-%dT%H:%M:%S', '%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y-%m-%d')
 
 
 def posted_date_input_error(date_str):
@@ -138,6 +138,42 @@ def resolve_posted_datetime(date_str=None, fallback_dt=None):
         return parsed
     except Exception:
         return fallback_dt or pk_now()
+
+
+def resolve_edited_posted_datetime(date_input=None, existing_dt=None):
+    """Resolve a transaction timestamp during edit without drifting time.
+
+    - Blank / ``None`` keeps ``existing_dt`` (or falls back to
+      ``resolve_posted_datetime`` when ``existing_dt`` is missing).
+    - A date-only string (``YYYY-MM-DD``) preserves ``existing_dt``'s clock
+      time (hour, minute, second, microsecond) instead of resetting past dates
+      to ``00:00:00`` or rewriting today's date to ``pk_now()``.
+    - A ``datetime`` or datetime string that matches ``existing_dt`` at minute
+      precision returns ``existing_dt`` verbatim (preserving seconds and
+      microseconds across ``datetime-local`` round-trips).
+    - An actual date or time change returns the requested timestamp.
+    """
+    if existing_dt is None:
+        return resolve_posted_datetime(date_input, fallback_dt=None)
+    if date_input is None:
+        return existing_dt
+    if isinstance(date_input, datetime):
+        parsed = date_input
+    else:
+        raw = str(date_input).strip()
+        if not raw:
+            return existing_dt
+        parsed = resolve_posted_datetime(raw, fallback_dt=existing_dt)
+        if len(raw) == 10 and re.fullmatch(r'\d{4}-\d{2}-\d{2}', raw):
+            return parsed.replace(
+                hour=existing_dt.hour,
+                minute=existing_dt.minute,
+                second=existing_dt.second,
+                microsecond=existing_dt.microsecond,
+            )
+    if parsed.replace(second=0, microsecond=0) == existing_dt.replace(second=0, microsecond=0):
+        return existing_dt
+    return parsed
 
 
 def _to_float_or_zero(value):

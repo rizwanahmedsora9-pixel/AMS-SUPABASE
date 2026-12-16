@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.1
+doc_version: 1.0.2
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -109,6 +109,15 @@ See [06_SYSTEM_ARCHITECTURE §4](06_SYSTEM_ARCHITECTURE.md). Additional guards i
 CSRF → login required (view decorator) → permission map / read-only hook → busy-retry
 wrapper → service transaction → audit/activity capture → response stamping.
 
+- **Edit timestamp preservation:** `app/services/time_money.py` provides
+  `resolve_edited_posted_datetime(date_input, existing_dt)` (used by `payments_crud`,
+  `driver_payments`, `grn_payments`, `transactions.edit_account_transaction`, and
+  `Payment` edits in `_bills_edit_ledger_transaction`). Bare `YYYY-MM-DD` strings keep the
+  existing clock time (instead of resetting past dates to `00:00:00` or today to `pk_now()`),
+  and `datetime-local` values matching `existing_dt` at minute precision keep the original
+  seconds and microseconds intact so editing never drifts the creating time or falsely flips
+  `accounting_changed`. `_POSTED_DATE_FORMATS` also accepts `%Y-%m-%dT%H:%M:%S`.
+
 ## 5. Performance notes (VERIFIED mechanisms; measured numbers `UNVERIFIED`)
 
 - Template bytecode cache persisted + warm-up at boot (`app/__init__.py:347–349`).
@@ -123,3 +132,4 @@ wrapper → service transaction → audit/activity capture → response stamping
 |------|--------|----|-------------------------|
 | 2026-12-10 | Technical design from service/route study | AI agent (Arena) | CHG-0001 |
 | 2026-12-16 | Documented allocation-aware cancellation, legacy reconciliation and exact revert | AI agent (Arena) | CHG-0010 |
+| 2026-12-16 | Added `resolve_edited_posted_datetime` edit-timestamp preservation contract | AI agent (Arena) | CHG-0011 |

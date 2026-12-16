@@ -1,6 +1,6 @@
 ---
 title: API and Interface Specification
-doc_version: 1.0.5
+doc_version: 1.0.6
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -73,6 +73,7 @@ update_triggers: endpoint/route/CLI/webhook/event contract change
 | GET | `/c/<token>` | signed token | — | public client ledger page (`_client_ledger_qr.py:362`) |
 | GET | `/ledger/<int:client_id>/material-analysis/print` | `can_view_client_ledger` | `report=category\|material` (default `category`), `lang=ur\|en` (default `ur` = approved Urdu bill sheet; `en` = English A4), `format=html` (force the browser print page), `auto=0\|1` (default `1`) | printable Material Analysis sheet — same `build_client_material_analysis` aggregation as the tab (`_client_material_analysis_print.py` → `urdu_material_analysis.py` / `client_material_analysis_print.html`); PDF when Nastaleeq shaping is available, else the same drawing as an HTML print page; `no-store` |
 | GET | `/b/<token>` (+`.pdf`) | signed token | — | public bill verify page/PDF |
+| GET | `/accounts/payments/clients/<int:id>/data`, `/accounts/payments/suppliers/<int:id>/data` | login | id | JSON edit payload; `date` is formatted as `%Y-%m-%dT%H:%M` so `datetime-local` edits preserve the transaction time (`blueprints/accounts/payments.py`) |
 
 ## 4. HTML page groups (by module, route counts measured)
 
@@ -140,3 +141,4 @@ PY
 | 2026-12-12 | `/api/client_booking_status` gained optional `exclude_sale_id` (edit-form view) | AI agent (Arena) | CHG-0007 |
 | 2026-12-14 | Payment Promises API now returns JSON 401 to unauthenticated calls; board client handles non-JSON responses safely | AI agent (Arena) | CHG-0009 |
 | 2026-12-16 | Documented cancellation selection, effective allocation guard and revert contracts | AI agent (Arena) | CHG-0010 |
+| 2026-12-16 | Account payment `/data` endpoints return `%Y-%m-%dT%H:%M` in `date` | AI agent (Arena) | CHG-0011 |
