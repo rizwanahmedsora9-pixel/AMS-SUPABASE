@@ -43,7 +43,7 @@ def transfers():
 
     total_amount = q.with_entities(func.coalesce(func.sum(AccountTransaction.amount), 0)).scalar() or 0
     total_count = q.count()
-    transfers = q.order_by(AccountTransaction.date_posted.desc()).paginate(page=page, per_page=per_page)
+    transfers = q.order_by(AccountTransaction.date_posted.desc(), AccountTransaction.id.desc()).paginate(page=page, per_page=per_page)
 
     return render_template('accounts/transfers.html', transfers=transfers,
                            date_from=date_from, date_to=date_to_excl - timedelta(days=1),

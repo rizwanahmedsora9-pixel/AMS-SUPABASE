@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.8
+doc_version: 1.0.10
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -98,3 +98,5 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-14 | Payment Promises tests assert unauthenticated API routes return JSON 401, not login-page HTML | AI agent (Arena) | CHG-0009 |
 | 2026-12-16 | Added return-aware cancellation tests and the supplied snapshot regression | AI agent (Arena) | CHG-0010 |
 | 2026-12-16 | Added `test_account_payment_edit_time.py` (5 tests: helper edge cases, client/supplier `/data` + `datetime-local` + date-only + day-lock, driver/GRN/account tx/client-ledger payment edits) | AI agent (Arena) | CHG-0011 |
+| 2026-12-16 | Replaced `/payments?party=all` cases in `test_transaction_chronology.py` with `test_payments_page_orders_by_entry_seq_desc` (Customer/Supplier ordered DESC across pages + `#` cell markup check; 11 passed) | AI agent (Arena) | CHG-0012 |
+| 2026-12-16 | Expanded `test_transaction_chronology.py` (14 passed): batched `entry_seq` uniqueness (`KI-016`), all 6 `#`-list screens DESC + NULLs last, `/grn` vs `/edit_grn`, `colspan` checks, `client_movement_rows()` matching screen/tracking/daily; neighbor suites green (`client_ledger_row_order` 8, `account_payment_edit_time` 5, `entries_register`+`sales_date_filter`+`edit_manual_bill_field` 14 passed / 1 skipped, `full_db_snapshot_import` 7 passed / 1 pre-existing KI-001) | AI agent (Arena) | CHG-0013 |

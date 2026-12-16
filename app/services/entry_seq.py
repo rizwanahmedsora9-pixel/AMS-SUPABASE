@@ -32,6 +32,7 @@ from __future__ import annotations
 import logging
 
 from sqlalchemy import event, func, select
+from sqlalchemy.orm import Session, object_session
 
 LOG = logging.getLogger(__name__)
 
@@ -47,14 +48,17 @@ _SEQ_TABLES = (
     ("AccountTransaction", "account_transaction"),
 )
 
+_SESSION_CACHE_KEY = "_entry_seq_high"
 _installed = False
 
 
-def _stamp(mapper, connection, target):
-    """``before_insert`` hook: give this row its permanent number if it has none."""
-    if getattr(target, "entry_seq", None):
-        return
-    table = mapper.local_table.name
+def _clear_seq_cache(session, *args):
+    """Drop per-flush high-water marks so later flushes/txs re-read from DB."""
+    session.info.pop(_SESSION_CACHE_KEY, None)
+
+
+def _db_high(mapper, connection) -> int:
+    """Read the current highest ``entry_seq`` (or row count when unnumbered)."""
     current = connection.execute(
         select(func.max(func.coalesce(
             getattr(mapper.class_, "entry_seq"), 0)))
@@ -64,9 +68,38 @@ def _stamp(mapper, connection, target):
         count = connection.execute(
             select(func.count()).select_from(mapper.class_)
         ).scalar()
-        target.entry_seq = int(count or 0) + 1
+        return int(count or 0)
+    return int(current)
+
+
+def _stamp(mapper, connection, target):
+    """``before_insert`` hook: give this row its permanent number if it has none.
+
+    Tracks a per-table high-water mark in ``session.info`` for the duration of
+    a single SQLAlchemy flush so multi-row batched inserts in one commit receive
+    strictly incrementing numbers instead of colliding on the same ``MAX``.
+    """
+    table = mapper.local_table.name
+    session = object_session(target)
+    cache = session.info.setdefault(_SESSION_CACHE_KEY, {}) if session is not None else None
+
+    existing = getattr(target, "entry_seq", None)
+    if existing:
+        if cache is not None and table in cache:
+            cache[table] = max(cache[table], int(existing))
+        elif cache is not None:
+            cache[table] = max(_db_high(mapper, connection), int(existing))
+        return
+
+    if cache is not None and table in cache:
+        base = cache[table]
     else:
-        target.entry_seq = int(current) + 1
+        base = _db_high(mapper, connection)
+
+    next_seq = base + 1
+    target.entry_seq = next_seq
+    if cache is not None:
+        cache[table] = next_seq
 
 
 def install_listeners() -> list[str]:
@@ -106,6 +139,14 @@ def install_listeners() -> list[str]:
             continue
         event.listen(cls, "before_insert", _stamp, propagate=False)
         attached.append(name)
+    for evt in (
+        "before_flush",
+        "after_flush_postexec",
+        "after_commit",
+        "after_rollback",
+        "after_soft_rollback",
+    ):
+        event.listen(Session, evt, _clear_seq_cache)
     _installed = True
     LOG.info("entry_seq: permanent numbering installed on %s", ", ".join(attached))
     return attached

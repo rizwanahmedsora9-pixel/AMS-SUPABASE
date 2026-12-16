@@ -1,5 +1,6 @@
 """daily — split from inventory.py."""
 from ._common import *  # noqa
+from app.services.time_money import pk_now
 
 @inventory_bp.route('/daily_transactions')
 @login_required
@@ -191,7 +192,7 @@ def daily_transactions():
                 payments_total += float(p.amount or 0)
             else:
                 credit_notes_total += float(p.amount or 0)
-            dt = p.date_posted or datetime.now()
+            dt = p.date_posted or pk_now()
             payment_rows.append(SimpleNamespace(
                 id=p.id,
                 date=dt.strftime('%Y-%m-%d'),
@@ -212,8 +213,12 @@ def daily_transactions():
 
     all_rows = entries_list + payment_rows
     all_rows.sort(
-        key=lambda r: datetime.strptime(f"{(getattr(r, 'date', '') or '').strip()} {(getattr(r, 'time', '') or '').strip()}".strip(), '%Y-%m-%d %H:%M:%S')
-        if (getattr(r, 'date', None) and getattr(r, 'time', None)) else datetime.min,
+        key=lambda r: (
+            datetime.strptime(f"{(getattr(r, 'date', '') or '').strip()} {(getattr(r, 'time', '') or '').strip()}".strip(), '%Y-%m-%d %H:%M:%S')
+            if (getattr(r, 'date', None) and getattr(r, 'time', None)) else datetime.min,
+            0 if getattr(r, 'source_type', '') == 'Entry' else 1,
+            int(getattr(r, 'id', 0) or 0),
+        ),
         reverse=False
     )
     total = len(all_rows)

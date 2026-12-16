@@ -282,7 +282,11 @@ def bookings_page():
     if date_to:
         bookings_q = bookings_q.filter(func.date(Booking.date_posted) <= date_to)
 
-    bookings_pagination = bookings_q.order_by(Booking.date_posted.asc(), Booking.entry_seq.asc(), Booking.id.asc()).paginate(
+    bookings_pagination = bookings_q.order_by(
+        Booking.entry_seq.is_(None).asc(),
+        Booking.entry_seq.desc(),
+        Booking.id.desc(),
+    ).paginate(
         page=page, per_page=per_page, error_out=False
     )
     bookings = bookings_pagination.items

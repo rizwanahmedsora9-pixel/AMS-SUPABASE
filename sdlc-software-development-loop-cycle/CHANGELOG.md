@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.9
+doc_version: 1.0.11
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,20 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0013 — 2026-12-16 — fix
+
+- **Summary:** Completed Option A app-wide chronology audit & fixes. Resolved `KI-016` in `app/services/entry_seq.py` by tracking per-table high-water marks in `session.info['_entry_seq_high']` during a single flush (handling explicit `entry_seq` and clearing on `before_flush`/`after_flush_postexec`/`after_commit`/`after_rollback`/`after_soft_rollback`). Standardized all remaining `#`-numbered entry lists (`/bookings`, `/pending_bills`, `/direct_sales`, `/grn` including `sort=supplier`, `/edit_grn/<id>`, `/export_grn`, and `/material_returns`) to `entry_seq.is_(None).asc(), entry_seq.desc(), id.desc()`, matching `/payments`. Fixed `client_movement_rows()` in `app/services/ledgers.py` from `DESC` to `ASC, id ASC` so printed/PDF/QR material history matches `/client_ledger/<id>`. Fixed mismatched `colspan` values (`templates/pending_bills.html:183` 8→9, `templates/material_returns.html:146` 8→9, `templates/grn_wizard.html:1265` 12→13) and added missing empty-state row to `templates/bookings.html` (`colspan="10"`). Added deterministic tie-breakers on `/accounts/transfers`, `/accounts/receipts`, `/accounts/expenditures`, `/accounts/api/kpi/*`, `/tracking`, `/inventory/daily_transactions` (plus `pk_now()` fallback), `_client_financial_ledger.py`, and `ledgers.py`. Kept ledgers/running-balance reports and `/accounts/payments/*` chronological oldest-first. Verified: `test_transaction_chronology.py` (14 passed), `test_client_ledger_row_order.py` (8 passed), `test_account_payment_edit_time.py` (5 passed), `test_entries_register.py` + `test_sales_date_filter.py` + `test_edit_manual_bill_field.py` (14 passed, 1 skipped), `test_full_db_snapshot_import.py` (7 passed, 1 pre-existing missing-fixture `KI-001`).
+- **Files touched:** `app/services/entry_seq.py`, `app/blueprints/sales/bookings.py`, `app/blueprints/sales/_bills_pending_bills.py`, `app/blueprints/sales/_direct_sales_direct_sales_page.py`, `app/blueprints/sales/returns.py`, `app/blueprints/ops/grn.py`, `app/blueprints/misc/pending.py`, `app/services/ledgers.py`, `app/blueprints/ledgers/_client_financial_ledger.py`, `app/blueprints/ops/_dispatch_tracking.py`, `blueprints/inventory/daily.py`, `blueprints/accounts/transactions.py`, `blueprints/accounts/payments.py`, `blueprints/accounts/kpis.py`, `templates/pending_bills.html`, `templates/material_returns.html`, `templates/grn_wizard.html`, `templates/bookings.html`, `tests/test_transaction_chronology.py`
+- **Docs updated:** `SDLC/{06_UX_UI_FLOWS,07_TESTING_QA,10_CHANGELOG}.md`, `07_TECHNICAL_DESIGN.md`, `10_UI_UX_DESIGN_SYSTEM.md`, `14_TEST_STRATEGY_AND_QA.md`, `KNOWN_ISSUES_AND_TECH_DEBT.md`, `CHANGELOG.md`, `SDLC_LOOP_LOG.md`
+- **Author:** AI agent (Arena)
+
+## CHG-0012 — 2026-12-16 — fix
+
+- **Summary:** Fixed `/payments` Customer and Supplier payment tables showing `#` (`entry_seq`) out of series (e.g. `2, 4, 1, 5, 13`). `app/blueprints/sales/payments.py` previously ordered by `date_posted.asc(), entry_seq.asc(), id.asc()`, which sorted by posting date first (even though Customer Payments does not display a Date column). Changed both `customer_pagination` and `supplier_pagination` to `entry_seq.is_(None).asc(), entry_seq.desc(), id.desc()` so rows appear strictly in series with newest on top and any legacy `NULL` rows at the bottom. Also fixed broken markup in `templates/payments.html` by removing the stray duplicate `<td class="ps-4">` immediately before the `#` cell and correcting empty-state `colspan` values (`7`→`8` for Customer Payments, `6`→`7` for Supplier Payments). Other transaction list screens remain on `date_posted.asc()`. Logged the newly observed pre-existing batched-insert duplicate `entry_seq` bug in `app/services/entry_seq.py` as `KI-016`.
+- **Files touched:** `app/blueprints/sales/payments.py`, `templates/payments.html`, `tests/test_transaction_chronology.py`
+- **Docs updated:** `SDLC/06_UX_UI_FLOWS.md`, `SDLC/07_TESTING_QA.md`, `SDLC/10_CHANGELOG.md`, `10_UI_UX_DESIGN_SYSTEM.md`, `14_TEST_STRATEGY_AND_QA.md`, `KNOWN_ISSUES_AND_TECH_DEBT.md`, `CHANGELOG.md`, `SDLC_LOOP_LOG.md`
+- **Author:** AI agent (Arena)
 
 ## CHG-0011 — 2026-12-16 — fix
 

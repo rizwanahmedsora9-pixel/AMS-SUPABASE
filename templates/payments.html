@@ -157,8 +157,8 @@
             <tbody style="background: #1e293b;">
                 {% for payment in payments %}
                 <tr style="border-bottom: 1px solid #334155; {% if payment.is_void %}opacity: 0.5; text-decoration: line-through;{% endif %}">
-                    <td class="ps-4">
                     <td class="text-center" data-label="#" style="width:4.5rem"><span class="badge bg-secondary-subtle text-dark border border-secondary fw-semibold">{{ payment.entry_seq if payment.entry_seq is not none else '—' }}</span></td>
+                    <td class="ps-4">
                         {% if payment.manual_bill_no %}
                         <a href="{{ url_for('view_bill', bill_no=payment.manual_bill_no|replace('#', '%23'), src='payment', src_id=payment.id, client_name=payment.client_name) }}" class="badge bg-dark border border-secondary text-warning text-decoration-none">{{ payment.manual_bill_no }}</a>
                         {% else %}
@@ -204,7 +204,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="7" class="text-center py-5 text-white-50">No customer payments found.</td></tr>
+                <tr><td colspan="8" class="text-center py-5 text-white-50">No customer payments found.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
@@ -281,7 +281,7 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr><td colspan="6" class="text-center py-5 text-white-50">No supplier payments found.</td></tr>
+                <tr><td colspan="7" class="text-center py-5 text-white-50">No supplier payments found.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

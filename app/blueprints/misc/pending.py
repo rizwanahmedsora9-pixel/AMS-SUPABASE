@@ -490,8 +490,9 @@ def edit_grn(id):
             return False
 
     grns = GRN.query.options(selectinload(GRN.items)).order_by(
-        GRN.date_posted.desc(),
-        GRN.id.desc()
+        GRN.entry_seq.is_(None).asc(),
+        GRN.entry_seq.desc(),
+        GRN.id.desc(),
     ).all()
     materials = Material.query.order_by(Material.name.asc()).all()
     clients = Client.query.filter_by(is_active=True).order_by(Client.name.asc()).all()
@@ -558,8 +559,9 @@ def export_grn():
         query = query.filter(func.date(GRN.date_posted) <= end_date)
     
     grns = query.order_by(
-        GRN.date_posted.desc(),
-        GRN.id.desc()
+        GRN.entry_seq.is_(None).asc(),
+        GRN.entry_seq.desc(),
+        GRN.id.desc(),
     ).all()
     
     data = []

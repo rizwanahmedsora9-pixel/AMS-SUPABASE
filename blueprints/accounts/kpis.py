@@ -11,7 +11,7 @@ def api_client_payments_today():
         Payment.date_posted >= today,
         Payment.date_posted < today + timedelta(days=1),
         Payment.is_void == False
-    ).order_by(Payment.date_posted.desc()).all()
+    ).order_by(Payment.date_posted.desc(), Payment.id.desc()).all()
     
     data = [{
         'id': p.id,
@@ -35,7 +35,7 @@ def api_supplier_payments_today():
         SupplierPayment.date_posted >= today,
         SupplierPayment.date_posted < today + timedelta(days=1),
         SupplierPayment.is_void == False
-    ).join(Supplier).order_by(SupplierPayment.date_posted.desc()).all()
+    ).join(Supplier).order_by(SupplierPayment.date_posted.desc(), SupplierPayment.id.desc()).all()
     
     data = [{
         'type': 'Supplier Payment',
@@ -53,7 +53,7 @@ def api_supplier_payments_today():
         GRN.date_posted < today + timedelta(days=1),
         GRN.is_void == False,
         GRN.paid_amount > 0
-    ).order_by(GRN.date_posted.desc()).all()
+    ).order_by(GRN.date_posted.desc(), GRN.id.desc()).all()
 
     auto_paid_grn_ids = set()
     if grns:
@@ -110,7 +110,7 @@ def api_expenditures_today():
         FbmCashDrawerEntry.date_posted < today + timedelta(days=1),
         FbmCashDrawerEntry.entry_type == 'out',
         FbmCashDrawerEntry.is_void == False
-    ).order_by(FbmCashDrawerEntry.date_posted.desc()).all()
+    ).order_by(FbmCashDrawerEntry.date_posted.desc(), FbmCashDrawerEntry.id.desc()).all()
     
     data = [{
         'id': e.id,
@@ -169,7 +169,7 @@ def api_receipts_today():
         DirectSale.date_posted < today + timedelta(days=1),
         DirectSale.is_void == False,
         DirectSale.paid_amount > 0
-    ).order_by(DirectSale.date_posted.desc()).all()
+    ).order_by(DirectSale.date_posted.desc(), DirectSale.id.desc()).all()
     
     sales_data = [{
         'type': 'Direct Sale Receipt',
@@ -185,7 +185,7 @@ def api_receipts_today():
         Booking.date_posted < today + timedelta(days=1),
         Booking.is_void == False,
         Booking.paid_amount > 0
-    ).order_by(Booking.date_posted.desc()).all()
+    ).order_by(Booking.date_posted.desc(), Booking.id.desc()).all()
 
     booking_data = [{
         'type': 'Booking Receipt',

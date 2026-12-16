@@ -1,6 +1,6 @@
 # 06 · UX / UI Flows
 
-> Last updated: 2026-12-16 · Doc version: 1.0.2
+> Last updated: 2026-12-16 · Doc version: 1.0.4
 
 > **LIVING DOCUMENT** — see [README THE RULE](README.md).
 > New page or user-visible flow → add it here (template count: 153 HTML).
@@ -77,3 +77,5 @@
 2026-12-12 · Fix: Edit sheet Manual Bill No field is never locked again — the has-bill checkbox became derived state (typing ticks it, unticking clears the field) instead of a readOnly gate, the modal renders value with or '' so a null bill no longer shows the literal text None, and draft restore re-syncs the toggle; same None-render fix in the booking edit modal and payments forms; 2 new tests (markup contract + jsdom runtime) (suite 294 tests / 28 files) · arena/e88219e6-amsv6 · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
 - 2026-12-16 · Cancel modal return credits and selection totals documented · arena/b378969f-amsv6 — CHG-0010 · 06_UX_UI_FLOWS.md
 - 2026-12-16 · Accounts client/supplier payment modals switched to `datetime-local` ("Transaction Date & Time") so editing never resets the time to `00:00` · arena/7a7f08c8-amsv6 — CHG-0011 · 06_UX_UI_FLOWS.md
+- 2026-12-16 · `/payments` Customer and Supplier tables now list entries by permanent `#` (`entry_seq`) descending (newest on top, NULLs last); removed stray duplicate `<td class="ps-4">` before `#` cell and corrected empty-state `colspan` (`8` customer / `7` supplier) · arena/7a7f08c8-amsv6 — CHG-0012 · 06_UX_UI_FLOWS.md
+- 2026-12-16 · Option A chronology rollout: `/bookings`, `/pending_bills`, `/direct_sales`, `/grn` (incl. `/edit_grn` & `/export_grn`), and `/material_returns` now order by `entry_seq DESC, id DESC` (NULLs last); `client_movement_rows()` aligned to `ASC` + `id ASC` to match `/client_ledger/<id>`; fixed `colspan` (`pending_bills` 9, `material_returns` 9, `grn_wizard` 13) and added empty row to `bookings.html` (`10`) · arena/7a7f08c8-amsv6 — CHG-0013 · 06_UX_UI_FLOWS.md

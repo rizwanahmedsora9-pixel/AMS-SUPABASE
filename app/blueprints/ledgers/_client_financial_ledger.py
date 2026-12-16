@@ -1023,14 +1023,14 @@ def financial_ledger(client_id):
                 ),
             )
         )
-    ).order_by(Entry.date.asc(), Entry.time.asc()).all()
+    ).order_by(Entry.date.asc(), Entry.time.asc(), Entry.id.asc()).all()
 
     material_history = []
     seen_material_bills = set()
     unresolved_dispatches = []
 
     # Add Bookings to Material Ledger
-    bookings = Booking.query.filter(func.lower(func.trim(Booking.client_name)) == client_name_norm).order_by(Booking.date_posted.asc()).all()
+    bookings = Booking.query.filter(func.lower(func.trim(Booking.client_name)) == client_name_norm).order_by(Booking.date_posted.asc(), Booking.id.asc()).all()
     for b in bookings:
         if b.is_void: continue
         for item in b.items:

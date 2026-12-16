@@ -1,6 +1,6 @@
 # 07 · Testing & QA
 
-> Last updated: 2026-12-16 · Doc version: 1.0.2
+> Last updated: 2026-12-16 · Doc version: 1.0.4
 
 > **LIVING DOCUMENT** — see [README THE RULE](README.md).
 > New behaviour → new/updated test in `tests/` AND a line here if the suite
@@ -86,3 +86,5 @@ node tests/test_payment_promises_siren.js       # siren JS check
 2026-12-12 · Fix: Edit sheet Manual Bill No field is never locked again — the has-bill checkbox became derived state (typing ticks it, unticking clears the field) instead of a readOnly gate, the modal renders value with or '' so a null bill no longer shows the literal text None, and draft restore re-syncs the toggle; same None-render fix in the booking edit modal and payments forms; 2 new tests (markup contract + jsdom runtime) (suite 294 tests / 28 files) · arena/e88219e6-amsv6 · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
 - 2026-12-16 · Added cancellation regression suite and supplied snapshot copy test · arena/b378969f-amsv6 — CHG-0010 · 07_TESTING_QA.md
 - 2026-12-16 · Added `tests/test_account_payment_edit_time.py` (5 tests covering client, supplier, driver, GRN, manual account tx, and client-ledger payment edit timestamp preservation) · arena/7a7f08c8-amsv6 — CHG-0011 · 07_TESTING_QA.md
+- 2026-12-16 · Updated `tests/test_transaction_chronology.py` with `test_payments_page_orders_by_entry_seq_desc` (Customer and Supplier `/payments` ordered by `entry_seq DESC` across pages, clean `#` cell markup); fixture flushes per row so `entry_seq` increments 1..16 (11 passed) · arena/7a7f08c8-amsv6 — CHG-0012 · 07_TESTING_QA.md
+- 2026-12-16 · Expanded `tests/test_transaction_chronology.py` (14 passed) to test batched-commit `entry_seq` uniqueness (`KI-016`), all 6 `#`-list screens ordered `entry_seq DESC` (NULLs last), `/grn` vs `/edit_grn`, `colspan`s, `/accounts/payments/*` staying `date_posted ASC`, and `client_movement_rows()` matching `/client_ledger`, `/tracking`, `/inventory/daily_transactions` · arena/7a7f08c8-amsv6 — CHG-0013 · 07_TESTING_QA.md

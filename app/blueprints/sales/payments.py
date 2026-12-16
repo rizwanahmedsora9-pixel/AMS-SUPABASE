@@ -66,7 +66,11 @@ def payments_page():
             payments_q = payments_q.filter(Payment.amount >= amount_min)
         if amount_max is not None:
             payments_q = payments_q.filter(Payment.amount <= amount_max)
-        customer_pagination = payments_q.order_by(Payment.date_posted.asc(), Payment.entry_seq.asc(), Payment.id.asc()).paginate(
+        customer_pagination = payments_q.order_by(
+            Payment.entry_seq.is_(None).asc(),
+            Payment.entry_seq.desc(),
+            Payment.id.desc(),
+        ).paginate(
             page=page_customer, per_page=per_page_customer, error_out=False
         )
         payments = customer_pagination.items
@@ -80,7 +84,11 @@ def payments_page():
         else:
             show_mode = 'active'
             supplier_q = supplier_q.filter(SupplierPayment.is_void == False)
-        supplier_pagination = supplier_q.order_by(SupplierPayment.date_posted.asc(), SupplierPayment.entry_seq.asc(), SupplierPayment.id.asc()).paginate(
+        supplier_pagination = supplier_q.order_by(
+            SupplierPayment.entry_seq.is_(None).asc(),
+            SupplierPayment.entry_seq.desc(),
+            SupplierPayment.id.desc(),
+        ).paginate(
             page=page_supplier, per_page=per_page_supplier, error_out=False
         )
         supplier_payments = supplier_pagination.items

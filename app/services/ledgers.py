@@ -141,7 +141,7 @@ def client_movement_rows(client, limit=None):
     query = Entry.query.filter(
         client_material_entry_filter(client),
         Entry.is_void == False,          # noqa: E712
-    ).order_by(Entry.date.desc(), Entry.time.desc())
+    ).order_by(Entry.date.asc(), Entry.time.asc(), Entry.id.asc())
     if limit:
         query = query.limit(limit)
     rows = []
@@ -601,14 +601,14 @@ def _build_client_ledger_rows(client):
         Entry.type.in_(['OUT', 'CANCEL']),
         Entry.is_void == False,
         not_(and_(Entry.nimbus_no == 'Direct Sale', Entry.client_category != 'Booking Delivery'))
-    ).order_by(Entry.date.asc(), Entry.time.asc()).all()
+    ).order_by(Entry.date.asc(), Entry.time.asc(), Entry.id.asc()).all()
 
     material_history = []
 
     bookings_for_material = Booking.query.filter(
         func.lower(func.trim(Booking.client_name)) == client_name_norm,
         Booking.is_void == False
-    ).order_by(Booking.date_posted.asc()).all()
+    ).order_by(Booking.date_posted.asc(), Booking.id.asc()).all()
     for b in bookings_for_material:
         for item in b.items:
             created_at = getattr(b, 'created_at', None)
