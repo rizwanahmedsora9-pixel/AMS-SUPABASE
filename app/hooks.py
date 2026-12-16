@@ -126,6 +126,17 @@ _PERMISSION_EXEMPT_ENDPOINTS = frozenset({
     'activity_heartbeat', 'system.activity_heartbeat',
 })
 
+# Pure telemetry endpoints whose POSTs must not create an audit_log row.  The
+# presence heartbeat fires every 60 s per visible tab (layout.html), so before
+# this exemption a single open tab wrote ~1,440 audit rows a day — measured at
+# 96% of ALL rows written by a normal shop day (see DB_GROWTH_REPORT.md).  The
+# heartbeat's real record is the activity_session upsert in
+# app/services/presence.py; an audit row saying "http.post ...
+# heartbeat status=200" carries no business information at all.
+_TELEMETRY_EXEMPT_ENDPOINTS = frozenset({
+    'activity_heartbeat', 'system.activity_heartbeat',
+})
+
 def register_hooks(app):
     from flask import jsonify, flash, redirect, url_for, session
     from flask_login import current_user
@@ -312,6 +323,12 @@ def register_hooks(app):
                 except Exception:
                     pass
             if 200 <= int(response.status_code or 0) < 400:
+                # Telemetry POSTs (presence heartbeat) are recorded in their
+                # own tables; an audit row per beat was the single biggest
+                # grower of the database (see _TELEMETRY_EXEMPT_ENDPOINTS).
+                short = endpoint.rsplit('.', 1)[-1] if endpoint else ''
+                if short in _TELEMETRY_EXEMPT_ENDPOINTS or endpoint in _TELEMETRY_EXEMPT_ENDPOINTS:
+                    return response
                 from utils.audit import audit_log
                 audit_log(
                     current_user,

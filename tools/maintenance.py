@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -27,11 +28,13 @@ if str(ROOT) not in sys.path:
 
 from app import create_app
 from app.services.maintenance import (
+    cleanup_db_copies,
     cleanup_owned_temp,
     create_backup,
     maintenance_status,
     restore_backup,
     run_backup_if_due,
+    vacuum_database,
     validate_backup,
 )
 from app.services import daily_backup as daily
@@ -52,6 +55,18 @@ def main() -> int:
     sub.add_parser("daily-status", help="print the daily backup folder and files as JSON")
     sub.add_parser("status", help="print storage and backup health as JSON")
     sub.add_parser("cleanup-temp", help="remove only stale maintenance-owned temp paths")
+    copies = sub.add_parser(
+        "cleanup-db-copies",
+        help="list (or with --apply, delete) stale full-DB copies in instance/ "
+             "(rollback backups + pre-import snapshots); keeps the newest N",
+    )
+    copies.add_argument("--keep", type=int, default=3, help="newest copies to keep per kind (default 3)")
+    copies.add_argument("--apply", action="store_true",
+                        help="actually delete the stale copies (default is a dry-run listing)")
+    sub.add_parser(
+        "vacuum",
+        help="reclaim disk space after log purges (VACUUM; run during quiet hours)",
+    )
     purge_logs = sub.add_parser(
         "purge-logs",
         help="delete old activity/page-view rows (retention defaults: 365/30/90 days)",
@@ -87,6 +102,10 @@ def main() -> int:
                 result = maintenance_status(app)
             elif args.command == "cleanup-temp":
                 result = {"removed": cleanup_owned_temp(app)}
+            elif args.command == "cleanup-db-copies":
+                result = cleanup_db_copies(app, keep=args.keep, apply=args.apply)
+            elif args.command == "vacuum":
+                result = vacuum_database(app)
             elif args.command == "purge-logs":
                 from app.services.activity_capture import purge
                 result = {

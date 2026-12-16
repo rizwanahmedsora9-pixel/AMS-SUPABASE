@@ -358,6 +358,92 @@ def cleanup_owned_temp(app, *, older_than_seconds: int | None = None) -> list[st
     return removed
 
 
+#: Locations of operator-made full-database copies — relative to the instance
+#: dir and to the live database's own folder: the rollback copies DEPLOY_PA.md
+#: tells the operator to take before every deploy (``backup-YYYYmmdd-HHMMSS.db``)
+#: and the automatic pre-import snapshots
+#: (``migration/pre_full_db_import_*.db``).  Each one carries the whole
+#: database, so on a 10 MB live DB a handful of deploys/imports leaves 50+ MB
+#: of ``*.db`` files behind — they are what made the deploy folder look like
+#: "the database exploded" (see DB_GROWTH_REPORT.md).  ``backups/db/`` is NOT
+#: touched: it has its own retention inside the daily-backup service.
+_DB_COPY_PATTERNS = (
+    ("backup-*.db",),
+    ("migration/pre_full_db_import_*.db",),
+)
+
+
+def cleanup_db_copies(app, *, keep: int = 3, apply: bool = False) -> dict:
+    """List (and with ``apply=True``) delete stale full-DB copies in ``instance/``.
+
+    Safety rules: dry-run by default; the newest ``keep`` files of each pattern
+    always survive; the live database file is never matched; anything outside
+    the two known patterns is ignored.
+    """
+    keep = max(1, int(keep or 1))
+    instance_dir = Path(app.instance_path).resolve()
+    live_db = Path(_sqlite_path(app)).resolve()
+    # Scan both the Flask instance dir and the live database's own folder:
+    # with a custom APP_DB_PATH the operator's rollback copies land next to
+    # the database, not in instance/.
+    scan_dirs = []
+    for d in (instance_dir, live_db.parent):
+        if d not in scan_dirs:
+            scan_dirs.append(d)
+    live_name = live_db.name
+    report: dict[str, list[str]] = {"kept": [], "removed": [], "skipped": []}
+    for (pattern,) in _DB_COPY_PATTERNS:
+        candidates = sorted(
+            (p for d in scan_dirs for p in d.glob(pattern)
+             if p.is_file() and p.name != live_name and not p.name.startswith(".tmp-")),
+            # Newest first; the file names carry timestamps
+            # (backup-YYYYmmdd-HHMMSS.db), so they break mtime ties.
+            key=lambda p: (p.stat().st_mtime, p.name),
+            reverse=True,
+        )
+        for old in candidates[keep:]:
+            try:
+                if apply:
+                    old.unlink()
+                    report["removed"].append(str(old))
+                else:
+                    report["skipped"].append(str(old))
+            except OSError:
+                LOG.exception("Failed removing stale db copy %s", old)
+        report["kept"].extend(str(p) for p in candidates[:keep])
+    return {
+        "ok": True,
+        "applied": bool(apply),
+        "keep": keep,
+        "kept": report["kept"],
+        "removed": report["removed"],
+        "would_remove": report["skipped"] if not apply else [],
+    }
+
+
+def vacuum_database(app) -> dict:
+    """Reclaim the pages freed by retention purges (VACUUM).
+
+    SQLite never returns freed pages to the filesystem on its own, so a
+    database that has been cleaned of old log rows still shows its peak size
+    on disk until this runs.  Safe to run any time from the CLI; takes a few
+    seconds on a shop-sized database and needs the write lock, so do it
+    during quiet hours.
+    """
+    db_file = _sqlite_path(app)
+    before = db_file.stat().st_size if db_file.exists() else 0
+    con = sqlite3.connect(str(db_file), timeout=60)
+    try:
+        con.isolation_level = None  # VACUUM must not run inside a transaction
+        con.execute("VACUUM")
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    finally:
+        con.close()
+    after = db_file.stat().st_size
+    return {"ok": True, "path": str(db_file), "before_bytes": before,
+            "after_bytes": after, "reclaimed_bytes": max(0, before - after)}
+
+
 def _restore_tracking_state(app, backup_db_file: Path) -> dict:
     """Split the tracking tables of a restored backup back into their own file.
 

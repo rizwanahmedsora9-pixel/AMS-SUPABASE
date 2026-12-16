@@ -705,11 +705,16 @@ def _upsert_bucket(minute, user_id, username, path, label):
 
 
 def purge(retention_days_events=365, retention_days_views=30, retention_days_sessions=90):
-    """Delete old activity rows.  Called from tools/maintenance.py."""
+    """Delete old activity rows.  Called at boot and from tools/maintenance.py.
+
+    Also bounds ``user_login_session``: rows of sessions that already ended
+    (logout / expiry) are removed after ``retention_days_sessions`` days —
+    they used to accumulate for ever, two per shop day per user.
+    """
     from datetime import timedelta
 
     now = pk_model_now()
-    removed = {'activity_event': 0, 'activity_session': 0}
+    removed = {'activity_event': 0, 'activity_session': 0, 'user_login_session': 0}
     bind = db.session.get_bind()
     try:
         with SASession(bind) as s:
@@ -728,6 +733,11 @@ def purge(retention_days_events=365, retention_days_views=30, retention_days_ses
                 {'cut': now - timedelta(days=int(retention_days_sessions))},
             )
             removed['activity_session'] += res.rowcount or 0
+            res = s.execute(
+                db.text('DELETE FROM user_login_session WHERE ended_at IS NOT NULL AND ended_at < :cut'),
+                {'cut': now - timedelta(days=int(retention_days_sessions))},
+            )
+            removed['user_login_session'] += res.rowcount or 0
             s.commit()
     except Exception:
         LOG.warning('activity: purge failed', exc_info=True)

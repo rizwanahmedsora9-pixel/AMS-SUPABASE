@@ -849,18 +849,26 @@ def _ensure_auto_bill_unique_indexes():
 
 
 def _ensure_audit_log_retention():
-    """Opt-in retention for the ``audit_log`` table (AUDIT-115 / R15).
+    """Retention for the ``audit_log`` table (AUDIT-115 / R15).
 
     The table grows once per mutating HTTP request.  On PythonAnywhere's free
     512 MB disk that eventually matters, so rows older than
-    ``AMS_AUDIT_RETENTION_DAYS`` can be pruned — but ONLY when the operator
-    explicitly sets it (default 0 = keep everything, current behaviour).
-    Runs at boot; no cron/scheduler required.
+    ``AMS_AUDIT_RETENTION_DAYS`` are pruned at boot (no cron/scheduler
+    required).
+
+    Default 365 days — one year of one-line audit rows is plenty for this
+    table, which is diagnostic only (the authoritative change history lives in
+    ``activity_event``, kept 365 days as well).  Set
+    ``AMS_AUDIT_RETENTION_DAYS=0`` to keep every row forever (the behaviour
+    before 2026-12-16).
     """
     try:
         days = int(os.environ.get('AMS_AUDIT_RETENTION_DAYS') or '0')
     except ValueError:
         days = 0
+    if not os.environ.get('AMS_AUDIT_RETENTION_DAYS'):
+        # Unset -> bounded default (see docstring); "0" explicitly keeps all.
+        days = 365
     if days <= 0:
         return
     try:
@@ -873,6 +881,38 @@ def _ensure_audit_log_retention():
             logging.getLogger('app').warning('AMS_AUDIT_RETENTION_DAYS=%d: pruned %d audit_log row(s) older than %s', days, deleted, cutoff)
     except Exception:
         db.session.rollback()
+
+
+def _ensure_log_store_retention():
+    """Apply the log-store retention at boot (no cron/scheduler required).
+
+    ``activity_capture.purge`` bounds the three log stores that used to grow
+    for ever unless an operator remembered to run
+    ``tools/maintenance.py purge-logs``:
+
+    * ``activity_event`` view rows      -> 30 days
+      (``AMS_LOG_VIEW_RETENTION_DAYS``)
+    * ``activity_event`` other rows     -> 365 days
+      (``AMS_LOG_RETENTION_DAYS``)
+    * ``activity_session`` ended rows   -> 90 days
+      (``AMS_LOG_SESSION_RETENTION_DAYS``)
+    * ``user_login_session`` ended rows -> same 90 days
+
+    A boot runs at least on every deploy/reload, which on PythonAnywhere is
+    often enough to keep these tables flat.  See DB_GROWTH_REPORT.md.
+    """
+    try:
+        from app.services.activity_capture import purge
+        removed = purge(
+            retention_days_events=int(os.environ.get('AMS_LOG_RETENTION_DAYS') or 365),
+            retention_days_views=int(os.environ.get('AMS_LOG_VIEW_RETENTION_DAYS') or 30),
+            retention_days_sessions=int(os.environ.get('AMS_LOG_SESSION_RETENTION_DAYS') or 90),
+        )
+        total = sum(int(v or 0) for v in removed.values()) if isinstance(removed, dict) else 0
+        if total:
+            logging.getLogger('app').warning('log-store retention: pruned %d row(s) (%s)', total, removed)
+    except Exception:
+        logging.getLogger('app').exception('log-store retention failed')
 
 
 def _ensure_password_plain_purged():
@@ -1440,6 +1480,10 @@ def _bootstrap_database():
         pass
     try:
         _ensure_audit_log_retention()
+    except Exception:
+        pass
+    try:
+        _ensure_log_store_retention()
     except Exception:
         pass
     try:

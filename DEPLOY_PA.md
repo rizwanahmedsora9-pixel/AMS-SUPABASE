@@ -124,3 +124,31 @@ Where the results live:
 - Never run `pytest`, smoke journeys or audit harnesses on PA.
 - Keep exactly ONE web worker; never start a second copy of the app.
 - Run full DB imports from Settings during quiet hours only.
+
+## 7. Disk usage — keeping the `*.db` files small
+
+The log stores are bounded automatically at boot (audit rows 365 days,
+page-views 30 days, ended sessions 90 days — see `DB_GROWTH_REPORT.md` for
+what used to grow and why).  Two things still need a human:
+
+1. **Rollback copies accumulate.**  §6 tells you to take
+   `instance/backup-$(date).db` before every deploy, and every full-DB
+   import writes `instance/migration/pre_full_db_import_*.db`.  Each is a
+   full copy of the database.  Keep the newest few and remove the rest with:
+
+       python tools/maintenance.py cleanup-db-copies            # dry run
+       python tools/maintenance.py cleanup-db-copies --apply    # delete
+
+2. **SQLite never returns freed pages on its own.**  After a big purge or
+   import, reclaim the space (quiet hours, takes seconds):
+
+       python tools/maintenance.py vacuum
+
+Optional environment knobs (defaults are fine):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `AMS_AUDIT_RETENTION_DAYS` | `365` | `audit_log` retention; `0` = keep for ever. |
+| `AMS_LOG_RETENTION_DAYS` | `365` | `activity_event` (non-view) rows. |
+| `AMS_LOG_VIEW_RETENTION_DAYS` | `30` | `activity_event` page-view rows. |
+| `AMS_LOG_SESSION_RETENTION_DAYS` | `90` | ended `activity_session` / `user_login_session` rows. |
