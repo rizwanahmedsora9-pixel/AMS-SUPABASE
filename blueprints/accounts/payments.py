@@ -320,6 +320,7 @@ def expenditures():
     all_expenditures = []
     for e in fbm_expenditures:
         all_expenditures.append({
+            '_sort_id': int(e.id or 0),
             'date_posted': e.date_posted,
             'category': e.category or '',
             'amount': float(e.amount or 0),
@@ -348,6 +349,7 @@ def expenditures():
         if flow and flow.party_name:
             note_parts.append(f'Recipient: {flow.party_name}')
         all_expenditures.append({
+            '_sort_id': int(tx.id or 0),
             'date_posted': tx.date_posted,
             'category': category,
             'amount': float(tx.amount or 0),
@@ -356,7 +358,7 @@ def expenditures():
             'type': 'Account Transaction'
         })
 
-    all_expenditures.sort(key=lambda x: x['date_posted'], reverse=True)
+    all_expenditures.sort(key=lambda x: (x['date_posted'] or datetime.min, x['type'], x['_sort_id']), reverse=True)
 
     total_amount = sum(item['amount'] for item in all_expenditures)
     total_count = len(all_expenditures)
@@ -451,6 +453,7 @@ def expenditures():
             # twice with the cash-based rows above.
             continue
         accrued.append({
+            '_sort_id': int(charge.id or 0),
             'date_posted': posted,
             'category': charge.charge_type or 'GRN Charge',
             'amount': float(charge_effective_minor(charge)) / 100.0,
@@ -458,7 +461,7 @@ def expenditures():
                     + (' · billed to supplier' if billed_to_supplier else ''),
             'paid_minor': charge_supplier_billed_minor(charge, grn) if billed_to_supplier else 0,
         })
-    accrued.sort(key=lambda x: x['date_posted'] or date_from, reverse=True)
+    accrued.sort(key=lambda x: (x['date_posted'] or date_from, x['_sort_id']), reverse=True)
 
     return render_template('accounts/expenditures.html', expenditures=pagination_wrapper,
                            accrued_purchase_expenses=accrued,
@@ -481,14 +484,14 @@ def receipts():
         DirectSale.date_posted >= date_from,
         DirectSale.date_posted < date_to_excl,
         DirectSale.is_void == False
-    ).order_by(DirectSale.date_posted.desc()).all()
+    ).order_by(DirectSale.date_posted.desc(), DirectSale.id.desc()).all()
 
     grns = GRN.query.filter(
         GRN.date_posted >= date_from,
         GRN.date_posted < date_to_excl,
         GRN.is_void == False,
         GRN.paid_amount > 0
-    ).order_by(GRN.date_posted.desc()).all()
+    ).order_by(GRN.date_posted.desc(), GRN.id.desc()).all()
 
     # The receipt line must show what the GRN was actually worth.  Summing only
     # the landed-cost columns (loading / freight / other / adjustment) ignored

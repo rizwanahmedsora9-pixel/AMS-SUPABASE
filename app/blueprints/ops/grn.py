@@ -418,16 +418,16 @@ def grn():
     if sort_by == 'supplier':
         ordered_q = query.options(selectinload(GRN.items)).order_by(
             GRN.supplier.asc(),
-            GRN.date_posted.asc(),
-            GRN.entry_seq.asc(),
-            GRN.id.asc()
+            GRN.entry_seq.is_(None).asc(),
+            GRN.entry_seq.desc(),
+            GRN.id.desc(),
         )
     else:
-        # Show transaction dates chronologically; entry number breaks ties.
+        # Show permanent entry numbers strictly newest first; NULLs last.
         ordered_q = query.options(selectinload(GRN.items)).order_by(
-            GRN.date_posted.asc(),
-            GRN.entry_seq.asc(),
-            GRN.id.asc()
+            GRN.entry_seq.is_(None).asc(),
+            GRN.entry_seq.desc(),
+            GRN.id.desc(),
         )
 
     grn_pagination = ordered_q.paginate(page=page, per_page=per_page, error_out=False)

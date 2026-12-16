@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.2
+doc_version: 1.0.3
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -133,3 +133,4 @@ wrapper → service transaction → audit/activity capture → response stamping
 | 2026-12-10 | Technical design from service/route study | AI agent (Arena) | CHG-0001 |
 | 2026-12-16 | Documented allocation-aware cancellation, legacy reconciliation and exact revert | AI agent (Arena) | CHG-0010 |
 | 2026-12-16 | Added `resolve_edited_posted_datetime` edit-timestamp preservation contract | AI agent (Arena) | CHG-0011 |
+| 2026-12-16 | `entry_seq.py` tracks per-table high-water marks in `session.info` per flush (cleared on flush/commit/rollback) to prevent duplicate numbers in batched inserts; `client_movement_rows()` aligned to `ASC` + `id ASC` | AI agent (Arena) | CHG-0013 |

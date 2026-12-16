@@ -148,7 +148,11 @@ def tracking():
 
         combined_rows = payment_rows if type_filter == 'PAYMENT' else (entry_rows + payment_rows)
         combined_rows.sort(
-            key=lambda r: _parse_dt_safe(f"{(getattr(r, 'date', '') or '').strip()} {(getattr(r, 'time', '') or '').strip()}".strip()) or datetime.min,
+            key=lambda r: (
+                _parse_dt_safe(f"{(getattr(r, 'date', '') or '').strip()} {(getattr(r, 'time', '') or '').strip()}".strip()) or datetime.min,
+                0 if getattr(r, 'source_type', '') == 'Entry' else 1,
+                int(getattr(r, 'id', 0) or 0),
+            ),
             reverse=False
         )
 
