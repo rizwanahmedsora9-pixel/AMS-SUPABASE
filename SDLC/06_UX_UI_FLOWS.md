@@ -1,5 +1,7 @@
 # 06 · UX / UI Flows
 
+> Last updated: 2026-12-16 · Doc version: 1.0.1
+
 > **LIVING DOCUMENT** — see [README THE RULE](README.md).
 > New page or user-visible flow → add it here (template count: 153 HTML).
 
@@ -47,7 +49,9 @@
 1. **Sale flow**: client → items (FIFO) → discounts → bill no (SB/MB) →
    print → optional return/waive → ledger reflects settlement.
 2. **Booking flow**: booking with advance → allocation → convert/supply →
-   pending bill cleared or cancelled (cancel plan computed).
+   pending bill cleared or cancelled (cancel plan computed). The Client Ledger cancel
+   modal includes booked-return credits and reports only checked rows; revert restores
+   the exact lot. A genuinely active, still-consumed sale remains blocked.
 3. **GRN flow**: wizard → landed cost + charges → FIFO layers → optional
    payment → supplier ledger.
 4. **Daily close**: count cash/bank → post differences → shift close →
@@ -71,3 +75,4 @@
 - 2026-12-10 · Document created from recursive app study (153 templates counted) · arena/cad15de0-amsv6 · (initial)
 2026-12-11 · Notifications search box is now a searchable list-style client combobox (shared layout.html combobox: type-to-suggest active clients by code/name, chevron list, click/↑↓/Enter pick; free bill/reason text still filters server-side via q); 4 tests added · arena/a6bbdcdb-amsv6 — CHG-0005 · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
 2026-12-12 · Fix: Edit sheet Manual Bill No field is never locked again — the has-bill checkbox became derived state (typing ticks it, unticking clears the field) instead of a readOnly gate, the modal renders value with or '' so a null bill no longer shows the literal text None, and draft restore re-syncs the toggle; same None-render fix in the booking edit modal and payments forms; 2 new tests (markup contract + jsdom runtime) (suite 294 tests / 28 files) · arena/e88219e6-amsv6 · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
+- 2026-12-16 · Cancel modal return credits and selection totals documented · arena/b378969f-amsv6 — CHG-0010 · 06_UX_UI_FLOWS.md

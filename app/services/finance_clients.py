@@ -231,11 +231,17 @@ def _parse_cancel_rate_from_note(note):
         return None
 
 
+def _parse_cancel_booking_item_from_note(note):
+    """New cancellation entries identify the exact lot, even for duplicate materials."""
+    match = re.search(r'(?:^|\|)booking_item_id=(\d+)(?=\||$)', str(note or ''), re.IGNORECASE)
+    return int(match.group(1)) if match else None
+
+
 def _resolve_cancel_display_amount(client_name_norm, bill_ref, mat_ref, qty, note):
     """Best-effort cancel amount for ledger display.
 
     Priority:
-    1) Matched booking item rate (case-insensitive material match).
+    1) Exact booking item ID encoded on new cancellations, then legacy material match.
     2) Encoded note rate.
     3) Encoded note amount (legacy fallback).
     """
@@ -254,11 +260,24 @@ def _resolve_cancel_display_amount(client_name_norm, bill_ref, mat_ref, qty, not
             func.lower(func.trim(Booking.client_name)) == client_name_norm,
             or_(Booking.manual_bill_no == bill, Booking.auto_bill_no == bill)
         ).order_by(Booking.id.desc()).first()
+        if bk is None and re.fullmatch(r'BK-\d+', bill, re.IGNORECASE):
+            bk = Booking.query.filter(
+                Booking.id == int(bill.split('-', 1)[1]),
+                func.lower(func.trim(Booking.client_name)) == client_name_norm,
+            ).first()
         if bk:
-            bi = BookingItem.query.filter(
-                BookingItem.booking_id == bk.id,
-                func.lower(func.trim(BookingItem.material_name)) == mat.lower()
-            ).order_by(BookingItem.id.desc()).first()
+            item_id = _parse_cancel_booking_item_from_note(note)
+            bi = None
+            if item_id is not None:
+                bi = BookingItem.query.filter(
+                    BookingItem.id == item_id, BookingItem.booking_id == bk.id,
+                    func.lower(func.trim(BookingItem.material_name)) == mat.lower(),
+                ).first()
+            if bi is None and item_id is None:
+                bi = BookingItem.query.filter(
+                    BookingItem.booking_id == bk.id,
+                    func.lower(func.trim(BookingItem.material_name)) == mat.lower()
+                ).order_by(BookingItem.id.desc()).first()
             if bi:
                 try:
                     unit_rate = float(getattr(bi, 'price_at_time', 0) or 0)

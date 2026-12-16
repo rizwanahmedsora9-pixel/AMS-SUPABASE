@@ -1,7 +1,7 @@
 ---
 title: BRD and Business Rules
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: business rule/pricing/policy change
@@ -30,7 +30,7 @@ feature set; company defaults in `models/core.py:106–110`.
 | BR-004 | **Account auto-pick**: if no account selected for a payment, auto-pick the only/lowest-id active account of the expected kind; fail only when none exists (`AMS_AUTO_PICK_ACCOUNT=1`) | `EDIT_POLICY.md` |
 | BR-005 | **Booking FIFO**: fulfil earliest `Booking.date_posted` first, tie-break `Booking.id`, `BookingItem.id`; a delivery spanning rates shows per-booking qty+rate; booked rate ≠ GRN cost | `BOOKING_FIFO_RATE_AND_RETURNS_PLAN.md` §1; partial impl `sales_core.py::_allocate_booking_quantities_for_sale_item` |
 | BR-006 | **Booking rate lock (decided, not yet enforced)**: block rate change once any qty delivered | `BOOKING_FIFO…PLAN.md` §3.4 |
-| BR-007 | **Cancellation**: cancels reduce `BookingItem.qty` while recording `cancelled_qty` — do not double-subtract | `BOOKING_FIFO…PLAN.md` §2A |
+| BR-007 | **Cancellation**: only remaining booked quantity is cancellable; booked returns credit the pool without deleting active sale allocations. Cancels reduce `BookingItem.qty`, record `cancelled_qty`, and retain the lot; revert restores that lot and decrements `cancelled_qty` (never double-subtract) | `booking_cancel_plan.py`, `booking_cancel.py`, `BOOKING_FIFO…PLAN.md` §2A |
 | BR-008 | **GRN landed cost**: charges (freight/loading/other) capitalised to items via allocation basis; editing a consumed lot re-costs consuming sales | `grn_costing.py`, `grn_edit.py`, migrations 0003–0005 |
 | BR-009 | **Expense cash-basis policy** stated on `/system_report` (audit finding AMS-2026-1119-06) | `CHANGELOG_AMSV6.md` |
 | BR-010 | **Zero-discount bills** settled at counter (`amount=0`) are legitimately paid without a receipt — excluded from paid-without-receipt audit | `CHANGELOG_AMSV6.md` AMS-2026-1119-01 |
@@ -78,3 +78,4 @@ Evidence: `direct_sale_draft` payload flow; `pending_bill.is_paid/is_void`;
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | 20 business rules extracted from code + policy docs | AI agent (Arena) | CHG-0001 |
+| 2026-12-16 | Clarified return-aware cancellation and exact-lot revert (BR-007) | AI agent (Arena) | CHG-0010 |

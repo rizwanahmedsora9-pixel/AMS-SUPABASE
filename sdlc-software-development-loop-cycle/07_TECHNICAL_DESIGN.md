@@ -1,7 +1,7 @@
 ---
 title: Technical Design
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: module design/algorithm/sequence change
@@ -35,6 +35,15 @@ sequences and module internals. All `VERIFIED` unless tagged.
 `BookingAllocation(sale_id, sale_item_id, booking_item_id, qty)`.
 **Known gap:** returns handled as customer/material aggregate, not per-allocation;
 planned exact model in `BOOKING_FIFO_RATE_AND_RETURNS_PLAN.md` (Phase A–D, not merged).
+
+`booking_cancel_plan.py` separately computes cancellation/undelivered balances: active
+sale allocations retain their lot placement even when booked returns exist; an existing
+return header can identify its sale, otherwise credits net Entry-only dispatches first,
+then known lots newest-first. Wholly legacy materials still replay net dispatch FIFO.
+`booking_cancel.py` checks effective (not gross) allocation consumption before zeroing a
+retained lot, preserves active links, and records `booking_item_id` in the cancellation
+note so revert restores the exact lot and reverses `cancelled_qty`. No return-to-lot
+schema or data backfill is introduced (ADR-0006).
 
 ### 2.2 GRN landed costing
 Charges (`grn_charge`) carry `cost_treatment` (capitalise vs expense), `allocation_basis`
@@ -113,3 +122,4 @@ wrapper → service transaction → audit/activity capture → response stamping
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Technical design from service/route study | AI agent (Arena) | CHG-0001 |
+| 2026-12-16 | Documented allocation-aware cancellation, legacy reconciliation and exact revert | AI agent (Arena) | CHG-0010 |

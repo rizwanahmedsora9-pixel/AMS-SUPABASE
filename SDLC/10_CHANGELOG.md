@@ -1,5 +1,7 @@
 # 10 · Master Change Log (APPEND-ONLY)
 
+> Last updated: 2026-12-16 · Doc version: 1.0.1
+
 > **LIVING DOCUMENT — APPEND ONLY.** Every change to the app adds one entry
 > at the **bottom** of the active section. Never edit or delete old entries.
 > Format: `YYYY-MM-DD · <what changed, one line> · <PR/commit/author> · <SDLC files touched>`
@@ -33,3 +35,4 @@
 2026-12-12 · Fix: edit sale sheet no longer blocks saving with a false 'Rate is required for the non-booked qty' on booked rows the sale itself already consumed — /api/client_booking_status gains ?exclude_sale_id= mirroring the edit handler's own-entry/own-allocation exclusion and the edit modal passes data-exclude-sale-id; new test tests/test_booking_status_exclude_sale.py (suite 292 tests / 27 files) · arena/e88219e6-amsv6 · 07_TESTING_QA.md
 2026-12-12 · Fix: Edit sheet Manual Bill No field is never locked again — the has-bill checkbox became derived state (typing ticks it, unticking clears the field) instead of a readOnly gate, the modal renders value with or '' so a null bill no longer shows the literal text None, and draft restore re-syncs the toggle; same None-render fix in the booking edit modal and payments forms; 2 new tests (markup contract + jsdom runtime) (suite 294 tests / 28 files) · arena/e88219e6-amsv6 · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
 - 2026-12-14 · Payment Promises board load fix: APIs return JSON 401 for unauthenticated requests; UI handles non-JSON responses and exits Loading state · arena/0859baa0-amsv6 · sdlc-software-development-loop-cycle/{09_API_AND_INTERFACE_SPEC,10_UI_UX_DESIGN_SYSTEM,14_TEST_STRATEGY_AND_QA,KNOWN_ISSUES_AND_TECH_DEBT,CHANGELOG,SDLC_LOOP_LOG}.md
+- 2026-12-16 · Client Ledger cancellation now nets booked returns without deleting active sale allocations; selected totals and exact-lot revert fixed; supplied Mirza snapshot verified on a temp copy (13.5 steel / Rs 3,078) · arena/b378969f-amsv6 — CHG-0010 · SDLC/{02_SRS,04_DATABASE_DESIGN,05_API_ROUTES,06_UX_UI_FLOWS,07_TESTING_QA,10_CHANGELOG}.md; sdlc-software-development-loop-cycle/{02_BRD_AND_BUSINESS_RULES,04_FEATURE_CATALOG,05_SRS_FUNCTIONAL_AND_NFR,07_TECHNICAL_DESIGN,08_DATA_MODEL_AND_DB,09_API_AND_INTERFACE_SPEC,10_UI_UX_DESIGN_SYSTEM,14_TEST_STRATEGY_AND_QA,REQUIREMENTS_TRACEABILITY,KNOWN_ISSUES_AND_TECH_DEBT,DECISIONS,CHANGELOG,SDLC_LOOP_LOG}.md; adr/0006-booking-cancellation-returned-allocation.md
