@@ -1,5 +1,7 @@
 # 05 · API & Routes (interface surface)
 
+> Last updated: 2026-12-16 · Doc version: 1.0.1
+
 > **LIVING DOCUMENT** — see [README THE RULE](README.md).
 > **New route → count it here** (regenerate the inventory with the snippet at
 > the bottom and update the table).
@@ -53,6 +55,10 @@
 * Mutating routes are wrapped by the busy-retry layer (`app/hooks.py`).
 * Permission mapping lives in `ENDPOINT_PERMISSION_MAP`
   (`app/services/constants.py`) — new protected endpoints must be added there.
+* `POST /client_booking_cancel/<client_id>` accepts selected lot IDs and cancels only
+  remaining quantities (including booked returns); active sale links are preserved.
+  `POST /client_booking_cancel_revert/<client_id>/<entry_id>` restores the exact lot
+  recorded on new cancellation entries and reverses `cancelled_qty`.
 
 ## 4. Regenerating this inventory
 
@@ -69,3 +75,4 @@ print(len(rules))
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created; inventory measured live: 666 routes / 20 groups · arena/cad15de0-amsv6 · (initial)
+- 2026-12-16 · Cancellation selection and exact-lot revert contracts documented · arena/b378969f-amsv6 — CHG-0010 · 05_API_ROUTES.md

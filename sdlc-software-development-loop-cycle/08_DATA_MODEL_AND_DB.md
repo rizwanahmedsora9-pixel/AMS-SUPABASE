@@ -1,7 +1,7 @@
 ---
 title: Data Model and Database
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: schema/migration/table/column/index/data-lifecycle change
@@ -23,7 +23,7 @@ Measured 2026-12-10: **98 tables** = 87 main + 11 tracking.
 - Journal: WAL by default; `DELETE` forced on PythonAnywhere (`wsgi.py:41–49`), overridable via `SQLITE_JOURNAL_MODE`.
 - Every connection: `PRAGMA foreign_keys=ON`, `busy_timeout=15000` (`app/__init__.py:275–290`).
 - Retired files never opened: `ahmed_cement.db`, `ahmed_cement_v44.db` (`app/__init__.py:50–54`).
-- Old snapshots live in `OLD DATABASES WHICH WE NEED TO MIGRATE SAFELY IN NEW SCHEMA/` (repo root, gitignored *.amsdb).
+- The provided `old data bases/AMS_FULL_20261216-080313.amsdb` snapshot is tracked; cancellation regression tests copy it to a temporary database and never modify the original.
 
 ## 2. ERD (core business flow)
 
@@ -110,6 +110,10 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
   (`models/sales.py:194`); uniqueness enforced in billing service, collision page exists.
 - **Optimistic concurrency:** `revision` columns (`cash_flow_entry`, `grn`, `account`).
 - **Entry seq:** `entry_seq` on high-volume docs (`app/services/entry_seq.py`, migration 0016).
+- **Booking cancellation:** `booking_item.qty` is current quantity; `cancelled_qty` is cumulative
+  removed quantity, not subtracted again. Zeroed lines stay present. New `entry.type='CANCEL'`
+  notes carry `booking_item_id=<id>` for exact revert; active `booking_allocation` rows are
+  preserved even when a booked return offsets their historical gross quantity. No schema change.
 
 ## 5. Migrations
 
@@ -141,3 +145,4 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Initial data-model doc from metadata dump (98 tables), migration list, lifecycle study | AI agent (Arena) | CHG-0001 |
+| 2026-12-16 | Documented cancellation lot metadata and preserved active allocation history | AI agent (Arena) | CHG-0010 |

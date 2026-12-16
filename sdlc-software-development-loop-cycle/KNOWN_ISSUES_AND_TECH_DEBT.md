@@ -1,7 +1,7 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.1
-last_updated: 2026-12-14
+doc_version: 1.0.2
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
@@ -15,7 +15,7 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 
 | ID | Sev | Issue | Evidence | Suggested fix |
 |----|-----|-------|----------|---------------|
-| KI-001 | MED | 2 tests fail: missing fixture `OLD DATABASES …/AMS_FULL_20261116-044312.amsdb` (only 2026-12-09 snapshot present) | suite run 2026-12-10 | restore fixture or re-point tests (BL-002) |
+| KI-001 | MED | 2 tests fail: missing fixture `OLD DATABASES …/AMS_FULL_20261116-044312.amsdb` (the provided 2026-12-16 snapshot is a different fixture) | suite runs 2026-12-10 and 2026-12-16 | restore fixture or re-point tests (BL-002) |
 | KI-002 | MED | Booking FIFO exact-rate display not wired; status API picks latest rate w/o deterministic tie-break | `BOOKING_FIFO…PLAN.md` §2 | ship plan phases |
 | KI-003 | LOW | `app/services/wipe.py:364` TODO — further ledger consistency fixes | code comment | extend wipe rebuild registry |
 | KI-004 | MED | God-modules: `profit_loss.py` 3850 l, `cash.py` blueprint 1969 l, `_client_financial_ledger.py` 1480 l, `constants.py` 635 l | `wc -l` | incremental extraction (refactor safely, P3) |
@@ -33,6 +33,7 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 | ID | Issue | Resolved |
 |----|-------|----------|
 | KI-013 | Payment Promises board surfaced HTML login/server responses as JSON parse errors and stayed at Loading | 2026-12-14 — API now returns JSON 401 for unauthenticated calls; frontend safely handles non-JSON responses and replaces stale Loading indicators; CHG-0009 |
+| KI-014 | Client Ledger cancellation falsely blocked returned booked quantity because it checked gross active sale allocations | 2026-12-16 — plan now nets booked returns while preserving active sale links; cancellation/revert use exact lot IDs and selection totals; real Mirza snapshot regression added; CHG-0010 |
 
 ## Change History (append-only)
 
@@ -40,3 +41,4 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 |------|--------|----|-------------------------|
 | 2026-12-10 | 12 issues recorded from study + suite run | AI agent (Arena) | CHG-0001 |
 | 2026-12-14 | KI-013 resolved: Payment Promises handles API auth/non-JSON failures without parse errors or stuck loading cards | AI agent (Arena) | CHG-0009 |
+| 2026-12-16 | KI-014 resolved: false active-allocation cancellation block | AI agent (Arena) | CHG-0010 |

@@ -1,7 +1,7 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.6
-last_updated: 2026-12-14
+doc_version: 1.0.7
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: test/coverage/CI change
@@ -30,12 +30,18 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 | Failures | `test_full_db_import_progress.py::test_json_upload_keeps_session_and_returns_report`, `test_full_db_snapshot_import.py::test_production_snapshot_upload` — both `FileNotFoundError` for fixture `OLD DATABASES …/AMS_FULL_20261116-044312.amsdb` (repo has only the 2026-12-09 snapshot) |
 | Skips | 7 (likely optional deps / fixtures — see suite output) |
 
+Focused cancellation run (2026-12-16): `tests/test_booking_cancellation.py` plus FIFO, booking-rate,
+client-ledger and decision-ledger neighbors — **38 passed**. The snapshot test copies
+`old data bases/AMS_FULL_20261216-080313.amsdb` to a throwaway DB before posting.
+Full suite (same day): **298 passed, 4 skipped, 2 failed**; both failures are the pre-existing
+missing `AMS_FULL_20261116-044312.amsdb` fixture in full-DB import tests, unrelated to cancellation.
+
 ## 3. Test inventory (pyramid: mostly integration-style unit tests)
 
 | Layer | Files | Covers |
 |-------|-------|--------|
 | Business logic | `test_booking_fifo`, `test_booking_rate_maintenance`, `test_cement_conversion`, `test_decision_ledger_*` (3), `test_sales_date_filter`, `test_transaction_chronology`, `test_delivery_person_totals`, `test_entries_register` | FIFO, costs, chronology, ledgers |
-| Ledgers | `test_client_ledger_booking_due`, `…_pending_amounts`, `…_row_order`, `test_client_record_visibility`, `test_client_material_analysis_print` | ordering, dues, visibility, Material Analysis print sheet (Urdu bill sheet + English A4, report selection, totals, pagination with the "جاری" continuation header, every drawn run staying on the paper, tab wiring) |
+| Ledgers | `test_client_ledger_booking_due`, `…_pending_amounts`, `…_row_order`, `test_client_record_visibility`, `test_client_material_analysis_print`, `test_booking_cancellation` | ordering, dues, visibility, Material Analysis print; return-aware cancellation (split lots, selected totals, revert, active-sale guard, voids, legacy dispatch and precision), including the provided 2026-12-16 snapshot copied to a temp DB |
 | Tracking modules | `test_tasker`, `test_payment_promises`, `test_client_followup`, `test_tracking_db` | CRUD, alarms, **registry pin**; Payment Promises anonymous API responses stay JSON 401 while the board HTML redirects |
 | Import/export | `test_full_db_import_dialog`, `…_progress`, `…_snapshot_import`, JS `tests/js/*` | full-DB round trip (2 red) |
 | Notifications | `test_notifications_client_search`, JS `tests/js/notifications_client_combobox.js` | search box is the shared list-style client combobox (markup contract, active clients only, server-side `q` filter for name/code/bill/reason, anonymous redirect, jsdom typing → narrow / click → fill / clear → restore / ArrowDown+Enter pick) |
@@ -90,3 +96,4 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-12 | Edit-view booking-status exclusion test added (full-consumption no-op edit); suite collects 292 tests / 27 files | AI agent (Arena) | CHG-0007 |
 | 2026-12-12 | Manual-bill lock tests added (markup contract + jsdom runtime); suite collects 294 tests / 28 files | AI agent (Arena) | CHG-0008 |
 | 2026-12-14 | Payment Promises tests assert unauthenticated API routes return JSON 401, not login-page HTML | AI agent (Arena) | CHG-0009 |
+| 2026-12-16 | Added return-aware cancellation tests and the supplied snapshot regression | AI agent (Arena) | CHG-0010 |

@@ -1,7 +1,7 @@
 ---
 title: SRS — Functional and Non-Functional Requirements
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: requirement change (new/changed FR or NFR)
@@ -30,10 +30,10 @@ IDs: FR-xxx functional, NFR-xxx non-functional. Traceability matrix:
 |----|-------------|--------|----------|
 | FR-010 | Direct sale with items, discount, driver, payment method/account; auto+manual bill no | Implemented | `_direct_sales_add_direct_sale.py` |
 | FR-011 | Hold/resume sale drafts | Implemented | `_direct_sales_hold*.py`, `drafts.py` |
-| FR-012 | Booking with items & per-item rate; edit modal | Implemented | `bookings.py` |
+| FR-012 | Booking with items & per-item rate; edit modal; remaining cancellation and exact-lot revert | Implemented | `bookings.py`, `booking_cancel.py`, `booking_cancel_plan.py` |
 | FR-013 | Booking allocation FIFO by date_posted | Partial | `sales_core.py`; `booking_fifo.py` planner not wired (plan doc) |
 | FR-014 | Payments CRUD against bills; methods cash/bank | Implemented | `payments.py`, `payments_crud.py` |
-| FR-015 | Material returns; booked returns restore availability (aggregate) | Implemented (exact per-allocation links Planned) | `returns.py`, plan doc |
+| FR-015 | Material returns; booked returns restore availability (aggregate) and returned quantity is cancellable without deleting active sale allocations | Implemented (exact per-allocation links Planned) | `returns.py`, `booking_cancel_plan.py`, `test_booking_cancellation.py`, plan doc |
 | FR-016 | Void/delete/unvoid any transaction with rebuild of derived state | Implemented | `_bills_void_transaction.py`, `void_rebuild.py` |
 | FR-017 | Waive-off settles receivable via discount | Implemented | `waive.py` |
 | FR-018 | Invoice PDF/HTML download incl. Urdu layout | Implemented | `_bills_download_invoice.py` (1021 lines) |
@@ -112,3 +112,4 @@ IDs: FR-xxx functional, NFR-xxx non-functional. Traceability matrix:
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | FR/NFR set reverse-engineered (59 FR + 10 NFR) | AI agent (Arena) | CHG-0001 |
+| 2026-12-16 | Clarified booking cancellation and booked-return availability requirements | AI agent (Arena) | CHG-0010 |

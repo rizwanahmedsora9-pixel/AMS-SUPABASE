@@ -1,7 +1,7 @@
 ---
 title: Requirements Traceability Matrix
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: requirement/feature/test change
@@ -17,10 +17,10 @@ features from [04_FEATURE_CATALOG](04_FEATURE_CATALOG.md).
 | FR-001..006 | F-001..005 | `app/blueprints/auth.py`, `hooks.py`, `permissions.py` | implicit via e2e tools; `SEC` probes one-off | Partial coverage |
 | FR-010 | F-020 | `_direct_sales_add_direct_sale.py`, `sales_core.py` | `test_sales_date_filter`, `test_transaction_chronology` | Covered |
 | FR-011 | F-020 | `_direct_sales_hold*.py`, `drafts.py` | — | Gap |
-| FR-012 | F-021 | `bookings.py` | `test_booking_rate_maintenance` | Covered |
+| FR-012 | F-021/F-023 | `bookings.py`, `booking_cancel.py`, `booking_cancel_plan.py` | `test_booking_rate_maintenance`, `test_booking_cancellation` | Covered |
 | FR-013 | F-022 | `sales_core.py::_allocate…`, `booking_fifo.py` | `test_booking_fifo` | Partial (not wired) |
 | FR-014 | F-024 | `payments.py`, `payments_crud.py` | — | Gap |
-| FR-015 | F-025 | `returns.py` | `test_decision_ledger_returns` | Partial |
+| FR-015 | F-025/F-023 | `returns.py`, `booking_cancel_plan.py` | `test_decision_ledger_returns`, `test_booking_cancellation` | Covered for aggregate cancellation; exact per-allocation return links remain planned |
 | FR-016 | F-028 | `_bills_void_transaction.py`, `void_rebuild.py` | `test_transaction_chronology` | Partial |
 | FR-017 | F-029 | `waive.py` | — | Gap |
 | FR-018/019 | F-026/030 | `_bills_download_invoice.py`, `_bills_verify.py` | `test_urdu_receipt_print` | Partial |
@@ -60,3 +60,4 @@ No coverage % measured (no tooling).
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Initial matrix (59 FR rows) | AI agent (Arena) | CHG-0001 |
+| 2026-12-16 | Linked FR-012/015 to cancellation and snapshot regression coverage | AI agent (Arena) | CHG-0010 |

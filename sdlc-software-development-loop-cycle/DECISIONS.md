@@ -1,7 +1,7 @@
 ---
 title: Decisions (ADR Index)
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: new ADR
@@ -20,9 +20,11 @@ with a new numbered ADR and note the supersession here.
 | [0003](adr/0003-no-ci-release-via-manifest-zip.md) | Release via manifest-verified zip (no CI) | Accepted (backfilled); BL-003 to improve | 2026-11 |
 | [0004](adr/0004-module-loader-feature-packs.md) | Auto-discovered feature packs with MODULE_CONFIG | Accepted (backfilled) | INFERRED |
 | [0005](adr/0005-wipe-table-classification.md) | Classified wipe registry (unknown tables abort) | Accepted (backfilled) | INFERRED |
+| [0006](adr/0006-booking-cancellation-returned-allocation.md) | Preserve active sale allocations when cancelling returned booked quantity | Accepted | 2026-12-16 |
 
 ## Change History (append-only)
 
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Index created | AI agent (Arena) | CHG-0001 |
+| 2026-12-16 | Linked ADR-0006 for preservation of active sale allocations | AI agent (Arena) | CHG-0010 |

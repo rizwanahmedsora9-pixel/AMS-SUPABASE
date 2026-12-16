@@ -1,7 +1,7 @@
 ---
 title: API and Interface Specification
-doc_version: 1.0.4
-last_updated: 2026-12-14
+doc_version: 1.0.5
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: endpoint/route/CLI/webhook/event contract change
@@ -97,6 +97,17 @@ update_triggers: endpoint/route/CLI/webhook/event contract change
 | misc | 45 | wipe, system report, users, terms, pending helpers |
 | (core/login/…) | remainder | `/`, `/login`, `/logout` |
 
+### Client Ledger booking cancellation (HTML POST)
+
+- `POST /client_booking_cancel/<client_id>` accepts `has_selection_ui=1` and
+  `selected_item_ids_csv` (or repeated `selected_item_ids`). It cancels only currently
+  available selected lots; confirmation totals reflect that selection. Booked returns can
+  reopen availability without deleting active sale allocations. A still-consumed active
+  sale or broken active parent blocks the entire request before any write.
+- `POST /client_booking_cancel_revert/<client_id>/<entry_id>` restores the exact lot
+  recorded in new cancellation notes and decrements `cancelled_qty`; legacy notes without
+  a lot ID use the matching material/rate and recorded cancellation history.
+
 ## 5. Events / jobs / webhooks
 
 - **No inbound webhooks** and **no message queue** (`VERIFIED`: none in repo).
@@ -128,3 +139,4 @@ PY
 | 2026-12-11 | Material Analysis print route documented | AI agent (Arena) | CHG-0003 |
 | 2026-12-12 | `/api/client_booking_status` gained optional `exclude_sale_id` (edit-form view) | AI agent (Arena) | CHG-0007 |
 | 2026-12-14 | Payment Promises API now returns JSON 401 to unauthenticated calls; board client handles non-JSON responses safely | AI agent (Arena) | CHG-0009 |
+| 2026-12-16 | Documented cancellation selection, effective allocation guard and revert contracts | AI agent (Arena) | CHG-0010 |

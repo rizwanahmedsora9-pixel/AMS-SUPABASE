@@ -1,7 +1,7 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.7
-last_updated: 2026-12-14
+doc_version: 1.0.8
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0010 — 2026-12-16 — fix
+
+- **Summary:** Fixed Client Ledger booking cancellation falsely blocked by gross active sale allocations after a booked return. The shared plan now retains known lot placement, nets booked returns, avoids double-counting linked/legacy dispatches and floating-point remainders; the route preserves active sale links, checks effective consumption, reports only selected totals, and records exact lot IDs for revert (including `cancelled_qty` restoration). Verified on a temporary copy of the supplied Mirza snapshot: 13.5 steel units / Rs 3,078 cancelled without deleting sale history. Focused: 38 passed; full: 298 passed, 4 skipped, 2 pre-existing missing-fixture failures.
+- **Files touched:** `app/services/booking_cancel_plan.py`, `app/blueprints/ledgers/booking_cancel.py`, `app/services/finance_clients.py`, `tests/test_booking_cancellation.py`
+- **Docs updated:** `SDLC/10_CHANGELOG.md`, `SDLC/02_SRS.md`, `SDLC/04_DATABASE_DESIGN.md`, `SDLC/05_API_ROUTES.md`, `SDLC/06_UX_UI_FLOWS.md`, `SDLC/07_TESTING_QA.md`, `02_BRD_AND_BUSINESS_RULES.md`, `04_FEATURE_CATALOG.md`, `05_SRS_FUNCTIONAL_AND_NFR.md`, `07_TECHNICAL_DESIGN.md`, `08_DATA_MODEL_AND_DB.md`, `09_API_AND_INTERFACE_SPEC.md`, `10_UI_UX_DESIGN_SYSTEM.md`, `14_TEST_STRATEGY_AND_QA.md`, `REQUIREMENTS_TRACEABILITY.md`, `KNOWN_ISSUES_AND_TECH_DEBT.md`, `DECISIONS.md`, `adr/0006-booking-cancellation-returned-allocation.md`, `CHANGELOG.md`, `SDLC_LOOP_LOG.md`
+- **Author:** AI agent (Arena)
 
 ## CHG-0009 — 2026-12-14 — fix
 
@@ -81,3 +88,4 @@ Newest at top. Append-only — never rewrite or delete entries.
 | 2026-12-10 | Changelog created | AI agent (Arena) | CHG-0001 |
 | 2026-12-11 | Material Analysis print sheet (bug fix) | AI agent (Arena) | CHG-0003 |
 | 2026-12-11 | Material Analysis printed as the Urdu bill sheet | AI agent (Arena) | CHG-0004 |
+| 2026-12-16 | Recorded return-aware booking cancellation fix (CHG-0010) | AI agent (Arena) | CHG-0010 |

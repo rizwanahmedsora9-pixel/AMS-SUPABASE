@@ -1,5 +1,7 @@
 # 02 · SRS — Software Requirements Specification
 
+> Last updated: 2026-12-16 · Doc version: 1.0.1
+
 > **LIVING DOCUMENT** — see [README THE RULE](README.md).
 > Requirements are numbered `FR-<module>-<n>`; tests in `tests/` reference
 > behaviour, not these IDs — keep both sides honest when one changes.
@@ -25,7 +27,7 @@
 
 ### 1.3 Sales, bookings, returns (FR-SAL)
 * FR-SAL-1 Bookings: items, advances, FIFO allocation at booking, edit
-  history, cancel plan, booking→bill links.
+  history, return-aware cancel plan and exact-lot revert, booking→bill links.
 * FR-SAL-2 Direct sales: multi-line, service lines, line discounts, returns
   (whole/partial) with cost reversal, drafts.
 * FR-SAL-3 Bill numbering: auto `SB-<NS>-<seq>` / manual `MB NO.<n>`;
@@ -118,3 +120,4 @@
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created from recursive app study · arena/cad15de0-amsv6 · (initial)
+- 2026-12-16 · Booking cancellation and exact-lot revert clarified · arena/b378969f-amsv6 — CHG-0010 · 02_SRS.md

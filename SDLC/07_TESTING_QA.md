@@ -1,5 +1,7 @@
 # 07 · Testing & QA
 
+> Last updated: 2026-12-16 · Doc version: 1.0.1
+
 > **LIVING DOCUMENT** — see [README THE RULE](README.md).
 > New behaviour → new/updated test in `tests/` AND a line here if the suite
 > inventory changes.
@@ -14,6 +16,7 @@
 | Test file | Area |
 |---|---|
 | `test_booking_fifo.py`, `test_booking_rate_maintenance.py` | FIFO allocation, booking rates |
+| `test_booking_cancellation.py` | return-aware cancellation/revert, selected totals, active-sale guard, legacy dispatch and precision; includes the provided 2026-12-16 snapshot copied to a temp DB |
 | `test_booking_status_exclude_sale.py` | edit-time booking status excludes the edited sale (`?exclude_sale_id=`), no-op edit keeps allocation |
 | `test_edit_manual_bill_field.py` | edit sheet Manual Bill No never locked (`readonly`/`None`-value contract + jsdom typing/untick/draft-sync behaviour) |
 | `test_cash_flow_master_data.py` | cash-flow masters |
@@ -61,6 +64,8 @@ node tests/test_payment_promises_siren.js       # siren JS check
   (`test_production_snapshot_upload`, `test_json_upload_keeps_session_and_returns_report`);
   they fail on the base commit as well. Fix = add the fixture or skip when absent.
 * jsdom-dependent browser checks skip on machines without jsdom.
+* 2026-12-16 full suite: 298 passed, 4 skipped, 2 failed only for the missing
+  2026-11-16 import fixture above; focused cancellation/ledger neighbors: 38 passed.
 * No load/performance suite yet (see roadmap).
 
 ## 5. QA gates for a change
@@ -79,3 +84,4 @@ node tests/test_payment_promises_siren.js       # siren JS check
 2026-12-12 · New end-to-end test tests/test_direct_sale_booked_due_flow.py guards the Sale page -> client-with-booking -> booked+due (Mixed Transaction) sale create -> save -> edit cycle (flash contract, booking-allocation survival, entry rewrite, stock rebuild); suite now collects 291 tests in 26 files · arena/e88219e6-amsv6 · 07_TESTING_QA.md
 2026-12-12 · Fix: edit sale sheet no longer blocks saving with a false 'Rate is required for the non-booked qty' on booked rows the sale itself already consumed — /api/client_booking_status gains ?exclude_sale_id= mirroring the edit handler's own-entry/own-allocation exclusion and the edit modal passes data-exclude-sale-id; new test tests/test_booking_status_exclude_sale.py (suite 292 tests / 27 files) · arena/e88219e6-amsv6 · 07_TESTING_QA.md
 2026-12-12 · Fix: Edit sheet Manual Bill No field is never locked again — the has-bill checkbox became derived state (typing ticks it, unticking clears the field) instead of a readOnly gate, the modal renders value with or '' so a null bill no longer shows the literal text None, and draft restore re-syncs the toggle; same None-render fix in the booking edit modal and payments forms; 2 new tests (markup contract + jsdom runtime) (suite 294 tests / 28 files) · arena/e88219e6-amsv6 · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
+- 2026-12-16 · Added cancellation regression suite and supplied snapshot copy test · arena/b378969f-amsv6 — CHG-0010 · 07_TESTING_QA.md

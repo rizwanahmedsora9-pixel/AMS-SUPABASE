@@ -1,5 +1,7 @@
 # 04 · Database Design
 
+> Last updated: 2026-12-16 · Doc version: 1.0.1
+
 > **LIVING DOCUMENT** — see [README THE RULE](README.md).
 > **New table → add it here AND classify it in `app/services/full_wipe.py`
 > (BUSINESS / PRESERVED / TRACKING) in the same change.**
@@ -61,6 +63,10 @@ Design rules (non-negotiable):
 * `PRAGMA foreign_keys=ON` on every connection (engine listeners).
 * Bill numbers: `SB-<NS>-<seq>` / `MB NO.<n>` with collision detection
   (`bill_counter`, `entry_seq` permanent numbering on 8 transaction tables).
+* Booking cancellation retains `booking_item` (even at zero), reduces `qty`, and
+  records removed quantity in `cancelled_qty`; active sale allocations remain linked
+  when a booked return offsets them. New `entry.type='CANCEL'` notes carry
+  `booking_item_id=<id>` for exact revert; no schema change.
 * Wipe classification (`app/services/full_wipe.py`): **BUSINESS_TABLES**
   (wiped), **PRESERVED_TABLES** (identity/config/system history — survive),
   **TRACKING** (own store + embedded legacy copies, wiped). Unknown tables
@@ -92,3 +98,4 @@ Restore/import always **split** the tracking tables back to `ams_tracking.db`.
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created from recursive app study (87+11 tables counted live) · arena/cad15de0-amsv6 · (initial)
+- 2026-12-16 · Cancellation lot metadata and active allocation preservation documented · arena/b378969f-amsv6 — CHG-0010 · 04_DATABASE_DESIGN.md

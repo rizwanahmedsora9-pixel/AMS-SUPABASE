@@ -1,7 +1,7 @@
 ---
 title: Feature Catalog
-doc_version: 1.0.2
-last_updated: 2026-12-11
+doc_version: 1.0.3
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: new/changed feature, route, screen, component
@@ -44,7 +44,7 @@ Full route list: [09_API_AND_INTERFACE_SPEC.md](09_API_AND_INTERFACE_SPEC.md) an
 | F-020 | Direct sales (POS-style counter sale with hold/resume drafts) | ACTIVE | `/direct_sales`, `/add_direct_sale`, `/add_sale`, `/direct_sales/hold*` , edit/delete | `app/blueprints/sales/_direct_sales_*.py`, `app/services/sales_core.py` |
 | F-021 | Bookings (advance orders, items, rates) | ACTIVE | `/bookings`, `/add_booking`, `/bookings/<id>/edit-modal`, `/edit_bill/Booking/<id>` | `app/blueprints/sales/bookings.py`, `models/sales.py:33` |
 | F-022 | Booking FIFO allocation (earliest booking first) | PARTIAL | used inside sale save; pure planner not wired | `app/services/booking_fifo.py`, `app/services/sales_core.py::_allocate_booking_quantities_for_sale_item`; plan: `BOOKING_FIFO_RATE_AND_RETURNS_PLAN.md` |
-| F-023 | Booking cancellation + revert (plan & ledger impact) | ACTIVE | `/client_booking_cancel/<id>`, `/client_booking_cancel_revert/<id>/<entry_id>` | `app/blueprints/ledgers/booking_cancel.py`, `app/services/booking_cancel_plan.py` |
+| F-023 | Booking cancellation + revert (return-aware plan, selected-row totals, exact lot revert) | ACTIVE | `/client_booking_cancel/<id>`, `/client_booking_cancel_revert/<id>/<entry_id>` | `app/blueprints/ledgers/booking_cancel.py`, `app/services/booking_cancel_plan.py`, `tests/test_booking_cancellation.py` |
 | F-024 | Payments (receipts) CRUD | ACTIVE | `/payments`, `/add_payment`, `/edit_bill/Payment/<id>` | `app/blueprints/sales/payments.py`, `app/services/payments_crud.py` |
 | F-025 | Material returns (normal + booked returns) | ACTIVE | `/material_returns`, `/add_material_return`, `/edit_material_return/<id>` | `app/blueprints/sales/returns.py`, `models/sales.py:308` |
 | F-026 | Bills: view, download invoice (PDF/Urdu), verify (public QR token) | ACTIVE | `/view_bill/<path>`, `/download_invoice/<path>`, `/b/<token>`, `/verify/bill/<token>` (+`.pdf`) | `app/blueprints/sales/_bills_view_bill.py`, `_bills_download_invoice.py`, `_bills_verify.py` |
@@ -174,3 +174,4 @@ Full route list: [09_API_AND_INTERFACE_SPEC.md](09_API_AND_INTERFACE_SPEC.md) an
 |------|--------|----|-------------------------|
 | 2026-12-10 | Initial catalog from full route/model extraction (666 routes, 18 modules) | AI agent (Arena) | CHG-0001 |
 | 2026-12-11 | F-057 Material Analysis tab + printable sheet added | AI agent (Arena) | CHG-0003 |
+| 2026-12-16 | F-023 cancellation/revert now return-aware with exact lot history | AI agent (Arena) | CHG-0010 |
