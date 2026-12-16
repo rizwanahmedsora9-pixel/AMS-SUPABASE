@@ -1,7 +1,7 @@
 ---
 title: Technical Design
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: module design/algorithm/sequence change
@@ -81,7 +81,12 @@ Progress polled by `/import_export/jobs/<id>/progress`.
 ### 2.8 Full-DB snapshot round-trip
 `full_db_sync/engine.py` — stdlib SQLite page/table copy into single `.amsdb`, with
 tracking tables merged at export and split at restore (`tracking.py::TRACKING_TABLES`);
-checksums via `hash_io.py`.
+checksums via `hash_io.py`. `full_db_sync/portability.py` keeps every file usable on
+hosts where WAL cannot run (network filesystems → `sqlite3.OperationalError: disk I/O
+error`): single-file WAL snapshots are read via an `immutable=1` fallback, `-wal`
+frames are never silently dropped (import refuses with instructions instead), a
+WAL-mode target is converted to the rollback journal before the write transaction,
+and exports are sealed as rollback-journal files.
 
 ## 3. Frontend design
 

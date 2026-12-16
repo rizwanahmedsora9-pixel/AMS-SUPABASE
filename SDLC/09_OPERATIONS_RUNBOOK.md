@@ -43,7 +43,13 @@ Retention: `BACKUP_RETENTION` (maintenance), `keep_days` (daily),
 2. **`.amsdb` snapshot → live** (Import/Export → Full DB import): automatic
    pre-import backup of main **and** tracking files → clean_replace (or
    append) → tracking rows land in `ams_tracking.db`, main file stays free of
-   tracking tables.
+   tracking tables.  **WAL-mode uploads** (a database created on a
+   laptop/local disk — the state that used to fail with
+   `sqlite3.OperationalError: disk I/O error` on network filesystems such as
+   PythonAnywhere /home) are read through the engine's portable fallback
+   (`full_db_sync/portability.py`) and imported normally; a file whose `-wal`
+   sidecar still holds committed frames is refused with instructions and
+   never silently truncated.  Exports are sealed as rollback-journal files.
 3. **Old single-file backup copied over the main DB by hand**: next boot
    auto-migrates the embedded tracking tables into `ams_tracking.db`
    (archiving a populated tracking file first). No manual step needed.
@@ -105,3 +111,4 @@ Retention: `BACKUP_RETENTION` (maintenance), `keep_days` (daily),
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created; tracking-database procedures included · arena/cad15de0-amsv6 · (initial)
+2026-12-16 · Fix: full database import no longer dies with sqlite3.OperationalError disk I/O error on hosts that cannot run WAL (network filesystems) — WAL-mode snapshots are read via an immutable fallback, -wal frames are never silently dropped, WAL targets and backups convert to the rollback journal before writing, exports are sealed rollback-mode, storage errors carry actionable explanations; new tests/test_full_db_portability.py (8 tests incl. the exact production upload flow); the 2 missing-fixture tests now skip cleanly · arena/390670ed-amsv6 · AI agent (Arena) · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

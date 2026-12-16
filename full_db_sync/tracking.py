@@ -37,6 +37,8 @@ import time
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
+from . import portability
+
 LOG = logging.getLogger("tracking_db")
 
 TRACKING_DB_NAME = "ams_tracking.db"
@@ -81,9 +83,11 @@ def discover_tracking_db(beside) -> Optional[Path]:
 
 def _connect(path, mode: str = "rw", timeout: float = 60.0) -> sqlite3.Connection:
     if mode == "ro":
-        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=timeout)
-    else:
-        con = sqlite3.connect(str(path), timeout=timeout)
+        # Robust read: survives a single-file WAL database on a host where the
+        # WAL machinery cannot run (network filesystem → "disk I/O error") and
+        # never silently drops -wal frames. See full_db_sync/portability.py.
+        return portability.open_robust(path, timeout=timeout)
+    con = sqlite3.connect(str(path), timeout=timeout)
     con.execute("PRAGMA busy_timeout=60000")
     return con
 

@@ -1,7 +1,7 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.6
-last_updated: 2026-12-14
+doc_version: 1.0.7
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: test/coverage/CI change
@@ -22,13 +22,17 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
   (`LOCAL_RUN.md`). Optional `tests/run_all.py` referenced in docs — **not present in this
   checkout** (`UNVERIFIED`: removed vs never imported).
 
-## 2. Latest run (2026-12-10, this session)
+## 2. Latest run (2026-12-16, this session)
 
 | Metric | Value |
 |--------|-------|
-| Result | **269 passed, 2 failed, 7 skipped** (836 s) |
-| Failures | `test_full_db_import_progress.py::test_json_upload_keeps_session_and_returns_report`, `test_full_db_snapshot_import.py::test_production_snapshot_upload` — both `FileNotFoundError` for fixture `OLD DATABASES …/AMS_FULL_20261116-044312.amsdb` (repo has only the 2026-12-09 snapshot) |
-| Skips | 7 (likely optional deps / fixtures — see suite output) |
+| Result | **291 passed, 0 failed, 11 skipped** (758 s) |
+| Previous failures | `test_full_db_import_progress.py::test_json_upload_keeps_session_and_returns_report`, `test_full_db_snapshot_import.py::test_production_snapshot_upload` now **skip cleanly** with `legacy rehearsal snapshot missing` (fixture `OLD DATABASES …/AMS_FULL_20261116-044312.amsdb` is not shipped; see KI-001) |
+| New | `tests/test_full_db_portability.py` (8 tests): WAL-on-network-FS import recovery incl. the exact production upload flow |
+| Skips | 11 (2 legacy-fixture skips + optional deps / fixtures — see suite output) |
+
+Run 2026-12-10 for comparison: 269 passed, 2 failed (the two legacy-fixture
+`FileNotFoundError`s above), 7 skipped (836 s).
 
 ## 3. Test inventory (pyramid: mostly integration-style unit tests)
 
@@ -37,7 +41,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 | Business logic | `test_booking_fifo`, `test_booking_rate_maintenance`, `test_cement_conversion`, `test_decision_ledger_*` (3), `test_sales_date_filter`, `test_transaction_chronology`, `test_delivery_person_totals`, `test_entries_register` | FIFO, costs, chronology, ledgers |
 | Ledgers | `test_client_ledger_booking_due`, `…_pending_amounts`, `…_row_order`, `test_client_record_visibility`, `test_client_material_analysis_print` | ordering, dues, visibility, Material Analysis print sheet (Urdu bill sheet + English A4, report selection, totals, pagination with the "جاری" continuation header, every drawn run staying on the paper, tab wiring) |
 | Tracking modules | `test_tasker`, `test_payment_promises`, `test_client_followup`, `test_tracking_db` | CRUD, alarms, **registry pin**; Payment Promises anonymous API responses stay JSON 401 while the board HTML redirects |
-| Import/export | `test_full_db_import_dialog`, `…_progress`, `…_snapshot_import`, JS `tests/js/*` | full-DB round trip (2 red) |
+| Import/export | `test_full_db_import_dialog`, `…_progress`, `…_snapshot_import`, `test_full_db_portability`, JS `tests/js/*` | full-DB round trip (2 legacy-fixture tests skip until KI-001), WAL portability (8 new: immutable fallback, frames refusal/merge, target conversion, export sealing, real read-only-dir repro, UI upload of a WAL snapshot) |
 | Notifications | `test_notifications_client_search`, JS `tests/js/notifications_client_combobox.js` | search box is the shared list-style client combobox (markup contract, active clients only, server-side `q` filter for name/code/bill/reason, anonymous redirect, jsdom typing → narrow / click → fill / clear → restore / ArrowDown+Enter pick) |
 | Sale flow (e2e) | `test_direct_sale_booked_due_flow` | Sale page → client with an open booking → **Booked + Due (Mixed Transaction)** create (booking item auto-split + due items + partial payment) → edit-modal → edit: flash contract (success vs `danger`), BookingAllocation survives the edit at the new qty, ledger entries rewritten with no stale rows, amount/paid recomputed, `Material.total` rebuilt from entries |
 | Sale flow (edit view) | `test_booking_status_exclude_sale` | full-consumption booking: API balance 0 without `exclude_sale_id`, restored (balance + lot remaining + FIFO rate) with it; edit modal carries `data-exclude-sale-id`, add form does not; no-op edit keeps the booking allocation at rate 0 |

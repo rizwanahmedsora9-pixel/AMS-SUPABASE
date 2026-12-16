@@ -1,7 +1,7 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.7
-last_updated: 2026-12-14
+doc_version: 1.0.8
+last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0010 — 2026-12-16 — fix
+
+- **Summary:** Fixed **Full database import failing with `sqlite3.OperationalError: disk I/O error`** (production report: *"Full database import FAILED — nothing was imported; the previous data was NOT changed (rolled back)"*). Root cause: a database created on a laptop/local disk is a **WAL-mode** file, and on a network filesystem (PythonAnywhere /home over NFS) WAL's `-shm` shared-memory sidecar cannot exist — every page-touching statement on such a file dies with `disk I/O error`, so the import died before reading a single row (the same failure DB_CONDITION_REPORT §3.2 predicted for imports/restores). Fix: new `full_db_sync/portability.py` (shared by `engine.py` and `tracking.py`) — (1) read-only opens probe the WAL machinery early and, for a single-file WAL database (the browser-upload state), fall back to an `immutable=1` read of the self-contained main file; (2) a `-wal` sidecar with committed frames is **never silently dropped** — the import refuses with instructions to convert the file on a machine where it opens; (3) a WAL-mode *target* is converted to the portable rollback journal (PRAGMA first, header rewrite as the network-FS fallback) before the write transaction, and the same guarantee is applied to every automatic backup file; (4) exports are sealed as rollback-journal `.amsdb` right after the byte copy, so snapshots open everywhere; (5) storage-level failures now surface as explained `FullDbSyncError` (network FS + WAL / disk-full / corrupt upload guidance) instead of a bare traceback line. New `tests/test_full_db_portability.py` (8 tests) covers the immutable fallback, frames refusal + healthy-host merge, target conversion, export sealing, a **real** read-only-directory reproduction, and the exact production flow (uploading a WAL snapshot through `/import_export/full_db_import`). The 2 tests awaiting the missing legacy fixture (KI-001) now skip cleanly instead of failing. Suite: 291 passed, 0 failed, 11 skipped.
+- **Files touched:** `full_db_sync/portability.py` (new), `full_db_sync/engine.py`, `full_db_sync/tracking.py`, `tests/test_full_db_portability.py` (new), `tests/test_full_db_snapshot_import.py`, `tests/test_full_db_import_progress.py`
+- **Docs updated:** `SDLC/10_CHANGELOG.md`, `SDLC/03_ARCHITECTURE_DESIGN.md`, `SDLC/07_TESTING_QA.md`, `SDLC/09_OPERATIONS_RUNBOOK.md`, `07_TECHNICAL_DESIGN.md`, `14_TEST_STRATEGY_AND_QA.md`, `KNOWN_ISSUES_AND_TECH_DEBT.md`, `CHANGELOG.md`, `SDLC_LOOP_LOG.md`
+- **Author:** AI agent (Arena)
 
 ## CHG-0009 — 2026-12-14 — fix
 

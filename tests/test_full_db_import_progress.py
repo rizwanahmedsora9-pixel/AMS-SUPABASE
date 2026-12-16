@@ -13,11 +13,20 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from full_db_sync.engine import verify_snapshot
 
 REPO = Path(__file__).resolve().parents[1]
 LEGACY = (REPO / 'OLD DATABASES WHICH WE NEED TO MIGRATE SAFELY IN NEW SCHEMA'
           / 'AMS_FULL_20261116-044312.amsdb')
+
+# The legacy rehearsal snapshot is no longer shipped in the repo (see the note
+# in test_full_db_snapshot_import.py) — skip cleanly instead of failing.
+needs_legacy_snapshot = pytest.mark.skipif(
+    not LEGACY.exists(),
+    reason=f'legacy rehearsal snapshot missing: {LEGACY.name}',
+)
 
 
 def _shifted_snapshot(tmp_path):
@@ -79,6 +88,7 @@ def _login(app):
     return client
 
 
+@needs_legacy_snapshot
 def test_json_upload_keeps_session_and_returns_report(tmp_path, monkeypatch):
     app = _app(tmp_path, monkeypatch)
     snapshot = _shifted_snapshot(tmp_path)

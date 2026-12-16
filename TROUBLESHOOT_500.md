@@ -31,7 +31,7 @@ The three most common tracebacks and what they mean:
 | Traceback text | Meaning |
 |---|---|
 | `sqlite3.OperationalError: database is locked` | Something else held SQLite's write lock longer than the wait limit: a backup/export, a big import, another PC saving at the same moment, or a second copy of the app started on the same file. |
-| `sqlite3.OperationalError: disk I/O error` / `unable to open database file` | The database file is on a network drive, was moved/deleted, or the disk/quota is full. |
+| `sqlite3.OperationalError: disk I/O error` / `unable to open database file` | The database file is on a network drive, was moved/deleted, or the disk/quota is full. A WAL-mode file (created on a laptop/local disk) on a network drive is the classic case — since 2026-12-16 the full-DB import/export recovers from that automatically (`full_db_sync/portability.py`); if this error appears elsewhere on such a file, run `sqlite3 <file> 'PRAGMA journal_mode=DELETE;'` on a machine where it opens and re-upload. |
 | `sqlite3.DatabaseError: database disk image is malformed` | The file was corrupted (usually SQLite over a network filesystem, or a power cut). Restore the newest backup in `backups/db/`. |
 
 ---
@@ -130,5 +130,10 @@ The concrete defects found while tracing that:
    df -h .
    ls -l instance/
    ```
+   If the file came from another machine, it may be in WAL mode, which network
+   storage cannot run (the `-shm` sidecar). Convert it on a machine where it
+   opens (`sqlite3 <file> 'PRAGMA journal_mode=DELETE;'`) or export a fresh
+   `.amsdb` from the app. Full-DB import/export handles this automatically
+   since 2026-12-16.
 5. For `disk image is malformed`, stop the app, keep the original file, and
    restore the newest valid copy from `backups/db/`.

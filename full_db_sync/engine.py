@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
+from . import portability
+from .portability import FullDbSyncError  # re-exported (historical import path)
 from .tracking import (
     TRACKING_TABLES,
     append_tracking_tables,
@@ -78,19 +80,25 @@ def _resolve_tracking_db(explicit, beside) -> Optional[Path]:
     return discover_tracking_db(beside)
 
 
-class FullDbSyncError(Exception):
-    """Raised when a snapshot/import cannot be performed safely."""
+# FullDbSyncError lives in portability.py (shared with tracking.py) and is
+# re-exported above for `from full_db_sync.engine import FullDbSyncError`.
 
 
 # ---------------------------------------------------------------------------
 # Small sqlite helpers
 # ---------------------------------------------------------------------------
 def _open(path: Path, mode: str = "ro", timeout: float = 120.0) -> sqlite3.Connection:
-    """Open a sqlite connection.  ``mode`` in {ro, rw, rwc} via file: URI."""
-    uri = f"file:{path.as_posix()}?mode={mode}"
-    con = sqlite3.connect(uri, uri=True, timeout=timeout, isolation_level=None)
-    con.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
-    return con
+    """Open a sqlite connection.  ``mode`` in {ro, rw, rwc} via file: URI.
+
+    Read-only opens go through :func:`portability.open_robust`, which falls
+    back to an ``immutable=1`` read when the file is a single-file WAL
+    database on a host where the WAL machinery cannot run (the
+    "disk I/O error" failure), and refuses to ever drop ``-wal`` frames
+    silently.
+    """
+    if mode == "ro":
+        return portability.open_robust(path, timeout=timeout)
+    return portability.open_plain(path, mode=mode, timeout=timeout)
 
 
 def _q(name: str) -> str:
@@ -295,6 +303,12 @@ def backup_database(db_path: Path, backup_dir=None,
     finally:
         dst.close()
         src.close()
+    # The copy inherits the source's journal mode in its header.  On a host
+    # where WAL cannot run (network filesystem) a WAL-flagged backup would be
+    # unopenable here — exactly the state we are backing up away from.  Probe
+    # and convert to the portable rollback journal when needed; a healthy WAL
+    # host keeps the mode unchanged.
+    portability.ensure_writable(out).close()
     return out
 
 
@@ -308,8 +322,26 @@ def export_snapshot(source_db_path, out_path=None, *, overwrite: bool = False,
 
     Returns a report dict with ``ok``, ``out_path``, per-table row counts,
     export time and the integrity result.  The metadata table added to the
-    snapshot is transport-only — imports ignore it.
+    snapshot is transport-only — imports ignore it.  The snapshot is sealed
+    as a rollback-journal file (no WAL, no sidecars), so it opens on hosts
+    where WAL cannot run (network filesystems).
     """
+    try:
+        return _export_snapshot(source_db_path, out_path=out_path,
+                                overwrite=overwrite, meta_extra=meta_extra,
+                                tracking_db_path=tracking_db_path)
+    except FullDbSyncError:
+        raise
+    except sqlite3.OperationalError as exc:
+        raise FullDbSyncError(
+            f"Snapshot export failed: {exc}. "
+            + portability.explain_sqlite_error(exc, source_db_path)
+        ) from exc
+
+
+def _export_snapshot(source_db_path, out_path=None, *, overwrite: bool = False,
+                     meta_extra: Optional[dict] = None,
+                     tracking_db_path=None) -> dict:
     src = Path(source_db_path).expanduser().resolve()
     if not src.exists():
         raise FullDbSyncError(f"Source database not found: {src}")
@@ -341,6 +373,13 @@ def export_snapshot(source_db_path, out_path=None, *, overwrite: bool = False,
     finally:
         dcon.close()
         scon.close()
+
+    # The byte-level copy inherits the source's journal mode in its header.
+    # Seal the container as a portable rollback-journal file BEFORE anything
+    # else writes to it: on a host where WAL cannot run (network filesystem)
+    # a WAL-flagged copy cannot even be opened ("disk I/O error"), and on
+    # every host the sealed .amsdb must not depend on -wal/-shm sidecars.
+    portability.force_rollback_mode(out)
 
     # Fold the runtime-separate tracking database (Tasker, Payment Promises,
     # Client Follow Up) into the snapshot so one artifact carries the full
@@ -398,11 +437,9 @@ def export_snapshot(source_db_path, out_path=None, *, overwrite: bool = False,
             f"INSERT OR REPLACE INTO {_q(AMS_META_TABLE)} (key, value) VALUES (?, ?)",
             [(k, json.dumps(v)) for k, v in sorted(meta.items())],
         )
-        # Seal the container as a single portable file: fold any WAL state back
-        # into the main file and switch to DELETE journal mode so no -wal/-shm
-        # sidecars are left behind next to the .amsdb.
-        dcon.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        dcon.execute("PRAGMA journal_mode=DELETE")
+        # The container was already sealed to DELETE journal mode right after
+        # the byte-level copy (see force_rollback_mode above), so no -wal/-shm
+        # sidecars can be left behind next to the .amsdb.
     finally:
         dcon.close()
     for side in (str(out) + "-wal", str(out) + "-shm", str(out) + "-journal"):
@@ -437,13 +474,18 @@ def verify_snapshot(db_path, expect_meta: bool = True) -> dict:
     path = Path(db_path).expanduser()
     if not path.exists():
         return {"ok": False, "issues": [f"File not found: {path}"]}
-    con = _open(path, mode="ro")
+    try:
+        con = _open(path, mode="ro")
+    except (FullDbSyncError, sqlite3.Error) as exc:
+        return {"ok": False, "issues": [str(exc)]}
     try:
         integrity_ok, integrity_rows = _integrity_detail(con)
         fk_violations = _fk_violations(con)
         ams_ok, ams_missing = _looks_like_ams(con)
         meta = _read_meta(con)
         counts = table_rows(con)
+    except (FullDbSyncError, sqlite3.Error) as exc:
+        return {"ok": False, "issues": [str(exc)]}
     finally:
         con.close()
 
@@ -498,7 +540,7 @@ def clean_all_data(db_path, *, backup: bool = True, backup_dir=None,
             path, backup_dir=Path(backup_dir) if backup_dir else None,
             prefix=backup_prefix,
         )
-    con = _open(path, mode="rw")
+    con = portability.ensure_writable(path)
     try:
         tables = list_user_tables(con)
         if not include_users:
@@ -567,7 +609,28 @@ def clean_all_data(db_path, *, backup: bool = True, backup_dir=None,
 # ---------------------------------------------------------------------------
 # Import (clean-and-copy / append)
 # ---------------------------------------------------------------------------
-def import_snapshot(source_path, target_db_path, *, mode: str = "clean_replace",
+def import_snapshot(source_path, target_db_path, **kwargs) -> dict:
+    """Load the full data of *source_path* into *target_db_path*.
+
+    Public entry point (full parameter documentation is on
+    :func:`_import_snapshot` below).  Storage-level sqlite failures —
+    ``disk I/O error`` on a WAL file this host cannot run (network
+    filesystem), a full disk/quota, or a corrupt upload — are converted into
+    an explained :class:`FullDbSyncError`, and the all-or-nothing transaction
+    guarantees the target keeps its previous data in every one of those
+    cases.
+    """
+    try:
+        return _import_snapshot(source_path, target_db_path, **kwargs)
+    except FullDbSyncError:
+        raise
+    except sqlite3.OperationalError as exc:
+        raise FullDbSyncError(
+            f"{exc} — " + portability.explain_sqlite_error(exc)
+        ) from exc
+
+
+def _import_snapshot(source_path, target_db_path, *, mode: str = "clean_replace",
                     backup_target: bool = True, backup_dir=None,
                     include_users: bool = True, require_sidecar: bool = True,
                     tracking_db_path=None) -> dict:
@@ -640,7 +703,12 @@ def import_snapshot(source_path, target_db_path, *, mode: str = "clean_replace",
     if mode not in ("clean_replace", "append"):
         raise FullDbSyncError(f"Unknown import mode: {mode}")
 
-    with closing(_open(src, mode="ro")) as scon, closing(_open(tgt, mode="rw")) as tcon:
+    # ensure_writable probes a real write lock here and, when the target is
+    # a WAL-mode file on a host where WAL cannot run (network filesystem),
+    # converts it to the portable rollback journal first — so the import
+    # below can never die with "disk I/O error" at its first statement.
+    with closing(_open(src, mode="ro")) as scon, \
+            closing(portability.ensure_writable(tgt)) as tcon:
         # Hold a single read snapshot from validation through the copy.
         scon.execute("BEGIN")
         ok, detail = _integrity_detail(scon)

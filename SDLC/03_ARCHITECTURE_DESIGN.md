@@ -67,7 +67,7 @@ browser ─► Flask route (blueprint / core handlers)
 | Auto-migrate | `app/services/auto_migrate.py` | numbered SQL files, idempotent |
 | Backup | `app/services/maintenance.py`, `daily_backup.py` | see 09_OPERATIONS_RUNBOOK |
 | Wipe | `app/services/full_wipe.py`, `wipe.py` | classified tables, atomic reset |
-| Snapshots | `full_db_sync/engine.py` (+`tracking.py`) | stdlib, portable, CLI+UI |
+| Snapshots | `full_db_sync/engine.py` (+`tracking.py`, `portability.py`) | stdlib, portable, CLI+UI; `portability.py` keeps WAL-mode files usable on hosts without WAL support (network FS → `disk I/O error`) |
 | Bilingual docs | `app/services/bilingual.py`, `bill_urdu.py`, `urdu_*` | receipts/ledgers |
 
 ## 4. Data isolation by design
@@ -104,3 +104,4 @@ browser ─► Flask route (blueprint / core handlers)
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created from recursive app study · arena/cad15de0-amsv6 · (initial)
+2026-12-16 · Fix: full database import no longer dies with sqlite3.OperationalError disk I/O error on hosts that cannot run WAL (network filesystems) — WAL-mode snapshots are read via an immutable fallback, -wal frames are never silently dropped, WAL targets and backups convert to the rollback journal before writing, exports are sealed rollback-mode, storage errors carry actionable explanations; new tests/test_full_db_portability.py (8 tests incl. the exact production upload flow); the 2 missing-fixture tests now skip cleanly · arena/390670ed-amsv6 · AI agent (Arena) · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
