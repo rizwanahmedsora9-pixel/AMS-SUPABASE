@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.7
+doc_version: 1.0.8
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -40,7 +40,7 @@ missing `AMS_FULL_20261116-044312.amsdb` fixture in full-DB import tests, unrela
 
 | Layer | Files | Covers |
 |-------|-------|--------|
-| Business logic | `test_booking_fifo`, `test_booking_rate_maintenance`, `test_cement_conversion`, `test_decision_ledger_*` (3), `test_sales_date_filter`, `test_transaction_chronology`, `test_delivery_person_totals`, `test_entries_register` | FIFO, costs, chronology, ledgers |
+| Business logic | `test_booking_fifo`, `test_booking_rate_maintenance`, `test_cement_conversion`, `test_decision_ledger_*` (3), `test_sales_date_filter`, `test_transaction_chronology`, `test_account_payment_edit_time`, `test_delivery_person_totals`, `test_entries_register` | FIFO, costs, chronology, payment edit timestamp preservation (no drift / no `00:00` reset across client, supplier, driver, GRN, manual account tx, and client-ledger payment edits), ledgers |
 | Ledgers | `test_client_ledger_booking_due`, `…_pending_amounts`, `…_row_order`, `test_client_record_visibility`, `test_client_material_analysis_print`, `test_booking_cancellation` | ordering, dues, visibility, Material Analysis print; return-aware cancellation (split lots, selected totals, revert, active-sale guard, voids, legacy dispatch and precision), including the provided 2026-12-16 snapshot copied to a temp DB |
 | Tracking modules | `test_tasker`, `test_payment_promises`, `test_client_followup`, `test_tracking_db` | CRUD, alarms, **registry pin**; Payment Promises anonymous API responses stay JSON 401 while the board HTML redirects |
 | Import/export | `test_full_db_import_dialog`, `…_progress`, `…_snapshot_import`, JS `tests/js/*` | full-DB round trip (2 red) |
@@ -97,3 +97,4 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-12 | Manual-bill lock tests added (markup contract + jsdom runtime); suite collects 294 tests / 28 files | AI agent (Arena) | CHG-0008 |
 | 2026-12-14 | Payment Promises tests assert unauthenticated API routes return JSON 401, not login-page HTML | AI agent (Arena) | CHG-0009 |
 | 2026-12-16 | Added return-aware cancellation tests and the supplied snapshot regression | AI agent (Arena) | CHG-0010 |
+| 2026-12-16 | Added `test_account_payment_edit_time.py` (5 tests: helper edge cases, client/supplier `/data` + `datetime-local` + date-only + day-lock, driver/GRN/account tx/client-ledger payment edits) | AI agent (Arena) | CHG-0011 |

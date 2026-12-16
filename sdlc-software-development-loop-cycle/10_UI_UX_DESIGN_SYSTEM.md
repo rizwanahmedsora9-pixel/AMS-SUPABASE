@@ -1,6 +1,6 @@
 ---
 title: UI/UX Design System
-doc_version: 1.0.5
+doc_version: 1.0.6
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -76,7 +76,10 @@ Theme switch: `static/theme.js` + `sidebar_settings.js`.
   requests return JSON 401 rather than following an HTML login redirect.
 - **Receipts:** print CSS partials + auto-print hook (`partials/_receipt_auto_print.html`);
   Urdu terms modal (`partials/urdu_terms_modal.html`).
-- **Dates:** flatpickr; PK naive timestamps.
+- **Dates:** flatpickr; PK naive timestamps. Shared Accounts Client/Supplier payment forms
+  (`templates/accounts/_client_payment_form.html`, `_supplier_payment_form.html`) use
+  `<input type="datetime-local">` ("Transaction Date & Time") so editing shows and preserves
+  the exact creation timestamp instead of truncating to `00:00`.
 - **Feedback:** Flask `flash` messages; confirm dialogs before destructive actions.
 - **Booking cancellation:** the Client Ledger modal lists only remaining quantities, including
   booked returns; confirmation totals reflect only checked rows. Revert restores the exact
@@ -112,3 +115,4 @@ Theme switch: `static/theme.js` + `sidebar_settings.js`.
 | 2026-12-12 | Edit sheet Manual Bill No: always editable, has-bill checkbox derived (never a lock); null bill renders empty, not "None" | AI agent (Arena) | CHG-0008 |
 | 2026-12-14 | Payment Promises reports readable API/session errors instead of exposing JSON parse errors or leaving cards at Loading | AI agent (Arena) | CHG-0009 |
 | 2026-12-16 | Documented cancellation selection totals and exact-lot revert feedback | AI agent (Arena) | CHG-0010 |
+| 2026-12-16 | Accounts client/supplier payment modals switched from `date` to `datetime-local` | AI agent (Arena) | CHG-0011 |

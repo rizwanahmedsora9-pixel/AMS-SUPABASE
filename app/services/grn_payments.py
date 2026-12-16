@@ -32,7 +32,7 @@ from app.services.grn_costing import (
     OBLIGATION_MATERIAL, OBLIGATION_EXPENSES, OBLIGATION_SUPPLIER,
     OBLIGATION_CHARGE, PAYMENT_KIND_BY_OBLIGATION,
 )
-from app.services.time_money import pk_now, resolve_posted_datetime
+from app.services.time_money import pk_now, resolve_edited_posted_datetime, resolve_posted_datetime
 from app.services.payments_crud import (
     _validate_account_for_method, _account_minor, _assert_period_open,
     _account_display_name,
@@ -198,8 +198,11 @@ def save_grn_payment(
     if available_minor + 1 < amount_minor:
         raise ValueError('Insufficient balance in the selected account.')
 
-    posted = resolve_posted_datetime(date_posted,
-                                     fallback_dt=(payment.date_posted if not created else None))
+    posted = (
+        resolve_posted_datetime(date_posted, fallback_dt=None)
+        if created
+        else resolve_edited_posted_datetime(date_posted, existing_dt=payment.date_posted)
+    )
     if posted and posted > pk_now():
         if created or not payment.date_posted or payment.date_posted != posted:
             raise ValueError('The payment date cannot be in the future.')

@@ -1,6 +1,6 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.2
+doc_version: 1.0.3
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -34,6 +34,7 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 |----|-------|----------|
 | KI-013 | Payment Promises board surfaced HTML login/server responses as JSON parse errors and stayed at Loading | 2026-12-14 — API now returns JSON 401 for unauthenticated calls; frontend safely handles non-JSON responses and replaces stale Loading indicators; CHG-0009 |
 | KI-014 | Client Ledger cancellation falsely blocked returned booked quantity because it checked gross active sale allocations | 2026-12-16 — plan now nets booked returns while preserving active sale links; cancellation/revert use exact lot IDs and selection totals; real Mirza snapshot regression added; CHG-0010 |
+| KI-015 | Editing account payment transactions reset past transaction timestamps to `00:00:00` (and rewrote today's to `pk_now()`), falsely flipping `accounting_changed` and drifting timestamps from creation time | 2026-12-16 — added `resolve_edited_posted_datetime` across `payments_crud`, `driver_payments`, `grn_payments`, `transactions.edit_account_transaction`, and Client Ledger `Payment` edits; upgraded Accounts payment `/data` endpoints and shared forms to `%Y-%m-%dT%H:%M` / `datetime-local`; regression tests in `tests/test_account_payment_edit_time.py`; CHG-0011 |
 
 ## Change History (append-only)
 
@@ -42,3 +43,4 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 | 2026-12-10 | 12 issues recorded from study + suite run | AI agent (Arena) | CHG-0001 |
 | 2026-12-14 | KI-013 resolved: Payment Promises handles API auth/non-JSON failures without parse errors or stuck loading cards | AI agent (Arena) | CHG-0009 |
 | 2026-12-16 | KI-014 resolved: false active-allocation cancellation block | AI agent (Arena) | CHG-0010 |
+| 2026-12-16 | KI-015 resolved: account payment edit timestamp drift / `00:00` reset | AI agent (Arena) | CHG-0011 |

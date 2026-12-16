@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.8
+doc_version: 1.0.9
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0011 — 2026-12-16 — fix
+
+- **Summary:** Fixed account payment edit timestamp drift (past dates resetting to `00:00:00`, today's date jumping to `pk_now()`, and `datetime-local` round-trips dropping seconds). Added `resolve_edited_posted_datetime()` in `app/services/time_money.py` (plus `%Y-%m-%dT%H:%M:%S` format support) so editing with a bare `YYYY-MM-DD` preserves the original clock time and editing with an unchanged `YYYY-MM-DDTHH:MM` preserves the exact original timestamp including seconds/microseconds without falsely triggering `accounting_changed` or day-lock errors. Wired it into `save_client_payment`, `save_supplier_payment`, `save_driver_payment`, `save_grn_payment`, `edit_account_transaction`, and Client Ledger `Payment` edits. Switched `/accounts/payments/clients/<id>/data` and `/accounts/payments/suppliers/<id>/data` to return `%Y-%m-%dT%H:%M`, and switched `_client_payment_form.html` / `_supplier_payment_form.html` date fields to `<input type="datetime-local">` ("Transaction Date & Time"). Verified with `tests/test_account_payment_edit_time.py` (5 passed), `tests/test_transaction_chronology.py` (11 passed), `tests/test_entries_register.py` + `tests/test_sales_date_filter.py` (13 passed); `test_edit_manual_bill_field.py` + `test_cash_flow_master_data.py` passed through all 63 tests before the 180s combined command timeout (1 skipped).
+- **Files touched:** `app/services/time_money.py`, `app/services/payments_crud.py`, `app/services/driver_payments.py`, `app/services/grn_payments.py`, `blueprints/accounts/payments.py`, `blueprints/accounts/transactions.py`, `app/blueprints/sales/_bills_edit_ledger_transaction.py`, `templates/accounts/_client_payment_form.html`, `templates/accounts/_supplier_payment_form.html`, `tests/test_account_payment_edit_time.py`
+- **Docs updated:** `SDLC/10_CHANGELOG.md`, `SDLC/05_API_ROUTES.md`, `SDLC/06_UX_UI_FLOWS.md`, `SDLC/07_TESTING_QA.md`, `07_TECHNICAL_DESIGN.md`, `09_API_AND_INTERFACE_SPEC.md`, `10_UI_UX_DESIGN_SYSTEM.md`, `14_TEST_STRATEGY_AND_QA.md`, `KNOWN_ISSUES_AND_TECH_DEBT.md`, `CHANGELOG.md`, `SDLC_LOOP_LOG.md`
+- **Author:** AI agent (Arena)
 
 ## CHG-0010 — 2026-12-16 — fix
 
