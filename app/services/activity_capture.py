@@ -248,6 +248,87 @@ def _buffer():
     return buf
 
 
+def _stage_index():
+    """Per-request map of coalescing key -> staged entry (ISSUE-AMS-DB-007).
+
+    A save path that calls ``db.session.flush()`` several times re-enters the
+    ``before_flush`` listener for the same object; the index lets the second
+    flush fold into the first entry instead of appending a duplicate row.
+    Keyed by (kind, model class, id(obj)) so distinct entities — and distinct
+    kinds such as create vs update — are never merged.
+    """
+    try:
+        idx = getattr(g, '_ams_activity_stage_index', None)
+        if idx is None:
+            idx = {}
+            g._ams_activity_stage_index = idx
+        return idx
+    except Exception:
+        return None
+
+
+def _merge_json(old_raw, new_raw, prefer='old'):
+    def _load(raw):
+        try:
+            data = json.loads(raw) if raw else {}
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+    merged = _load(old_raw)
+    newer = _load(new_raw)
+    if prefer == 'new':
+        merged.update(newer)
+    else:
+        for key, value in newer.items():
+            if key not in merged:
+                merged[key] = value
+    return _dumps(merged) if merged else None
+
+
+def _merge_update_entry(old, new):
+    """Fold a repeated flush of the SAME entity into the earlier entry.
+
+    First-seen ``before`` wins, last-seen ``after`` wins, changed fields are
+    unioned (so a field touched only in an earlier flush is not lost), and
+    final-state scalars (result/amount/label) come from the newest flush.
+    """
+    def _load_list(raw):
+        try:
+            data = json.loads(raw) if raw else []
+            return data if isinstance(data, list) else []
+        except Exception:
+            return []
+    merged = {}
+    for change in _load_list(old.get('changed_json')) + _load_list(new.get('changed_json')):
+        field = change.get('field')
+        if not field:
+            continue
+        if field in merged:
+            merged[field] = {
+                'field': field,
+                'before': merged[field].get('before'),
+                'after': change.get('after'),
+            }
+        else:
+            merged[field] = dict(change)
+    changed = list(merged.values())[:MAX_CHANGED_FIELDS]
+    old['changed_json'] = _dumps(changed) if changed else None
+    old['before_json'] = _merge_json(old.get('before_json'), new.get('before_json'), prefer='old')
+    old['after_json'] = _merge_json(old.get('after_json'), new.get('after_json'), prefer='new')
+    for key in ('result', 'amount_minor', 'entity_label', '_obj', '_labels'):
+        if key in new:
+            old[key] = new[key]
+    old['summary'] = _summary(
+        'update',
+        old.get('entity_type') or '',
+        old.get('entity_label'),
+        changed,
+        old.get('amount_minor'),
+        result=old.get('result') or 'success',
+    )
+    return old
+
+
 def _stage(session, flush_context, instances):
     # A logging bug must never refuse a cashier's save: this is telemetry.
     try:
@@ -373,7 +454,7 @@ def _stage_one(obj, spec, kind, buf):
         except Exception:
             amount_minor = None
 
-    buf.append({
+    entry = {
         '_obj': obj,
         '_labels': label_fields,
         'category': kind,
@@ -388,7 +469,21 @@ def _stage_one(obj, spec, kind, buf):
         'before_json': _dumps(before) if before else None,
         'after_json': _dumps(after) if after else None,
         'changed_json': _dumps(changed) if changed else None,
-    })
+    }
+
+    # ISSUE-AMS-DB-007: a later flush of the SAME entity folds into the entry
+    # already staged for it (reproduced: 3 rows for one Material edit across 3
+    # flushes) instead of appending a duplicate intermediate-state row. Distinct
+    # entities — a multi-entity save — key differently and each keep their row.
+    index = _stage_index()
+    if index is not None and kind == 'update':
+        existing = index.get((kind, type(obj).__name__, id(obj)))
+        if existing is not None:
+            _merge_update_entry(existing, entry)
+            return
+    buf.append(entry)
+    if index is not None:
+        index[(kind, type(obj).__name__, id(obj))] = entry
 
 
 def _finalize(session, flush_context):
@@ -548,6 +643,9 @@ def _on_commit(session):
         })
         rows.append(row)
     buf.clear()
+    idx = getattr(g, '_ams_activity_stage_index', None)
+    if idx:
+        idx.clear()
     _write_rows(rows)
 
 
@@ -555,6 +653,9 @@ def _on_rollback(session):
     buf = getattr(g, '_ams_activity_buffer', None) if has_request_context() else None
     if buf:
         buf.clear()
+    idx = getattr(g, '_ams_activity_stage_index', None) if has_request_context() else None
+    if idx:
+        idx.clear()
 
 
 def _safe_path(raw):

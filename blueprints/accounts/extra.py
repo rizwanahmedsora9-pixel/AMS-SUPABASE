@@ -2,13 +2,23 @@
 from ._common import *  # noqa
 
 def get_next_bill_no(namespace):
-    ns = _normalize_namespace(namespace)
-    counter = _get_or_create_bill_counter(ns)
-    current = _sync_bill_counter_with_db(ns)
-    bill_no = _format_auto_bill(ns, current)
-    counter.count = current + 1
-    db.session.flush()
-    return bill_no
+    """Allocate the next auto bill number — delegate to the atomic allocator.
+
+    ISSUE-AMS-DB-006: this package used to carry its own read-then-write
+    implementation (``_get_or_create_bill_counter`` + ``_sync_bill_counter_with_db``)
+    that read the counter *before* taking SQLite's write lock. Reproduced under
+    8-way concurrency: 67 of 80 allocations returned duplicate bill numbers
+    (``SB-SL-1973`` issued eight times). It was also the historical source of
+    duplicate ``bill_counter`` rows (1,416 rows for 8 namespaces).
+
+    ``app.services.billing.get_next_bill_no`` opens the write lock first
+    (``INSERT OR IGNORE``), serialises every allocator across threads and
+    processes, floors at the highest issued sequence, and re-checks conflicts —
+    it is the single allocator for every module. This wrapper keeps the
+    accounts-package name working while making it atomic.
+    """
+    from app.services.billing import get_next_bill_no as _atomic_get_next_bill_no
+    return _atomic_get_next_bill_no(namespace)
 
 
 def pk_now():

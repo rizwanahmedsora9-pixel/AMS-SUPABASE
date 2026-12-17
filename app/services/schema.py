@@ -27,7 +27,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from datetime import datetime, date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from zoneinfo import ZoneInfo
-from sqlalchemy import func, case, text, or_, and_, exists, not_
+from sqlalchemy import func, case, text, or_, and_, exists, not_, bindparam
 from sqlalchemy.orm import selectinload
 from types import SimpleNamespace
 from flask import (
@@ -384,6 +384,53 @@ def _ensure_bill_counter_namespace_defaults():
         db.session.commit()
     except Exception:
         db.session.rollback()
+
+
+def _ensure_bill_counter_single_row():
+    """One ``bill_counter`` row per namespace, enforced by a unique index (ISSUE-AMS-DB-006).
+
+    Historical read-then-write allocation inserted a fresh counter row on many
+    calls — ``INSERT OR IGNORE`` had no unique index to conflict with — so the
+    table held 1,416 rows for 8 namespaces and every allocation's
+    ``UPDATE ... WHERE namespace`` rewrote all of them (O(n²) write growth).
+
+    * Survivor per namespace = **MAX(count)**, ties → lowest id: a counter may
+      only move forward, so no issued bill number can ever be reissued, and
+      existing bill numbers themselves are never touched.
+    * The unique index afterwards makes the allocator's ``INSERT OR IGNORE``
+      actually ignore, and each ``UPDATE`` touches exactly one row.
+    * Idempotent: a second run deletes 0 rows. Runs after
+      ``_ensure_bill_counter_namespace_defaults`` so no NULL namespaces remain.
+    """
+    try:
+        rows = db.session.execute(text("PRAGMA table_info('bill_counter')")).fetchall()
+        if 'namespace' not in {r[1] for r in rows}:
+            return
+        result = db.session.execute(text(
+            "DELETE FROM bill_counter WHERE id NOT IN ("
+            "  SELECT (SELECT b2.id FROM bill_counter b2"
+            "          WHERE b2.namespace = bill_counter.namespace"
+            "          ORDER BY COALESCE(b2.count, 0) DESC, b2.id ASC"
+            "          LIMIT 1))"
+        ))
+        deleted = result.rowcount if hasattr(result, 'rowcount') else 0
+        db.session.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_bill_counter_namespace "
+            "ON bill_counter(namespace)"
+        ))
+        db.session.commit()
+        if deleted:
+            logging.getLogger(__name__).warning(
+                "bill_counter: collapsed %d duplicate counter row(s) to one per "
+                "namespace (max count kept; issued bill numbers unchanged)",
+                deleted,
+            )
+    except Exception:
+        db.session.rollback()
+        logging.getLogger(__name__).warning(
+            "bill_counter: could not enforce one row per namespace",
+            exc_info=True,
+        )
 
 
 def _ensure_waive_off_table():
@@ -848,13 +895,36 @@ def _ensure_auto_bill_unique_indexes():
             )
 
 
+# ISSUE-AMS-DB-004 (safety hardening): the ONLY actions retention may ever
+# delete. Everything else in audit_log — the 27 explicit business actions
+# (voids, hard deletes, account transactions, auth, data wipes, import/export),
+# the 62 business HTTP breadcrumbs, and the rows entries_register reads for the
+# financial delete trail — is business evidence and is NEVER prunable, whatever
+# AMS_AUDIT_RETENTION_DAYS is set to. Proven 2026-12-16: the old indiscriminate
+# DELETE destroyed 91 business-critical rows at 30 days (STEP5 doc).
+_AUDIT_TECHNICAL_ACTIONS = (
+    'http.post.system.activity_heartbeat',
+    # pure-technical HTTP breadcrumbs (UI preferences / notifications / tasker)
+    'http.post.api.ui_theme_preference_api',
+    'http.post.api.api_notifications_due_ack',
+    'http.post.system.notifications_set_reminder',
+    'http.post.system.notifications_resolve_due',
+    'http.post.tasker.api_task_action',
+    'http.post.tasker.api_task_delete',
+    'http.post.tasker.api_create_task',
+)
+
+
 def _ensure_audit_log_retention():
-    """Opt-in retention for the ``audit_log`` table (AUDIT-115 / R15).
+    """Opt-in TECHNICAL-only retention for the ``audit_log`` table (AUDIT-115 / R15, hardened by ISSUE-AMS-DB-004).
 
     The table grows once per mutating HTTP request.  On PythonAnywhere's free
     512 MB disk that eventually matters, so rows older than
     ``AMS_AUDIT_RETENTION_DAYS`` can be pruned — but ONLY when the operator
-    explicitly sets it (default 0 = keep everything, current behaviour).
+    explicitly sets it (default 0 = keep everything) AND ONLY for the hardcoded
+    technical allow-list ``_AUDIT_TECHNICAL_ACTIONS``. Business audit rows can
+    never be deleted through this path: the DELETE is restricted by
+    ``action IN (...)`` and no environment variable widens the list.
     Runs at boot; no cron/scheduler required.
     """
     try:
@@ -866,13 +936,22 @@ def _ensure_audit_log_retention():
     try:
         from app.services.time_money import pk_now
         cutoff = pk_now() - timedelta(days=days)
-        result = db.session.execute(text("DELETE FROM audit_log WHERE timestamp < :cutoff"), {"cutoff": cutoff})
+        result = db.session.execute(
+            text("DELETE FROM audit_log WHERE timestamp < :cutoff AND action IN :actions")
+            .bindparams(bindparam("actions", expanding=True)),
+            {"cutoff": cutoff, "actions": list(_AUDIT_TECHNICAL_ACTIONS)},
+        )
         deleted = result.rowcount if hasattr(result, 'rowcount') else 0
         db.session.commit()
         if deleted:
-            logging.getLogger('app').warning('AMS_AUDIT_RETENTION_DAYS=%d: pruned %d audit_log row(s) older than %s', days, deleted, cutoff)
+            logging.getLogger('app').warning(
+                'AMS_AUDIT_RETENTION_DAYS=%d: pruned %d TECHNICAL audit_log row(s) older than %s '
+                '(business audit rows are never pruned)', days, deleted, cutoff)
     except Exception:
         db.session.rollback()
+        logging.getLogger('app').warning(
+            'AMS_AUDIT_RETENTION_DAYS: technical prune failed (no rows deleted)',
+            exc_info=True)
 
 
 def _ensure_password_plain_purged():
@@ -1400,6 +1479,10 @@ def _bootstrap_database():
         pass
     try:
         _ensure_bill_counter_namespace_defaults()
+    except Exception:
+        pass
+    try:
+        _ensure_bill_counter_single_row()
     except Exception:
         pass
     try:
