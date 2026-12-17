@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.19
+doc_version: 1.0.20
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -13,7 +13,7 @@ Companion to [06_SYSTEM_ARCHITECTURE](06_SYSTEM_ARCHITECTURE.md). Key algorithms
 sequences and module internals. All `VERIFIED` unless tagged.
 
 
-> Sale and GRN migration source trace is documented in `../SUPABASE_SALE_GRN_TRACE.md`; no financial RPC implementation or route cutover exists yet.
+> Sale and GRN migration source trace is documented in `../docs/migration/SUPABASE_SALE_GRN_TRACE.md`; no financial RPC implementation or route cutover exists yet.
 
 
 > The bill-counter namespace is not unique in the snapshot/model; a safe PostgreSQL port requires duplicate reconciliation, a unique constraint and locking, not only an ON CONFLICT rewrite.
@@ -59,6 +59,9 @@ sequences and module internals. All `VERIFIED` unless tagged.
 
 
 > Guided staging assistant checks both backups and target before explicit confirmation; it never changes schema constraints or truncates data. Direct execute enforces the read-only check.
+
+
+> Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
 
 ## 1. Service layer map (96 modules in `app/services/`)
 
@@ -214,3 +217,5 @@ wrapper → service transaction → audit/activity capture → response stamping
 | 2026-12-17 | Add read-only target preflight | AI agent (Arena) | CHG-0032 |
 
 | 2026-12-17 | Guided staging migration and local PostgreSQL testing | AI agent (Arena) | CHG-0033 |
+
+| 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |

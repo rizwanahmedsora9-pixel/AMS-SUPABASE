@@ -1,6 +1,6 @@
 """GRN editing that goes through — including lots that were already sold.
 
-Owner rule (see ``EDIT_POLICY.md``): a save is refused only when the data would
+Owner rule (see ``docs/operations/EDIT_POLICY.md``): a save is refused only when the data would
 be wrong, never because of a date, a permission or a lot that has already been
 sold.  Before this module the GRN edit route refused
 

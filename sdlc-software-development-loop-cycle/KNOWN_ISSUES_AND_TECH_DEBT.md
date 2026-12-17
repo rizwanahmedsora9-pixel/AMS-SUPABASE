@@ -1,6 +1,6 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.20
+doc_version: 1.0.21
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -26,7 +26,7 @@ update_triggers: bug/debt found or resolved
 > PostgreSQL bootstrap, remaining financial writer coverage, maintenance guards and SQL ports remain incomplete; advisory marker checks are staged only.
 
 
-> Financial writers lacking complete guard coverage include booking cancellation, GRN edit/recosting, daily reconciliation, loan movements, dispatch edits, internal rebuild/accounting services and repair/import tools. See POSTGRES_DEPLOYMENT_AUDIT.md.
+> Financial writers lacking complete guard coverage include booking cancellation, GRN edit/recosting, daily reconciliation, loan movements, dispatch edits, internal rebuild/accounting services and repair/import tools. See docs/migration/POSTGRES_DEPLOYMENT_AUDIT.md.
 
 
 > Several previously identified financial views and services are now staged with PostgreSQL guards. Other writers, transaction boundaries, startup and maintenance paths still need a complete audit.
@@ -48,6 +48,9 @@ update_triggers: bug/debt found or resolved
 
 
 > The removed historical snapshot remains in existing Git history; assess exposure and any required coordinated credential and data remediation.
+
+
+> Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
 
 # Known Issues & Tech Debt
 
@@ -121,3 +124,5 @@ Bill-counter locking SQL is prepared but not validated on PostgreSQL; alternate 
 | 2026-12-17 | Guided staging migration and local PostgreSQL testing | AI agent (Arena) | CHG-0033 |
 
 | 2026-12-17 | Remove historical snapshot and audit reports | AI agent (Arena) | CHG-0034 |
+
+| 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |

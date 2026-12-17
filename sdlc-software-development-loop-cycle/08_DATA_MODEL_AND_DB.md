@@ -1,6 +1,6 @@
 ---
 title: Data Model and Database
-doc_version: 1.0.7
+doc_version: 1.0.8
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -14,22 +14,25 @@ version **v44**; naive timestamps in **Asia/Karachi** (`pk_model_now`, `models/_
 Measured 2026-12-10: **98 tables** = 87 main + 11 tracking.
 
 
-> A read-only Supabase migration inventory is in `../SUPABASE_INVENTORY.md`. Runtime remains SQLite; migration is not complete.
+> A read-only Supabase migration inventory is in `../docs/migration/SUPABASE_INVENTORY.md`. Runtime remains SQLite; migration is not complete.
 
 
-> Preparation artifacts now include a snapshot-based, unvalidated PostgreSQL schema draft and `../SUPABASE_AUDIT.md` (static locations plus column and FK inventory). SQLite remains authoritative.
+> Preparation artifacts now include a snapshot-based, unvalidated PostgreSQL schema draft and `../docs/migration/SUPABASE_AUDIT.md` (static locations plus column and FK inventory). SQLite remains authoritative.
 
 
 > The offline importer defers nullable self-FKs in a second pass and emits identity-reset SQL. This is not an atomic target migration; review the snapshot-specific sequence script before use.
 
 
-> Direct PostgreSQL remains unsupported; boot, tracking, migrations and concurrency are blockers listed in `../POSTGRES_DEPLOYMENT_AUDIT.md`.
+> Direct PostgreSQL remains unsupported; boot, tracking, migrations and concurrency are blockers listed in `../docs/migration/POSTGRES_DEPLOYMENT_AUDIT.md`.
 
 
 > Draft PostgreSQL schema adds a partial unique cash-flow idempotency index. Import preflight rejects duplicate non-NULL keys; existing PostgreSQL projects need an explicit migration.
 
 
 > Draft PostgreSQL unique index normalizes delivery names with lower(trim(name)); SQLite preflight detects some but not necessarily all PostgreSQL collation conflicts.
+
+
+> Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
 
 ## 1. Engine & files
 
@@ -176,3 +179,5 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
 | 2026-12-17 | Prepare cash-flow and reconciliation transaction safety | AI agent (Arena) | CHG-0025 |
 
 | 2026-12-17 | Stage PostgreSQL driver upsert and selected maintenance guards | AI agent (Arena) | CHG-0027 |
+
+| 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |

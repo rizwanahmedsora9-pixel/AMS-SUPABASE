@@ -76,7 +76,7 @@ class ActivitySession(db.Model):
 
     ``activity_sid`` mirrors ``session['ams_sid']`` so this joins to
     ``user_login_session`` on a real key (the legacy accounting audit stored an
-    unrelated Werkzeug id — see LOGS_REDESIGN_PLAN.md §1).
+    unrelated Werkzeug id — see docs/planning/LOGS_REDESIGN_PLAN.md §1).
     """
 
     __tablename__ = 'activity_session'

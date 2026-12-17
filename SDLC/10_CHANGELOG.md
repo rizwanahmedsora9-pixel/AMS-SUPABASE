@@ -83,3 +83,5 @@
 2026-12-17 · Remove historical snapshot and audit reports · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 2026-12-17 · Organize historical fix notes and clarify configuration · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Organize documentation by operational purpose · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

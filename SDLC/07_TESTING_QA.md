@@ -152,3 +152,7 @@ The historical booking cancellation regression no longer ships a private snapsho
 Repository organization keeps code and entrypoint paths unchanged; targeted migration and booking suites passed after moving historical fix notes.
 
 2026-12-17 · Organize historical fix notes and clarify configuration · Arena agent · SDLC/07_TESTING_QA.md
+
+Repository documentation paths were reorganized without moving executable entry points. Validate startup, migration and storage suites after path changes.
+
+2026-12-17 · Organize documentation by operational purpose · Arena agent · 07_TESTING_QA.md
