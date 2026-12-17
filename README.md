@@ -9,13 +9,14 @@ and must be validated on disposable staging data before business use.
 - `main.py` and `wsgi.py`: local and deployment entry points.
 - `app/`, `blueprints/`, `models/`, `templates/`, `static/`: application code.
 - `tests/`: automated tests; `tools/`: maintenance utilities.
-- [`MIGRATION_STEPS.md`](MIGRATION_STEPS.md): migration status and safeguards.
+- [`Migration guide`](docs/migration/MIGRATION_STEPS.md): migration status and safeguards.
 - `migration_assistant.py` / `Check staging migration.bat`: guided staging checks.
 - [`docs/`](docs/README.md): operations, migration, planning and historical documentation.
 - [`SDLC/`](SDLC/) and [`sdlc-software-development-loop-cycle/`](sdlc-software-development-loop-cycle/): required living documentation.
 
 Keep real backups in the ignored `back/` folder or outside the repository. The
-old `MANIFEST_SHA256.txt` and packaged archives describe historical snapshots;
+historical release metadata in `docs/history/releases/` and packages in
+`archives/releases/` describe old snapshots;
 they are not a checksum manifest for the current working tree.
 
 ## RULE — living SDLC documentation

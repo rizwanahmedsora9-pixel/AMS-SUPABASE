@@ -166,7 +166,8 @@ def main() -> int:
         shutil.copytree(
             _ROOT, work,
             ignore=shutil.ignore_patterns('instance', '.git', '__pycache__',
-                                          '*.pyc', 'APPLICATION_AUDIT', 'backups'),
+                                          '*.pyc', 'archives', 'APPLICATION_AUDIT', 'backups',
+                                          'back', '.venv', 'venv', '.cache'),
         )
         import subprocess
         env = dict(os.environ, AMS_ENABLE_BACKGROUND_WORKERS='0', AMS_LOGIN_THROTTLE='0')

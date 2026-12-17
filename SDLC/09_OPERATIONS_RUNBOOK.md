@@ -145,3 +145,7 @@ Dated FIXES-2026 notes now live in docs/history/. The root README is a navigatio
 Operational guides now live in `docs/operations/`; PostgreSQL/Supabase preparation and caveats are in `docs/migration/`. Root runtime entry points, SQL files and CLI commands are unchanged. See `docs/README.md` for the navigation map.
 
 2026-12-17 · Organize documentation by operational purpose · Arena agent · 09_OPERATIONS_RUNBOOK.md
+
+Historical release metadata is grouped under `docs/history/releases/`, old audit evidence under `archives/audits/`, and old release packages under `archives/releases/`. Migration guidance is at `docs/migration/MIGRATION_STEPS.md`. Historical scripts and manifests may refer to previous locations and require review before use.
+
+2026-12-17 · Organize historical artifacts and release metadata · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md

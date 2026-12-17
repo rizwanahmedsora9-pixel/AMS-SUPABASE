@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.32
+doc_version: 1.0.33
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -74,6 +74,9 @@ update_triggers: test/coverage/CI change
 
 
 > Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
+
+
+> Targeted startup, migration, storage and booking tests passed following historical archive relocation. Legacy audit scripts are historical and their original paths are not guaranteed.
 
 ## 1. How to run
 
@@ -210,3 +213,5 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-17 | Organize historical notes and clarify configuration | AI agent (Arena) | CHG-0035 |
 
 | 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |
+
+| 2026-12-17 | Organize historical artifacts and metadata | AI agent (Arena) | CHG-0037 |

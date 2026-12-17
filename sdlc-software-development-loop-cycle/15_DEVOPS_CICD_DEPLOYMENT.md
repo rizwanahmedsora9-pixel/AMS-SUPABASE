@@ -1,6 +1,6 @@
 ---
 title: DevOps, CI/CD and Deployment
-doc_version: 1.0.15
+doc_version: 1.0.16
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -14,13 +14,13 @@ manual zips with checksum manifests. Git history in this checkout: single squash
 import commit (`1f1fb90 Merge pull request #43`).
 
 
-> Supabase cutover is not ready; see `../MIGRATION_STEPS.md`. PythonAnywhere free outbound HTTPS also requires allowlist/proxy verification.
+> Supabase cutover is not ready; see `../docs/migration/MIGRATION_STEPS.md`. PythonAnywhere free outbound HTTPS also requires allowlist/proxy verification.
 
 
-> The opt-in migration script defaults to dry-run and writes in separate 500-row HTTPS batches only after confirmation. The draft schema and importer are not ready for production. See `../MIGRATION_STEPS.md`.
+> The opt-in migration script defaults to dry-run and writes in separate 500-row HTTPS batches only after confirmation. The draft schema and importer are not ready for production. See `../docs/migration/MIGRATION_STEPS.md`.
 
 
-> A failed two-pass import can leave a partial destination and NULL links. Reset and retry only a disposable destination. Stop writers before running sequence resets; see `../MIGRATION_STEPS.md`.
+> A failed two-pass import can leave a partial destination and NULL links. Reset and retry only a disposable destination. Stop writers before running sequence resets; see `../docs/migration/MIGRATION_STEPS.md`.
 
 
 > Vercel/Render direct PostgreSQL deployment is not ready. See `../docs/migration/POSTGRES_DEPLOYMENT_AUDIT.md`; no deploy configuration is provided yet.
@@ -57,6 +57,9 @@ import commit (`1f1fb90 Merge pull request #43`).
 
 
 > Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
+
+
+> Historical release metadata now lives under docs/history/releases and packaged archives under archives/releases. Migration guide is docs/migration/MIGRATION_STEPS.md; old manifests describe old layouts, not the current checkout.
 
 ## 1. Environments
 
@@ -153,3 +156,5 @@ Ops detail lives in [16_OBSERVABILITY](16_OBSERVABILITY_AND_OPERATIONS.md) and r
 | 2026-12-17 | Organize historical notes and clarify configuration | AI agent (Arena) | CHG-0035 |
 
 | 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |
+
+| 2026-12-17 | Organize historical artifacts and metadata | AI agent (Arena) | CHG-0037 |

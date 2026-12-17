@@ -1,6 +1,6 @@
 ---
 title: Observability and Operations
-doc_version: 1.0.1
+doc_version: 1.0.2
 last_updated: 2026-12-10
 owner: UNVERIFIED
 status: living
@@ -11,6 +11,9 @@ update_triggers: logging/metrics/alert/runbook change
 
 
 > Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
+
+
+> Historical audit evidence and scripts are grouped in archives/audits and may refer to prior paths. The logs self-check excludes archives and private backup directories from temporary copies.
 
 ## 1. Logging
 
@@ -69,3 +72,5 @@ update_triggers: logging/metrics/alert/runbook change
 | 2026-12-10 | Observability + runbooks documented | AI agent (Arena) | CHG-0001 |
 
 | 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |
+
+| 2026-12-17 | Organize historical artifacts and metadata | AI agent (Arena) | CHG-0037 |
