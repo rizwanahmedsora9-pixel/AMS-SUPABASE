@@ -85,3 +85,5 @@
 2026-12-17 · Organize historical fix notes and clarify configuration · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 2026-12-17 · Organize documentation by operational purpose · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Organize historical artifacts and release metadata · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

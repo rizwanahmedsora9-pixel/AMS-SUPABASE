@@ -5,12 +5,12 @@
 - [`planning/`](planning/): design and implementation plans, retained for context.
 - [`history/`](history/): dated fix notes and past release notes.
 
-The root [`MIGRATION_STEPS.md`](../MIGRATION_STEPS.md) is the migration starting
+The [`migration guide`](migration/MIGRATION_STEPS.md) is the migration starting
 point. The living process, architecture, testing and change records remain in
 [`SDLC/`](../SDLC/) and [`sdlc-software-development-loop-cycle/`](../sdlc-software-development-loop-cycle/).
 
-Legacy audit directories and release archives remain in their original paths:
-some scripts and historical manifests reference them. Runtime code, deployment
-entry points, configuration, SQL scripts and maintenance commands also retain
-their existing paths. Historical records may mention the original document
-locations; this index gives their current locations.
+Historical audit materials and release packages are grouped in
+[`archives/`](../archives/README.md). Their old scripts and manifests are kept
+for reference and may mention original paths. Runtime code, deployment entry
+points, configuration, SQL scripts and maintenance commands retain their
+existing paths.

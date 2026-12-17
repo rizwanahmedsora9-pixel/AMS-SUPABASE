@@ -156,3 +156,7 @@ Repository organization keeps code and entrypoint paths unchanged; targeted migr
 Repository documentation paths were reorganized without moving executable entry points. Validate startup, migration and storage suites after path changes.
 
 2026-12-17 · Organize documentation by operational purpose · Arena agent · 07_TESTING_QA.md
+
+After grouping historical artifacts, targeted startup, storage, migration and booking tests passed. The logs self-check excludes archives, backups and virtual environments from its temporary copy.
+
+2026-12-17 · Organize historical artifacts and release metadata · Arena agent · SDLC/07_TESTING_QA.md

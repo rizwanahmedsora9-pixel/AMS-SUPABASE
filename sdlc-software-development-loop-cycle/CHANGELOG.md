@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.34
+doc_version: 1.0.35
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0037 — 2026-12-17 — chore
+
+- **Summary:** Group legacy audit artifacts, historical packages and release metadata; relocate migration guide and prevent self-check from copying archives or private backups.
+- **Files touched:** historical archive paths, `docs/`, README, `deliverables/01_PRODUCT_REQUIREMENTS.md`, `tools/logs_selfcheck.py`.
+- **Docs updated:** testing, deployment, operations, change and loop logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0036 — 2026-12-17 — chore
 

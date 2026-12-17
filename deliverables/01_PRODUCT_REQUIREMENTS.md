@@ -1,7 +1,7 @@
 # 01 · Product requirements document (PRD)
 
 **Status:** Reconstructed as-is baseline; proposed outcomes and roadmap require approval.  
-**Related:** [SRS](02_SOFTWARE_REQUIREMENTS.md) · [business processes](03_BUSINESS_PROCESSES.md) · [traceability](22_REQUIREMENTS_TRACEABILITY.md)
+**Related:** [SRS](../sdlc-software-development-loop-cycle/05_SRS_FUNCTIONAL_AND_NFR.md) · [business processes](../sdlc-software-development-loop-cycle/02_BRD_AND_BUSINESS_RULES.md) · [traceability](../sdlc-software-development-loop-cycle/REQUIREMENTS_TRACEABILITY.md)
 
 ## 1. Product summary
 
@@ -9,7 +9,7 @@ AMS v6 is a **single-store building-materials trading ERP**, with source default
 
 Its distinguishing business concerns are **booked versus supplied quantities**, **delivered versus undelivered financial obligations**, **landed FIFO inventory cost**, and **separating a commercial document from its money settlement**. Isolated tracking boards support delivery deadlines, supplier/party payment promises and private client follow-up without automatically posting accounting entries.
 
-Evidence: [`RELEASE_METADATA.json`](../RELEASE_METADATA.json), [`models/catalog.py`](../models/catalog.py), [`grn_costing.py`](../app/services/grn_costing.py), [`financial_ledgers.py`](../app/services/financial_ledgers.py), [`profit_loss.py`](../app/services/profit_loss.py).
+Evidence: [`RELEASE_METADATA.json`](../docs/history/releases/RELEASE_METADATA.json), [`models/catalog.py`](../models/catalog.py), [`grn_costing.py`](../app/services/grn_costing.py), [`financial_ledgers.py`](../app/services/financial_ledgers.py), [`profit_loss.py`](../app/services/profit_loss.py).
 
 ## 2. Problem and intended value
 
@@ -89,7 +89,7 @@ The presence of models for rentals, historical root backup or old tenant flows d
 9. **A QR client ledger is a live data disclosure to anyone holding the link.** Revocation/rotation and recipient consent are operational responsibilities.
 10. **Correcting history must preserve linked identity and reverse financial/stock effects exactly once.** Use domain operations, not ad hoc row deletion.
 
-These rules are grounded in the named domain services; detailed formulas are in the [glossary and accounting policy](26_GLOSSARY_DATA_POLICY.md).
+These rules are grounded in the named domain services; detailed formulas are in the [glossary](../sdlc-software-development-loop-cycle/23_GLOSSARY.md) and [business rules](../sdlc-software-development-loop-cycle/02_BRD_AND_BUSINESS_RULES.md).
 
 ## 7. Explicitly out of scope / not demonstrated
 
