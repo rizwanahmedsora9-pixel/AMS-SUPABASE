@@ -61,43 +61,13 @@ def _format_auto_bill(namespace, seq):
     return f"SB-{ns}-{int(seq)}"
 
 
-def _get_or_create_bill_counter(namespace):
-    ns = _normalize_namespace(namespace)
-    counter = BillCounter.query.filter_by(namespace=ns).first()
-    if counter:
-        return counter
-    counter = BillCounter(namespace=ns, count=1000)
-    db.session.add(counter)
-    db.session.flush()
-    return counter
-
-
-def _max_existing_seq_for_namespace(namespace):
-    ns = _normalize_namespace(namespace)
-    max_seq = 0
-    rows = Payment.query.with_entities(Payment.auto_bill_no).filter(
-        Payment.auto_bill_no.isnot(None),
-        func.upper(func.trim(Payment.auto_bill_no)).like(f"SB-{ns}-%")
-    ).all()
-    for (val,) in rows:
-        parsed_ns, seq = _extract_sb_parts(val or '')
-        if parsed_ns == ns and seq is not None:
-            try:
-                max_seq = max(max_seq, int(seq))
-            except Exception:
-                continue
-    return max_seq
-
-
-def _sync_bill_counter_with_db(namespace):
-    ns = _normalize_namespace(namespace)
-    counter = _get_or_create_bill_counter(ns)
-    max_seq = _max_existing_seq_for_namespace(ns)
-    next_seq = (max_seq + 1) if max_seq else int(counter.count or 1000)
-    if int(counter.count or 0) < next_seq:
-        counter.count = next_seq
-        db.session.flush()
-    return int(counter.count or 1000)
+# ISSUE-AMS-DB-006: the package-local read-then-write bill-counter stack
+# (_get_or_create_bill_counter / _max_existing_seq_for_namespace /
+# _sync_bill_counter_with_db) was removed here. It read the counter before
+# taking SQLite's write lock — reproduced handing the same bill number to
+# concurrent requests (67/80 duplicates) — and its query-then-insert created
+# the duplicate bill_counter rows. All allocation now goes through
+# app.services.billing.get_next_bill_no (atomic); see accounts/extra.py.
 
 
 @accounts_bp.before_request

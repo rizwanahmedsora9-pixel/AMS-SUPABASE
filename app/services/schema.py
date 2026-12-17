@@ -386,6 +386,53 @@ def _ensure_bill_counter_namespace_defaults():
         db.session.rollback()
 
 
+def _ensure_bill_counter_single_row():
+    """One ``bill_counter`` row per namespace, enforced by a unique index (ISSUE-AMS-DB-006).
+
+    Historical read-then-write allocation inserted a fresh counter row on many
+    calls — ``INSERT OR IGNORE`` had no unique index to conflict with — so the
+    table held 1,416 rows for 8 namespaces and every allocation's
+    ``UPDATE ... WHERE namespace`` rewrote all of them (O(n²) write growth).
+
+    * Survivor per namespace = **MAX(count)**, ties → lowest id: a counter may
+      only move forward, so no issued bill number can ever be reissued, and
+      existing bill numbers themselves are never touched.
+    * The unique index afterwards makes the allocator's ``INSERT OR IGNORE``
+      actually ignore, and each ``UPDATE`` touches exactly one row.
+    * Idempotent: a second run deletes 0 rows. Runs after
+      ``_ensure_bill_counter_namespace_defaults`` so no NULL namespaces remain.
+    """
+    try:
+        rows = db.session.execute(text("PRAGMA table_info('bill_counter')")).fetchall()
+        if 'namespace' not in {r[1] for r in rows}:
+            return
+        result = db.session.execute(text(
+            "DELETE FROM bill_counter WHERE id NOT IN ("
+            "  SELECT (SELECT b2.id FROM bill_counter b2"
+            "          WHERE b2.namespace = bill_counter.namespace"
+            "          ORDER BY COALESCE(b2.count, 0) DESC, b2.id ASC"
+            "          LIMIT 1))"
+        ))
+        deleted = result.rowcount if hasattr(result, 'rowcount') else 0
+        db.session.execute(text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_bill_counter_namespace "
+            "ON bill_counter(namespace)"
+        ))
+        db.session.commit()
+        if deleted:
+            logging.getLogger(__name__).warning(
+                "bill_counter: collapsed %d duplicate counter row(s) to one per "
+                "namespace (max count kept; issued bill numbers unchanged)",
+                deleted,
+            )
+    except Exception:
+        db.session.rollback()
+        logging.getLogger(__name__).warning(
+            "bill_counter: could not enforce one row per namespace",
+            exc_info=True,
+        )
+
+
 def _ensure_waive_off_table():
     """Ensure dedicated waive_off table exists for loss/write-off events."""
     try:
@@ -1400,6 +1447,10 @@ def _bootstrap_database():
         pass
     try:
         _ensure_bill_counter_namespace_defaults()
+    except Exception:
+        pass
+    try:
+        _ensure_bill_counter_single_row()
     except Exception:
         pass
     try:
