@@ -176,7 +176,7 @@ def main(argv=None) -> int:
     ex.add_argument("--db", required=True, help="source sqlite database (e.g. the app runtime DB)")
     ex.add_argument("--out", default="", help="output .amsdb path (default: next to the source)")
     ex.add_argument("--overwrite", action="store_true")
-    ex.add_argument("--tracking-db", default="",
+    sp.add_argument("--tracking-db", default="",
                     help="tracking database file (Tasker / Payment Promises / "
                          "Client Follow Up); default: ams_tracking.db beside the database")
 

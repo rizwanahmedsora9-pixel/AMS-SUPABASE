@@ -282,14 +282,6 @@ def register_hooks(app):
             endpoint = request.endpoint or ''
             if endpoint in ('login', 'logout', 'static'):
                 return response
-            # ISSUE-AMS-DB-001 — heartbeat audit exclusion (code-only, no DB
-            # change): the presence beat is pure technical telemetry.  It
-            # already updates activity_session directly in
-            # app/services/presence.py::record_heartbeat (independent of this
-            # hook), so auditing it here only appended one audit_log row per
-            # tab per minute (16,480 rows / ~4.8 MB measured) with no reader.
-            if endpoint == 'system.activity_heartbeat' or path == '/api/activity/heartbeat':
-                return response
             who = None
             try:
                 if current_user and current_user.is_authenticated:
