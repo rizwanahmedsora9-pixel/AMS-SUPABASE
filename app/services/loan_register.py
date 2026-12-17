@@ -1,6 +1,8 @@
 """Principal-only loan register with auditable cash/bank ledger links."""
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 from datetime import date, datetime
 
 from sqlalchemy import func
@@ -256,6 +258,7 @@ def outstanding_minor(loan_party_id: int) -> int:
     return opening + received - repaid
 
 
+@require_postgres_financial_lock
 def create_loan_party(
     *,
     name: str,
@@ -329,6 +332,7 @@ def create_loan_party(
     return party, True
 
 
+@require_postgres_financial_lock
 def update_loan_party(
     *,
     loan_party_id: int,
@@ -410,6 +414,7 @@ def update_loan_party(
     return party
 
 
+@require_postgres_financial_lock
 def toggle_loan_party(loan_party_id: int, actor=None) -> LoanParty:
     """Activate or deactivate a loan party without altering historical movements."""
     party = db.session.get(LoanParty, loan_party_id) if loan_party_id else None
@@ -434,6 +439,7 @@ def toggle_loan_party(loan_party_id: int, actor=None) -> LoanParty:
     return party
 
 
+@require_postgres_financial_lock
 def delete_loan_party(loan_party_id: int, actor=None) -> dict:
     """Hard-delete a loan party that has no recorded principal movements."""
     party = db.session.get(LoanParty, loan_party_id) if loan_party_id else None
@@ -466,6 +472,7 @@ def delete_loan_party(loan_party_id: int, actor=None) -> dict:
     return before
 
 
+@require_postgres_financial_lock
 def record_principal_movement(*, loan_party_id, movement_type, amount, cash_account_id,
                               date_posted=None, reference='', note='', idempotency_key=None,
                               actor=None):
@@ -556,6 +563,7 @@ def record_principal_movement(*, loan_party_id, movement_type, amount, cash_acco
     return movement, True
 
 
+@require_postgres_financial_lock
 def update_principal_movement(
     *,
     movement_id: int,
@@ -728,6 +736,7 @@ def update_principal_movement(
     return movement
 
 
+@require_postgres_financial_lock
 def delete_principal_movement(*, movement_id: int, reason: str = '', actor=None) -> dict:
     """Reverse cash/bank effects and hard-delete a loan movement and its ledger row."""
     movement = db.session.get(LoanMovement, movement_id) if movement_id else None

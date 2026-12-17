@@ -50,17 +50,13 @@ try:
         "(AMS_ENABLE_BACKGROUND_WORKERS unset); backups run from the scheduled task."
     )
 except Exception:  # pragma: no cover - startup diagnostics only
-    # Without this, a factory error is only visible in the server error log and
-    # the browser shows an opaque "Something went wrong" page.  Serve the real
-    # traceback instead so the failure can be fixed quickly.
+    # Diagnostics stay in server logs. Never send a traceback to the browser:
+    # driver errors can contain connection details or other sensitive data.
     STARTUP_TRACEBACK = traceback.format_exc()
     logging.getLogger("wsgi").critical("AMS failed to start:\n%s", STARTUP_TRACEBACK)
 
     def application(environ, start_response):  # type: ignore[misc]
-        body = (
-            "AMS failed to start.\n\n"
-            + STARTUP_TRACEBACK
-        ).encode("utf-8")
+        body = b"AMS failed to start. Check the server logs.\n"
         start_response(
             "500 Internal Server Error",
             [

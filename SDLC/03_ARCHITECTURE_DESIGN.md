@@ -104,3 +104,43 @@ browser ─► Flask route (blueprint / core handlers)
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created from recursive app study · arena/cad15de0-amsv6 · (initial)
+
+PostgreSQL dual-bind configuration is experimental and is not connected to the application factory. SQLAlchemy tracking schema translation does not cover raw SQL, and separate binds do not share an atomic transaction.
+
+2026-12-17 · PostgreSQL bind preparation and financial lock guard · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+The financial helper now supports PostgreSQL transaction-scoped advisory locking, currently called by direct-sale creation on PostgreSQL. Other writers still need compatible locking before PostgreSQL may be enabled.
+
+2026-12-17 · PostgreSQL advisory lock and selected backup guards · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+A PostgreSQL-only decorator acquires the cooperative financial advisory lock before selected booking, sale edit/void, return, payment, GRN POST, dispatch and cement-conversion view bodies. This is not complete write-path coverage; the PostgreSQL runtime remains disabled.
+
+2026-12-17 · Stage selected financial write view guards · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+Additional account, reconciliation, payment and inventory views acquire the cooperative PostgreSQL advisory lock at entry. Coverage is partial; internal services and transaction boundaries still need audit.
+
+2026-12-17 · Extend financial view guards and audit transaction boundaries · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+On PostgreSQL, cash-flow index setup performs no runtime DDL, and reconciliation cleanup before balance reads stays in the caller transaction. Advisory lock coverage and PostgreSQL bootstrap remain incomplete.
+
+2026-12-17 · Prepare cash-flow and reconciliation PostgreSQL transaction safety · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+The factory rejects non-SQLite test-config bind overrides before filesystem setup. Selected PostgreSQL financial service entries require a marker tied to the current outer transaction after advisory-lock acquisition; this does not cover all writers.
+
+2026-12-17 · Fail closed for config overrides and selected financial services · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+Selected booking cancellation, GRN edit, reconciliation, loan and dispatch views acquire the staged PostgreSQL advisory lock; related services check the active transaction marker. Complete writer and transaction-boundary coverage is not established.
+
+2026-12-17 · Stage guards for remaining named financial views · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+The shared photo saver uses private Supabase Storage when SUPABASE_URL is configured. The authenticated upload endpoint signs referenced object keys and refuses local files in that mode. Delivery-specific upload handling and PostgreSQL runtime remain incomplete.
+
+2026-12-17 · Wire shared photo Storage preparation · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+An experimental direct PostgreSQL importer supports separate frozen primary and tracking SQLite sources, empty reviewed destination tables, batched inserts and a second self-reference pass. PostgreSQL runtime remains disabled.
+
+2026-12-17 · Prepare direct importer and Vercel routing · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+
+DATABASE_URL now selects an experimental PostgreSQL factory with separate primary/tracking engines and no SQLite file bootstrap. Database schema and data must already exist; full feature and locking correctness are unverified.
+
+2026-12-17 · Experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md

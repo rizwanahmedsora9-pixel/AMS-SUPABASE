@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from .helpers import _company_accounts, _not_legacy_loan_query, _not_system_account_query
 from app.services.loan_register import (
     annotate_party_movements,
@@ -108,6 +109,7 @@ def loan_register():
 
 @accounts_bp.route('/loans/parties/add', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def add_loan_party():
     try:
         party, created = create_loan_party(
@@ -144,6 +146,7 @@ def add_loan_party():
 
 @accounts_bp.route('/loans/parties/<int:party_id>/edit', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_loan_party(party_id):
     filter_party_id = request.form.get('filter_party_id', type=int)
     if 'is_active' in request.form:
@@ -183,6 +186,7 @@ def edit_loan_party(party_id):
 
 @accounts_bp.route('/loans/parties/<int:party_id>/toggle', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def toggle_loan_party_route(party_id):
     filter_party_id = request.form.get('filter_party_id', type=int)
     try:
@@ -203,6 +207,7 @@ def toggle_loan_party_route(party_id):
 
 @accounts_bp.route('/loans/parties/<int:party_id>/delete', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def delete_loan_party_route(party_id):
     filter_party_id = request.form.get('filter_party_id', type=int)
     try:
@@ -224,6 +229,7 @@ def delete_loan_party_route(party_id):
 
 @accounts_bp.route('/loans/movements/add', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def add_loan_movement():
     try:
         date_raw = (request.form.get('date_posted') or '').strip()
@@ -254,6 +260,7 @@ def add_loan_movement():
 
 @accounts_bp.route('/loans/movements/<int:movement_id>/edit', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_loan_movement(movement_id):
     filter_party_id = request.form.get('filter_party_id', type=int)
     existing = db.session.get(LoanMovement, movement_id)
@@ -296,6 +303,7 @@ def edit_loan_movement(movement_id):
 
 @accounts_bp.route('/loans/movements/<int:movement_id>/delete', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def delete_loan_movement(movement_id):
     filter_party_id = request.form.get('filter_party_id', type=int)
     try:

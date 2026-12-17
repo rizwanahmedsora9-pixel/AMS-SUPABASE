@@ -1,7 +1,7 @@
 ---
 title: DevOps, CI/CD and Deployment
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.10
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: pipeline/infra/deploy/release change
@@ -12,6 +12,36 @@ update_triggers: pipeline/infra/deploy/release change
 **No CI/CD in repo** (`VERIFIED`: no `.github/`, Dockerfile, gitlab-ci). Releases are
 manual zips with checksum manifests. Git history in this checkout: single squashed
 import commit (`1f1fb90 Merge pull request #43`).
+
+
+> Supabase cutover is not ready; see `../MIGRATION_STEPS.md`. PythonAnywhere free outbound HTTPS also requires allowlist/proxy verification.
+
+
+> The opt-in migration script defaults to dry-run and writes in separate 500-row HTTPS batches only after confirmation. The draft schema and importer are not ready for production. See `../MIGRATION_STEPS.md`.
+
+
+> A failed two-pass import can leave a partial destination and NULL links. Reset and retry only a disposable destination. Stop writers before running sequence resets; see `../MIGRATION_STEPS.md`.
+
+
+> Vercel/Render direct PostgreSQL deployment is not ready. See `../POSTGRES_DEPLOYMENT_AUDIT.md`; no deploy configuration is provided yet.
+
+
+> Vercel remains unsupported; `../POSTGRES_DEPLOYMENT_AUDIT.md` lists tentative environment names, not deployment instructions.
+
+
+> SQLite full snapshot export/import and daily backup save/run/download reject non-SQLite engines. This does not guard every maintenance or restore entry point.
+
+
+> SQLite reset and SQLite post-import integrity verification now fail closed on non-SQLite databases; additional administrative paths still need audit.
+
+
+> SQLite session heartbeat checks the dialect before opening a local file; other file maintenance and PostgreSQL bootstrap still require review.
+
+
+> Candidate Vercel routing exists but the app still rejects DATABASE_URL; PostgreSQL startup is not deployable.
+
+
+> DATABASE_URL rejection is removed. Experimental startup requires reviewed pre-existing schemas and stable SECRET_KEY; do not treat the app as production ready.
 
 ## 1. Environments
 
@@ -78,3 +108,23 @@ Ops detail lives in [16_OBSERVABILITY](16_OBSERVABILITY_AND_OPERATIONS.md) and r
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Deployment/release picture documented from build & deploy docs | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Supabase migration groundwork; SQLite remains active | AI agent (Arena) | CHG-0014 |
+
+| 2026-12-17 | Supabase audit and offline migration preparation | AI agent (Arena) | CHG-0015 |
+
+| 2026-12-17 | Two-pass importer and planned HTTPS transaction migration | AI agent (Arena) | CHG-0016 |
+
+| 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |
+
+| 2026-12-17 | Private photo-storage preparation and bill-counter migration audit | AI agent (Arena) | CHG-0019 |
+
+| 2026-12-17 | PostgreSQL advisory lock and selected backup route guards | AI agent (Arena) | CHG-0022 |
+
+| 2026-12-17 | Stage PostgreSQL driver upsert and selected maintenance guards | AI agent (Arena) | CHG-0027 |
+
+| 2026-12-17 | Stage named financial guards and SQLite heartbeat check | AI agent (Arena) | CHG-0028 |
+
+| 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
+
+| 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |

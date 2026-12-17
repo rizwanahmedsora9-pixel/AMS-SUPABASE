@@ -1,6 +1,8 @@
 """Domain service module — extracted from legacy ERP core."""
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import os
 import io
 import secrets
@@ -122,6 +124,7 @@ def _set_account_minor(account, minor):
     account.balance = float(from_minor(minor))
 
 
+@require_postgres_financial_lock
 def _reverse_account_tx_effect(tx):
     if not tx or bool(getattr(tx, 'is_void', False)):
         return
@@ -136,6 +139,7 @@ def _reverse_account_tx_effect(tx):
             _set_account_minor(acc, _account_minor(acc) + amount_minor)
 
 
+@require_postgres_financial_lock
 def _apply_account_tx_effect(tx):
     if not tx or bool(getattr(tx, 'is_void', False)):
         return

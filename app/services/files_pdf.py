@@ -427,6 +427,14 @@ def save_photo(file):
         flash('Photo upload rejected: use a valid JPG, PNG, GIF, or WebP image under the upload size limit.', 'danger')
         return None
 
+    if (os.environ.get('SUPABASE_URL') or '').strip():
+        # Do not persist expiring URLs. The authenticated upload route signs
+        # this opaque object key after confirming it belongs to a stored record.
+        from app.services.supabase_storage import upload_photo
+        mime = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+                '.gif': 'image/gif', '.webp': 'image/webp'}[ext]
+        return upload_photo(data, mime, max_bytes=max_bytes)
+
     filename = secure_filename(f"{pk_now().strftime('%Y%m%d%H%M%S%f')}_{safe_name}")
     upload_folder = os.path.join(basedir, 'static', 'uploads')
     os.makedirs(upload_folder, exist_ok=True)

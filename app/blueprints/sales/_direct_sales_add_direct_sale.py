@@ -78,8 +78,9 @@ def add_direct_sale():
     # SQLite's default deferred transactions let concurrent requests both read
     # the same stock before either writes. Serialize sale creation before any
     # stock reads so the second request validates against the first sale's
-    # committed stock movement. Other database engines keep their normal locking.
-    if db.engine.dialect.name == 'sqlite':
+    # committed stock movement. PostgreSQL uses a cooperating transaction lock;
+    # other writers must acquire the same lock for this to serialize with them.
+    if db.engine.dialect.name in ('sqlite', 'postgresql'):
         # ``BEGIN IMMEDIATE`` reports "database is locked" immediately rather
         # than honouring busy_timeout, so a second cashier saving at the same
         # moment used to fail outright.  Wait for the other save instead of

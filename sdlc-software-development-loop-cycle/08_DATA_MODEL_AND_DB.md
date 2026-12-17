@@ -1,7 +1,7 @@
 ---
 title: Data Model and Database
-doc_version: 1.0.1
-last_updated: 2026-12-16
+doc_version: 1.0.7
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: schema/migration/table/column/index/data-lifecycle change
@@ -12,6 +12,24 @@ update_triggers: schema/migration/table/column/index/data-lifecycle change
 SQLite + SQLAlchemy (Flask-SQLAlchemy 3.1). **Two physical databases**; schema
 version **v44**; naive timestamps in **Asia/Karachi** (`pk_model_now`, `models/__base.py`).
 Measured 2026-12-10: **98 tables** = 87 main + 11 tracking.
+
+
+> A read-only Supabase migration inventory is in `../SUPABASE_INVENTORY.md`. Runtime remains SQLite; migration is not complete.
+
+
+> Preparation artifacts now include a snapshot-based, unvalidated PostgreSQL schema draft and `../SUPABASE_AUDIT.md` (static locations plus column and FK inventory). SQLite remains authoritative.
+
+
+> The offline importer defers nullable self-FKs in a second pass and emits identity-reset SQL. This is not an atomic target migration; review the snapshot-specific sequence script before use.
+
+
+> Direct PostgreSQL remains unsupported; boot, tracking, migrations and concurrency are blockers listed in `../POSTGRES_DEPLOYMENT_AUDIT.md`.
+
+
+> Draft PostgreSQL schema adds a partial unique cash-flow idempotency index. Import preflight rejects duplicate non-NULL keys; existing PostgreSQL projects need an explicit migration.
+
+
+> Draft PostgreSQL unique index normalizes delivery names with lower(trim(name)); SQLite preflight detects some but not necessarily all PostgreSQL collation conflicts.
 
 ## 1. Engine & files
 
@@ -146,3 +164,15 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
 |------|--------|----|-------------------------|
 | 2026-12-10 | Initial data-model doc from metadata dump (98 tables), migration list, lifecycle study | AI agent (Arena) | CHG-0001 |
 | 2026-12-16 | Documented cancellation lot metadata and preserved active allocation history | AI agent (Arena) | CHG-0010 |
+
+| 2026-12-17 | Supabase migration groundwork; SQLite remains active | AI agent (Arena) | CHG-0014 |
+
+| 2026-12-17 | Supabase audit and offline migration preparation | AI agent (Arena) | CHG-0015 |
+
+| 2026-12-17 | Two-pass importer and planned HTTPS transaction migration | AI agent (Arena) | CHG-0016 |
+
+| 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |
+
+| 2026-12-17 | Prepare cash-flow and reconciliation transaction safety | AI agent (Arena) | CHG-0025 |
+
+| 2026-12-17 | Stage PostgreSQL driver upsert and selected maintenance guards | AI agent (Arena) | CHG-0027 |

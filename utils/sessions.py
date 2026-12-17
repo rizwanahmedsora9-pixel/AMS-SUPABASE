@@ -85,6 +85,8 @@ def _write_heartbeat_sqlite(sid, seen, ip):
     """
     import sqlite3
 
+    if db.session.get_bind().dialect.name != 'sqlite':
+        raise RuntimeError('SQLite heartbeat is unavailable for this database')
     db_path = current_app.config.get('APP_DB_PATH')
     if not db_path:
         raise RuntimeError('no database path configured')

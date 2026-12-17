@@ -1,5 +1,6 @@
 """bills — split from sales.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.void_rebuild import (
     hard_delete_transaction,
     _set_direct_sale_void_state,
@@ -25,6 +26,7 @@ _VOID_TARGETS = {
 
 @bp.route('/void_transaction/<string:type>/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def void_transaction(type, id):
     """Void a posted document: keep the row, reverse its effects.
 
@@ -76,6 +78,7 @@ def void_transaction(type, id):
 
 @bp.route('/delete_transaction/<string:type>/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def delete_transaction(type, id):
     """Permanently remove a document (destructive, admin-only, must be typed).
 

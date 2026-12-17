@@ -1,6 +1,8 @@
 """Domain service module — extracted from legacy ERP core."""
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import os
 import io
 import secrets
@@ -599,9 +601,13 @@ def _cf_ensure_indexes(*, force=False):
     The index is a schema detail: it is created by the boot migrations and, as
     a safety net, lazily the first time a *write* path asks for it (or when a
     caller passes ``force=True``).  A read-only render passes ``force=False``
-    and simply skips it; a missing index never breaks correctness because the
-    idempotency check itself is an ordinary query.
+    and simply skips it. PostgreSQL requires the reviewed unique index to be
+    provisioned before runtime; a query alone cannot prevent concurrent races.
     """
+    # PostgreSQL indexes are provisioned in migrations, never as request-time
+    # DDL: committing here would release the financial transaction lock.
+    if db.session.get_bind().dialect.name != 'sqlite':
+        return
     try:
         from flask import g, has_request_context
     except Exception:
@@ -1542,6 +1548,7 @@ def _cf_assert_open_period(account_id, posted_at, *, operation):
     _assert_day_open(account_id, posted_at, operation=operation)
 
 
+@require_postgres_financial_lock
 def save_manual_cash_flow_entry(
     *, direction, amount, account_id, destination_account_id=None,
     category_id=None, category_name=None, subcategory_id=None, subcategory_name=None,
@@ -1632,6 +1639,7 @@ def save_manual_cash_flow_entry(
     return entry, True
 
 
+@require_postgres_financial_lock
 def update_manual_cash_flow_entry(
     entry, *, direction, amount, account_id, destination_account_id=None,
     category_id=None, category_name=None, subcategory_id=None, subcategory_name=None,
@@ -1731,6 +1739,7 @@ def update_manual_cash_flow_entry(
     return entry
 
 
+@require_postgres_financial_lock
 def void_manual_cash_flow_entry(entry, reason=None, actor=None):
     """Void a manual cash-flow entry: reverse the money, keep the document.
 

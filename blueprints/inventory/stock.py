@@ -1,5 +1,6 @@
 """stock — split from inventory.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.edit_policy import (
     EditBlocked, authorise_edit, audit_override, is_backdate_restricted,
 )
@@ -236,6 +237,7 @@ def stock_summary():
 
 @inventory_bp.route('/stock_summary/save_physical', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def stock_summary_save_physical():
     date_from = (request.form.get('date_from') or date.today().strftime('%Y-%m-%d')).strip()
     date_to = (request.form.get('date_to') or date_from).strip()

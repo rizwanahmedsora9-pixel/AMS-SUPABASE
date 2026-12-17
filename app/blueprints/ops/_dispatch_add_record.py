@@ -1,8 +1,10 @@
 """dispatch — split from ops.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 
 @bp.route('/add_record', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def add_record():
     entry_date = request.form.get('date') or pk_now().strftime('%Y-%m-%d')
 

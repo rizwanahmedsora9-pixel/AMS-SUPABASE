@@ -17,6 +17,7 @@ rows are the expenses the supplier ledger does NOT carry — no stock, no qty, n
 rate — each with its own Total / Paid / To pay.
 """
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 import secrets
 from models import GRN, GRNCharge, SupplierPayment, CashFlowParty, Supplier
 from app.services.grn_costing import (
@@ -220,6 +221,7 @@ def grn_payments():
 
 @accounts_bp.route('/grn_payments/save', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def grn_payment_save():
     if not _grn_payments_permission_ok():
         flash('Permission denied', 'danger')
@@ -299,6 +301,7 @@ def grn_payment_save():
 
 @accounts_bp.route('/grn_payments/<int:payment_id>/void', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def grn_payment_void(payment_id):
     if not _grn_payments_permission_ok():
         flash('Permission denied', 'danger')
@@ -373,6 +376,7 @@ def grn_expense_payments_api(grn_id):
 
 @accounts_bp.route('/grn_expenses/pay', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def grn_expenses_pay_from_modal():
     """Post one voucher per filled expense box straight from the transaction modal.
 
@@ -559,6 +563,7 @@ def pay_grn():
 
 @accounts_bp.route('/pay_grn/save', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def pay_grn_save():
     """Post material / GRN-expense / recipient payments for one GRN."""
     if not _grn_payments_permission_ok():

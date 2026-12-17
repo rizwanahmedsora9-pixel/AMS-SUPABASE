@@ -1,9 +1,11 @@
 """direct_sales — split from sales.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.edit_policy import resolve_payment_account
 
 @bp.route('/edit_bill/DirectSale/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_direct_sale(id):
     try:
         def as_bool(val):

@@ -1,13 +1,19 @@
 ---
 title: Tech Stack and Dependencies
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.2
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: dependency/version/stack change
 ---
 
 # 11 · Tech Stack & Dependencies
+
+
+> `supabase` and `python-dotenv` are included for an optional client; the application does not yet use Supabase for database operations.
+
+
+> `psycopg2-binary` and `gunicorn` are included as deployment groundwork; no PostgreSQL runtime is enabled.
 
 ## 1. Stack
 
@@ -73,3 +79,7 @@ Dependency-update process: none automated (`UNVERIFIED:` who reviews CVEs).
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Stack + requirements files documented | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Supabase migration groundwork; SQLite remains active | AI agent (Arena) | CHG-0014 |
+
+| 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |

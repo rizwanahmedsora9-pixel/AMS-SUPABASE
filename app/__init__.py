@@ -18,8 +18,31 @@ from utils.module_loader import load_modules
 
 
 def create_app(test_config: dict | None = None) -> Flask:
+    if os.environ.get("DATABASE_URL"):
+        # The PostgreSQL branch never runs SQLite file/bootstrap operations.
+        # Its database and tracking schema must be provisioned beforehand.
+        from app.postgres_factory import create_postgres_app
+        return create_postgres_app(os.environ['DATABASE_URL'], test_config)
+    # Configuration overrides must not bypass the DATABASE_URL safety gate.
+    # Check before creating the instance directory or opening any SQLite file.
+    from sqlalchemy.engine import make_url
+    overrides = test_config or {}
+    candidate_urls = [overrides.get("SQLALCHEMY_DATABASE_URI")]
+    binds = overrides.get("SQLALCHEMY_BINDS") or {}
+    if not isinstance(binds, dict):
+        raise RuntimeError("Invalid SQLALCHEMY_BINDS configuration")
+    candidate_urls.extend(value.get("url") if isinstance(value, dict) else value for value in binds.values())
+    for candidate in candidate_urls:
+        if candidate is None:
+            continue
+        try:
+            backend = make_url(candidate).get_backend_name()
+        except Exception as exc:
+            raise RuntimeError("Invalid database configuration") from exc
+        if backend != "sqlite":
+            raise RuntimeError("Set DATABASE_URL to configure a non-SQLite database")
     root = Path(__file__).resolve().parent.parent
-    instance_dir = Path((test_config or {}).get("INSTANCE_PATH") or root / "instance").resolve()
+    instance_dir = Path(overrides.get("INSTANCE_PATH") or root / "instance").resolve()
     app = Flask(
         __name__,
         template_folder=str(root / "templates"),

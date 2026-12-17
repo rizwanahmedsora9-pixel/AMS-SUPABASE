@@ -1,5 +1,6 @@
 """transactions — split from accounts.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 
 
 def _audit_pending_account_transactions():
@@ -52,6 +53,7 @@ def transfers():
 
 @accounts_bp.route('/transactions/<int:tx_id>/void', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def void_transaction(tx_id):
     """Legacy URL — deletes the account entry immediately (same as /delete)."""
     return delete_account_transaction(tx_id)
@@ -59,6 +61,7 @@ def void_transaction(tx_id):
 
 @accounts_bp.route('/transactions/<int:tx_id>/delete', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def delete_account_transaction(tx_id):
     """Delete an account entry for real (or delegate to its canonical source record)."""
     tx = AccountTransaction.query.get_or_404(tx_id)
@@ -143,6 +146,7 @@ def delete_account_transaction(tx_id):
 
 @accounts_bp.route('/transactions/<int:tx_id>/edit', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_account_transaction(tx_id):
     tx = AccountTransaction.query.get_or_404(tx_id)
     try:
@@ -241,6 +245,7 @@ def edit_account_transaction(tx_id):
 
 @accounts_bp.route('/transactions/new', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def add_transaction():
     _ensure_default_account_categories()
     _backfill_legacy_account_groups()
@@ -593,6 +598,7 @@ def add_transaction():
 
 @accounts_bp.route('/transfers/add', methods=['GET', 'POST'])
 @login_required
+@postgres_financial_write(post_only=True)
 def add_transfer():
     """Add a new account transfer."""
     if request.method == 'POST':

@@ -109,6 +109,24 @@ def fix_system_issues():
 @bp.route('/uploads/<path:filename>')
 @login_required
 def uploaded_file(filename):
+    if filename.startswith('photos/'):
+        import re
+        from models import Booking, Delivery, DirectSale, GRN, Payment, PendingBill
+        from app.services.supabase_storage import signed_photo_url
+        if not (os.environ.get('SUPABASE_URL') or '').strip():
+            abort(404)
+        if not re.fullmatch(r'photos/[0-9a-f]{32}\.(jpg|png|gif|webp)', filename):
+            abort(404)
+        # Match the existing upload endpoint's login-based access, and never
+        # sign arbitrary objects that are not linked to an ERP record.
+        if not any(db.session.query(model.id).filter(model.photo_path == filename).first()
+                   for model in (Booking, Delivery, DirectSale, GRN, Payment, PendingBill)):
+            abort(404)
+        response = redirect(signed_photo_url(filename), code=302)
+        response.headers['Cache-Control'] = 'private, no-store'
+        return response
+    if (os.environ.get('SUPABASE_URL') or '').strip():
+        abort(404)
     # ``basedir`` is not imported in this module; referencing it raised
     # NameError -> HTTP 500 for every uploaded attachment.  Use the
     # configured upload directory instead (same default path).
@@ -120,6 +138,25 @@ def uploaded_file(filename):
     if not os.path.isdir(upload_dir):
         abort(404)
     return send_from_directory(upload_dir, filename)
+
+
+@bp.route('/deliveries/<int:delivery_id>/photo', methods=['POST'])
+@login_required
+def delivery_photo_upload(delivery_id):
+    from models import Delivery
+    from app.services.permissions import _user_can
+    from app.services.files_pdf import save_photo
+    if not _user_can('can_manage_sales'):
+        abort(403)
+    delivery = db.session.get(Delivery, delivery_id)
+    if delivery is None:
+        abort(404)
+    image = save_photo(request.files.get('photo'))
+    if not image:
+        return jsonify({'error': 'A valid image is required.'}), 400
+    delivery.photo_path = image
+    db.session.commit()
+    return jsonify({'ok': True, 'photo_url': url_for('uploaded_file', filename=image)})
 
 
 @bp.route('/change_password', methods=['POST'])

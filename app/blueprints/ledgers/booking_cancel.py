@@ -1,8 +1,10 @@
 """booking_cancel — split from ledgers.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 
 @bp.route('/client_booking_cancel/<int:client_id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def client_booking_cancel(client_id):
     client = db.session.get(Client, client_id)
     if not client:
@@ -156,6 +158,7 @@ def client_booking_cancel(client_id):
 
 @bp.route('/client_booking_cancel_revert/<int:client_id>/<int:entry_id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def client_booking_cancel_revert(client_id, entry_id):
     client = db.session.get(Client, client_id)
     if not client:

@@ -88,3 +88,51 @@ node tests/test_payment_promises_siren.js       # siren JS check
 - 2026-12-16 · Added `tests/test_account_payment_edit_time.py` (5 tests covering client, supplier, driver, GRN, manual account tx, and client-ledger payment edit timestamp preservation) · arena/7a7f08c8-amsv6 — CHG-0011 · 07_TESTING_QA.md
 - 2026-12-16 · Updated `tests/test_transaction_chronology.py` with `test_payments_page_orders_by_entry_seq_desc` (Customer and Supplier `/payments` ordered by `entry_seq DESC` across pages, clean `#` cell markup); fixture flushes per row so `entry_seq` increments 1..16 (11 passed) · arena/7a7f08c8-amsv6 — CHG-0012 · 07_TESTING_QA.md
 - 2026-12-16 · Expanded `tests/test_transaction_chronology.py` (14 passed) to test batched-commit `entry_seq` uniqueness (`KI-016`), all 6 `#`-list screens ordered `entry_seq DESC` (NULLs last), `/grn` vs `/edit_grn`, `colspan`s, `/accounts/payments/*` staying `date_posted ASC`, and `client_movement_rows()` matching `/client_ledger`, `/tracking`, `/inventory/daily_transactions` · arena/7a7f08c8-amsv6 — CHG-0013 · 07_TESTING_QA.md
+
+Offline counter tests exercise duplicate handling, SQLite allocation and PostgreSQL SQL shape; they do not establish real PostgreSQL transaction or concurrency behavior.
+
+2026-12-17 · Bill-counter migration preparation · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline tests validate experimental PostgreSQL bind configuration and the financial write helper fail-closed guard; no PostgreSQL or pooler integration has been tested.
+
+2026-12-17 · PostgreSQL bind preparation and financial lock guard · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline fake-connection tests exercise PostgreSQL advisory-lock SQL, error propagation and selected non-SQLite backup route guards. Live concurrency and all-writer coverage remain untested.
+
+2026-12-17 · PostgreSQL advisory lock and selected backup guards · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline guard tests verify selected view decoration, PostgreSQL lock-before-body order, SQLite no-op and error propagation; live PostgreSQL and all-writer concurrency are not verified.
+
+2026-12-17 · Stage selected financial write view guards · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline tests verify additional route guard wiring. A later combined account-payment/cash-flow/booking run exceeded its 180-second limit without a final result; real PostgreSQL concurrency is untested.
+
+2026-12-17 · Extend financial view guards and audit transaction boundaries · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline tests cover PostgreSQL DDL avoidance, reconciliation cleanup transaction behavior, duplicate key preflight and SQLite BEGIN dialect checks; live PostgreSQL validation remains required.
+
+2026-12-17 · Prepare cash-flow and reconciliation PostgreSQL transaction safety · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline tests cover non-SQLite config override rejection, staged service lock markers and savepoint rejection. No real PostgreSQL lock, pooler, concurrency or complete writer test has been run.
+
+2026-12-17 · Fail closed for config overrides and selected financial services · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline tests cover the staged driver upsert SQL shape, duplicate preflight and non-SQLite integrity/reset guards. PostgreSQL schema and concurrency remain untested.
+
+2026-12-17 · Stage delivery upsert and SQLite maintenance guards · Arena agent · SDLC/07_TESTING_QA.md
+
+Selected SQLite booking, GRN, dispatch, reconciliation and accounting flows and offline advisory-lock checks passed. No dedicated end-to-end loan test or live PostgreSQL concurrency test was run.
+
+2026-12-17 · Stage guards for remaining named financial views · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline tests exercise shared photo upload selection, failure behavior and signed redirect; no live Storage or deployment test was run.
+
+2026-12-17 · Wire shared photo Storage preparation · Arena agent · SDLC/07_TESTING_QA.md
+
+Offline startup and importer dry-run tests passed. Direct PostgreSQL import, sequence reset and Vercel deployment have not been tested against real services.
+
+2026-12-17 · Prepare direct importer and Vercel routing · Arena agent · SDLC/07_TESTING_QA.md
+
+Startup and storage unit tests validate PostgreSQL engine configuration without connecting and the delivery photo endpoint with fakes. No live PostgreSQL, Storage, concurrency or Vercel tests were performed.
+
+2026-12-17 · Experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · SDLC/07_TESTING_QA.md

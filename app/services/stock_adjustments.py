@@ -1,6 +1,8 @@
 """Domain service for Lost Ledger & Physical Stock Adjustments."""
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import json
 import logging
 from datetime import datetime, date as _date
@@ -324,6 +326,7 @@ def _sync_linked_entry(adj, mat, *, actor='System'):
     return entry
 
 
+@require_postgres_financial_lock
 def create_stock_adjustment(
     *,
     material_name,
@@ -484,6 +487,7 @@ def create_stock_adjustment(
     return adj
 
 
+@require_postgres_financial_lock
 def update_stock_adjustment(
     adj,
     *,
@@ -607,6 +611,7 @@ def update_stock_adjustment(
     return adj
 
 
+@require_postgres_financial_lock
 def hard_delete_stock_adjustment(adj, *, actor='System', actor_user=None):
     """Permanently delete a StockAdjustment and its linked Entry."""
     if not adj:
@@ -643,6 +648,7 @@ def hard_delete_stock_adjustment(adj, *, actor='System', actor_user=None):
     return True
 
 
+@require_postgres_financial_lock
 def save_physical_counts_batch(
     counts,
     *,

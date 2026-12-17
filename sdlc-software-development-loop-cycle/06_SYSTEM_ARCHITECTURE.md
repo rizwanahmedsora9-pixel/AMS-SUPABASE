@@ -1,7 +1,7 @@
 ---
 title: System Architecture
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.4
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: architecture/module/boundary/blueprint/boot change
@@ -11,6 +11,18 @@ update_triggers: architecture/module/boundary/blueprint/boot change
 
 Flask application-factory ERP, hybrid blueprint layout, SQLite with two physical
 databases, server-rendered Jinja frontend. All claims `VERIFIED` against code paths cited.
+
+
+> ADR-0007 records the planned incremental HTTPS/RPC migration; existing routes and runtime remain on SQLite. No financial RPC is deployable yet.
+
+
+> ADR-0008 supersedes the prior HTTPS-only migration plan; direct PostgreSQL is a planned direction, not yet implemented. `DATABASE_URL` is deliberately rejected to prevent silent SQLite fallback.
+
+
+> Factory overrides containing non-SQLite primary/tracking URLs now fail before filesystem bootstrap; PostgreSQL bootstrap remains disabled.
+
+
+> DATABASE_URL now selects an experimental PostgreSQL bootstrap with separate main/tracking engines; SQLite-only bootstrap is skipped. No live integration test has run.
 
 ## 1. C4 — Context
 
@@ -153,3 +165,11 @@ sequenceDiagram
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Initial architecture doc from boot/route/model extraction | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Two-pass importer and planned HTTPS transaction migration | AI agent (Arena) | CHG-0016 |
+
+| 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |
+
+| 2026-12-17 | Block config guard bypass and stage service lock checks | AI agent (Arena) | CHG-0026 |
+
+| 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |

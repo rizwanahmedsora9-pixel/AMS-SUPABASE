@@ -99,3 +99,15 @@ Restore/import always **split** the tracking tables back to `ams_tracking.db`.
 
 - 2026-12-10 · Document created from recursive app study (87+11 tables counted live) · arena/cad15de0-amsv6 · (initial)
 - 2026-12-16 · Cancellation lot metadata and active allocation preservation documented · arena/b378969f-amsv6 — CHG-0010 · 04_DATABASE_DESIGN.md
+
+The draft PostgreSQL schema now requires unique bill-counter namespaces. The current SQLite allocator tolerates legacy duplicates by using their maximum count; the HTTPS preparation importer collapses duplicates only when no foreign key refers to the table. PostgreSQL runtime is not enabled.
+
+2026-12-17 · Bill-counter migration preparation · Arena agent · SDLC/04_DATABASE_DESIGN.md
+
+The draft PostgreSQL schema includes a partial unique cash-flow idempotency index; the HTTPS importer rejects duplicate non-NULL keys at preflight. No live schema migration has run.
+
+2026-12-17 · Prepare cash-flow and reconciliation PostgreSQL transaction safety · Arena agent · SDLC/04_DATABASE_DESIGN.md
+
+The draft PostgreSQL schema defines a normalized unique delivery-person name index. Import preflight catches SQLite-normalized duplicates; PostgreSQL collation differences need separate validation.
+
+2026-12-17 · Stage delivery upsert and SQLite maintenance guards · Arena agent · SDLC/04_DATABASE_DESIGN.md

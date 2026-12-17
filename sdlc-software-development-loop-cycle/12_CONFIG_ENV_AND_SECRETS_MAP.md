@@ -1,7 +1,7 @@
 ---
 title: Config, Environment and Secrets Map
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.3
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: env var/flag/config change
@@ -12,6 +12,15 @@ update_triggers: env var/flag/config change
 **Names and purposes only — no secret values are stored in this document.**
 Extracted programmatically (`grep os.environ` across app/, blueprints/, models/, utils/,
 tools/, wsgi.py, main.py) on 2026-12-10: **46 distinct variables**.
+
+
+> The optional `supabase_client.py` reads `SUPABASE_URL` and server-side `SUPABASE_KEY` from the environment or `.env`. These do not switch the runtime away from SQLite.
+
+
+> If `DATABASE_URL` is nonempty, the factory fails before creating SQLite files because PostgreSQL runtime support is not implemented.
+
+
+> DATABASE_URL is accepted for the experimental PostgreSQL factory; SECRET_KEY is required and Vercel uses NullPool. No live deployment has been tested.
 
 ## 1. Environment variables
 
@@ -88,3 +97,9 @@ names only, per ground rule.
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | 46 env vars extracted + secrets map | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Supabase migration groundwork; SQLite remains active | AI agent (Arena) | CHG-0014 |
+
+| 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |
+
+| 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |

@@ -1,13 +1,64 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.10
-last_updated: 2026-12-16
+doc_version: 1.0.27
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: test/coverage/CI change
 ---
 
 # 14 · Test Strategy & QA
+
+
+> Migration preparation has offline tests in `tests/test_supabase_migration_prep.py`; real Supabase execution and financial reconciliation are not yet tested.
+
+
+> Importer unit tests cover self-reference restoration across batch boundaries, failed updates and numeric/empty-value handling; no live Supabase or PostgreSQL integration test has been run.
+
+
+> Reference monetary allocation tests and existing SQLite sale/FIFO tests passed; they do not validate PostgreSQL parity or concurrency. See `../SUPABASE_SALE_GRN_TRACE.md`.
+
+
+> `tests/test_database_url_safety.py` checks fail-closed PostgreSQL configuration and that startup errors do not disclose tracebacks to clients.
+
+
+> Offline tests cover private Storage helpers using a fake client; they do not test live Supabase, PostgreSQL, Vercel or route integration.
+
+
+> Counter tests cover duplicate SQLite rows and PostgreSQL SQL construction offline. Real PostgreSQL concurrency, rollback, and dual-bind integration remain required.
+
+
+> Offline tests verify PostgreSQL options, compiled tracking table SQL and fail-closed financial locking. No live PostgreSQL or transaction-pooler tests have run.
+
+
+> Fake-connection tests verify advisory SQL and selected backup-route rejection. PostgreSQL concurrent writes, transaction-pooler behavior and lock release still need live integration tests.
+
+
+> Offline tests cover selected PostgreSQL view guard wiring and failure propagation; no live PostgreSQL concurrency, cross-bind atomicity or comprehensive writer coverage is established.
+
+
+> Selected offline tests validate more view guards; a combined account/cash-flow/booking run timed out without a final result. No live PostgreSQL or complete concurrency test has run.
+
+
+> Offline transaction safety and selected SQLite regression tests passed. No live PostgreSQL concurrency or lock-release tests have been run.
+
+
+> Offline tests cover override rejection, transaction marker validation, and savepoint rejection; live PostgreSQL and complete locking coverage remain untested.
+
+
+> Offline tests cover driver upsert shape, duplicate preflight, and selected non-SQLite maintenance refusal. PostgreSQL integration and complete financial writer coverage remain untested.
+
+
+> Selected SQLite booking, GRN, dispatch, reconciliation and accounting tests and offline lock checks passed; dedicated end-to-end loan tests and live PostgreSQL concurrency tests remain absent.
+
+
+> Offline tests exercise shared photo upload routing and authenticated signed redirects; live Supabase Storage is not tested.
+
+
+> Offline tests cover direct-import dry run and startup safety, not real PostgreSQL writes, sequence resets, Vercel builds or concurrency.
+
+
+> Startup/storage tests use offline/fake services; they do not validate PostgreSQL connections, full schema, concurrent financial transactions, Storage or Vercel.
 
 ## 1. How to run
 
@@ -100,3 +151,37 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-16 | Added `test_account_payment_edit_time.py` (5 tests: helper edge cases, client/supplier `/data` + `datetime-local` + date-only + day-lock, driver/GRN/account tx/client-ledger payment edits) | AI agent (Arena) | CHG-0011 |
 | 2026-12-16 | Replaced `/payments?party=all` cases in `test_transaction_chronology.py` with `test_payments_page_orders_by_entry_seq_desc` (Customer/Supplier ordered DESC across pages + `#` cell markup check; 11 passed) | AI agent (Arena) | CHG-0012 |
 | 2026-12-16 | Expanded `test_transaction_chronology.py` (14 passed): batched `entry_seq` uniqueness (`KI-016`), all 6 `#`-list screens DESC + NULLs last, `/grn` vs `/edit_grn`, `colspan` checks, `client_movement_rows()` matching screen/tracking/daily; neighbor suites green (`client_ledger_row_order` 8, `account_payment_edit_time` 5, `entries_register`+`sales_date_filter`+`edit_manual_bill_field` 14 passed / 1 skipped, `full_db_snapshot_import` 7 passed / 1 pre-existing KI-001) | AI agent (Arena) | CHG-0013 |
+
+| 2026-12-17 | Supabase audit and offline migration preparation | AI agent (Arena) | CHG-0015 |
+
+| 2026-12-17 | Two-pass importer and planned HTTPS transaction migration | AI agent (Arena) | CHG-0016 |
+
+| 2026-12-17 | Sale/GRN RPC parity trace and SQLite reference tests | AI agent (Arena) | CHG-0017 |
+
+| 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |
+
+| 2026-12-17 | Private photo-storage preparation and bill-counter migration audit | AI agent (Arena) | CHG-0019 |
+
+| 2026-12-17 | Prepare bill-counter locking and legacy duplicate import | AI agent (Arena) | CHG-0020 |
+
+| 2026-12-17 | Prepare dual-bind config and fail-closed financial lock guard | AI agent (Arena) | CHG-0021 |
+
+| 2026-12-17 | PostgreSQL advisory lock and selected backup route guards | AI agent (Arena) | CHG-0022 |
+
+| 2026-12-17 | Stage PostgreSQL financial lock on selected views | AI agent (Arena) | CHG-0023 |
+
+| 2026-12-17 | Extend staged view locks and audit transaction boundaries | AI agent (Arena) | CHG-0024 |
+
+| 2026-12-17 | Prepare cash-flow and reconciliation transaction safety | AI agent (Arena) | CHG-0025 |
+
+| 2026-12-17 | Block config guard bypass and stage service lock checks | AI agent (Arena) | CHG-0026 |
+
+| 2026-12-17 | Stage PostgreSQL driver upsert and selected maintenance guards | AI agent (Arena) | CHG-0027 |
+
+| 2026-12-17 | Stage named financial guards and SQLite heartbeat check | AI agent (Arena) | CHG-0028 |
+
+| 2026-12-17 | Wire shared photo Storage and signed redirect | AI agent (Arena) | CHG-0029 |
+
+| 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
+
+| 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |

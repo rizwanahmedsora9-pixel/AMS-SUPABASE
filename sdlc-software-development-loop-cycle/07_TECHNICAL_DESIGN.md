@@ -1,7 +1,7 @@
 ---
 title: Technical Design
-doc_version: 1.0.3
-last_updated: 2026-12-16
+doc_version: 1.0.17
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: module design/algorithm/sequence change
@@ -11,6 +11,48 @@ update_triggers: module design/algorithm/sequence change
 
 Companion to [06_SYSTEM_ARCHITECTURE](06_SYSTEM_ARCHITECTURE.md). Key algorithms,
 sequences and module internals. All `VERIFIED` unless tagged.
+
+
+> Sale and GRN migration source trace is documented in `../SUPABASE_SALE_GRN_TRACE.md`; no financial RPC implementation or route cutover exists yet.
+
+
+> The bill-counter namespace is not unique in the snapshot/model; a safe PostgreSQL port requires duplicate reconciliation, a unique constraint and locking, not only an ON CONFLICT rewrite.
+
+
+> Draft PostgreSQL bill counters now declare unique namespace; the allocator uses upsert and row locks on PostgreSQL, and SQLite uses maximum legacy duplicate count. PostgreSQL execution remains untested.
+
+
+> Experimental PostgreSQL dual-bind options use tracking schema translation and Vercel NullPool but are not wired into the factory. Raw SQL, cross-engine atomicity, schema creation and transaction locking are not solved.
+
+
+> Financial write helper supports a transaction-scoped PostgreSQL advisory lock and direct-sale creation invokes it. Other financial writers must cooperate before this provides system-wide serialization.
+
+
+> Selected authenticated financial view bodies acquire the PostgreSQL advisory lock at entry; other writers and any transaction following a mid-request commit or rollback require explicit review. SQLite behavior is unchanged.
+
+
+> Additional account, payment, GRN payment and inventory view entry guards are staged; cash-flow index setup and reconciliation cleanup can end a transaction before later work and remain unported.
+
+
+> PostgreSQL cash-flow requests skip runtime index DDL; reconciliation balance-read cleanup participates in the existing transaction and propagates failures. Lock acquisition remains the caller responsibility.
+
+
+> Selected financial services require an advisory lock marker tied to the same active PostgreSQL outer transaction. This does not guarantee pre-lock reads were avoided or cover all writers.
+
+
+> Delivery-person creation has dialect-specific upsert SQL and a draft PostgreSQL normalized-name unique index; live concurrency/collation tests remain required.
+
+
+> Selected booking cancellation, GRN edit, daily reconciliation, loan and dispatch views acquire advisory locks; related accounting, rebuild, reconciliation, GRN and loan services enforce a transaction marker. Coverage and mid-request transaction audits remain incomplete.
+
+
+> Shared photo saver uses private Supabase Storage when configured; authenticated redirects sign only keys referenced by known records. Delivery upload integration is not verified.
+
+
+> Experimental direct import handles primary/tracking sources and self-references in separate schemas; duplicate drivers require manual reconciliation and no live PostgreSQL validation has occurred.
+
+
+> A delivery photo upload endpoint uses shared Storage/local validation. PostgreSQL factory requires pre-provisioned schemas and has not been integrated with a real database.
 
 ## 1. Service layer map (96 modules in `app/services/`)
 
@@ -134,3 +176,31 @@ wrapper → service transaction → audit/activity capture → response stamping
 | 2026-12-16 | Documented allocation-aware cancellation, legacy reconciliation and exact revert | AI agent (Arena) | CHG-0010 |
 | 2026-12-16 | Added `resolve_edited_posted_datetime` edit-timestamp preservation contract | AI agent (Arena) | CHG-0011 |
 | 2026-12-16 | `entry_seq.py` tracks per-table high-water marks in `session.info` per flush (cleared on flush/commit/rollback) to prevent duplicate numbers in batched inserts; `client_movement_rows()` aligned to `ASC` + `id ASC` | AI agent (Arena) | CHG-0013 |
+
+| 2026-12-17 | Sale/GRN RPC parity trace and SQLite reference tests | AI agent (Arena) | CHG-0017 |
+
+| 2026-12-17 | Private photo-storage preparation and bill-counter migration audit | AI agent (Arena) | CHG-0019 |
+
+| 2026-12-17 | Prepare bill-counter locking and legacy duplicate import | AI agent (Arena) | CHG-0020 |
+
+| 2026-12-17 | Prepare dual-bind config and fail-closed financial lock guard | AI agent (Arena) | CHG-0021 |
+
+| 2026-12-17 | PostgreSQL advisory lock and selected backup route guards | AI agent (Arena) | CHG-0022 |
+
+| 2026-12-17 | Stage PostgreSQL financial lock on selected views | AI agent (Arena) | CHG-0023 |
+
+| 2026-12-17 | Extend staged view locks and audit transaction boundaries | AI agent (Arena) | CHG-0024 |
+
+| 2026-12-17 | Prepare cash-flow and reconciliation transaction safety | AI agent (Arena) | CHG-0025 |
+
+| 2026-12-17 | Block config guard bypass and stage service lock checks | AI agent (Arena) | CHG-0026 |
+
+| 2026-12-17 | Stage PostgreSQL driver upsert and selected maintenance guards | AI agent (Arena) | CHG-0027 |
+
+| 2026-12-17 | Stage named financial guards and SQLite heartbeat check | AI agent (Arena) | CHG-0028 |
+
+| 2026-12-17 | Wire shared photo Storage and signed redirect | AI agent (Arena) | CHG-0029 |
+
+| 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
+
+| 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |

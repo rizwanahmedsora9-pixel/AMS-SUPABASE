@@ -60,3 +60,7 @@
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created from recursive app study · arena/cad15de0-amsv6 · (initial)
+
+Signed photo redirects require login and an existing linked record but inherit the upload endpoint's broad logged-in-user access rather than record-specific authorization. Expiring URLs are not stored.
+
+2026-12-17 · Wire shared photo Storage preparation · Arena agent · SDLC/08_SECURITY_ACCESS.md

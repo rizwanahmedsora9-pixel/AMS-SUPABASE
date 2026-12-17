@@ -2,6 +2,7 @@
 from sqlalchemy.exc import IntegrityError
 
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services import pricing as _pricing
 from app.services.edit_policy import resolve_payment_account  # noqa: E402
 
@@ -346,6 +347,7 @@ def booking_edit_modal(booking_id):
 
 @bp.route('/add_booking', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def add_booking():
     client_input = request.form.get('client_code', '').strip() or request.form.get('client_name', '').strip()
     materials_list = request.form.getlist('material_name[]')
@@ -498,6 +500,7 @@ def add_booking():
 
 @bp.route('/edit_bill/Booking/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_booking(id):
     booking = Booking.query.get_or_404(id)
 

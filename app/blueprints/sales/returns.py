@@ -1,5 +1,6 @@
 """returns — split from sales.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.return_discounts import discount_for_return_line
 
 
@@ -222,6 +223,7 @@ def material_returns_page():
 
 @bp.route('/add_material_return', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def add_material_return():
     try:
         client_input = (request.form.get('client_code') or request.form.get('client_name') or '').strip()
@@ -449,6 +451,7 @@ def add_material_return():
 
 @bp.route('/edit_material_return/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_material_return(id):
     if current_user.role != 'admin':
         flash('Unauthorized', 'danger')
