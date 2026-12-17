@@ -125,3 +125,19 @@ vercel.json provides candidate Flask/static routing, but the app still rejects D
 DATABASE_URL is no longer rejected. Use a disposable staging project only: schema, tracking namespace, RLS, import compatibility and concurrent writers have not been validated. SECRET_KEY is required; Vercel uses NullPool.
 
 2026-12-17 · Experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+Use --direct --tracking-database PATH --check-target with DATABASE_URL to identify target schema and text-length problems before any experimental staging import. The check does not write or repair data; investigate findings without truncating or weakening constraints blindly.
+
+2026-12-17 · Read-only migration preflight · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+The staging migration assistant loads .env, checks back/ backups and the destination, and asks for explicit IMPORT confirmation before writing. It never widens columns or truncates data. The direct execute CLI now performs the same preflight. Stop all writers, restrict staging access and preserve backups; errors require review.
+
+2026-12-17 · Guided staging migration and local PostgreSQL tests · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+Old repository snapshot and historical reports were removed; do not store real backups in Git. Existing Git history may still contain the removed snapshot. Keep backups securely outside the repository.
+
+2026-12-17 · Remove historical snapshot and audit reports · Arena agent · 09_OPERATIONS_RUNBOOK.md
+
+Dated FIXES-2026 notes now live in docs/history/. The root README is a navigation index and .env.example shows blank PostgreSQL, application-secret and Supabase settings. Do not commit local backups or credentials.
+
+2026-12-17 · Organize historical fix notes and clarify configuration · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md

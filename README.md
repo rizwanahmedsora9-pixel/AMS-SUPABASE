@@ -1,6 +1,22 @@
 # amsv6
 
-AMS v6 — single-store building-materials trading ERP (schema v44, SQLite).
+AMS v6 — single-store building-materials trading ERP (schema v44).
+SQLite is the established runtime. PostgreSQL/Supabase support is experimental
+and must be validated on disposable staging data before business use.
+
+## Find your way around
+
+- `main.py` and `wsgi.py`: local and deployment entry points.
+- `app/`, `blueprints/`, `models/`, `templates/`, `static/`: application code.
+- `tests/`: automated tests; `tools/`: maintenance utilities.
+- [`MIGRATION_STEPS.md`](MIGRATION_STEPS.md): migration status and safeguards.
+- `migration_assistant.py` / `Check staging migration.bat`: guided staging checks.
+- [`docs/history/`](docs/history/): dated historical fix notes.
+- [`SDLC/`](SDLC/) and [`sdlc-software-development-loop-cycle/`](sdlc-software-development-loop-cycle/): required living documentation.
+
+Keep real backups in the ignored `back/` folder or outside the repository. The
+old `MANIFEST_SHA256.txt` and packaged archives describe historical snapshots;
+they are not a checksum manifest for the current working tree.
 
 ## RULE — living SDLC documentation
 

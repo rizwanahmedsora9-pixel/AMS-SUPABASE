@@ -306,20 +306,104 @@ def direct_postgres_import(primary, tracking, database_url):
     print('Direct copy complete; verify counts, constraints and financial totals before use.')
 
 
+
+def check_direct_target(primary, tracking, database_url):
+    """Read-only staging preflight; report all detectable issues without values.
+
+    This is not a proof of schema compatibility or financial correctness.
+    PostgreSQL permissions and writes are deliberately not exercised.
+    """
+    from psycopg2 import connect, sql
+    from full_db_sync.tracking import TRACKING_TABLES
+
+    if not database_url:
+        raise ValueError('DATABASE_URL is required for target checking')
+    issues = 0
+    with ExitStack() as stack:
+        target = stack.enter_context(connect(database_url, connect_timeout=10))
+        target.set_session(readonly=True, autocommit=False)
+        cur = stack.enter_context(target.cursor())
+        for path, schema in ((primary, 'public'), (tracking, 'tracking')):
+            db = stack.enter_context(sqlite3.connect(path.resolve(strict=True).as_uri() + '?mode=ro', uri=True))
+            db.execute('BEGIN')
+            order, meta = inspect_source(db)
+            if schema == 'public':
+                order = [name for name in order if name not in TRACKING_TABLES]
+            elif set(order) - set(TRACKING_TABLES):
+                raise ValueError('tracking source has unexpected tables; review before import')
+            for table in order:
+                cols, pk = meta[table]
+                cur.execute('SELECT column_name, character_maximum_length, is_nullable, '
+                            'column_default, is_identity, is_generated '
+                            'FROM information_schema.columns WHERE table_schema=%s AND table_name=%s',
+                            (schema, table))
+                target_cols = {row[0]: row[1:] for row in cur.fetchall()}
+                if not target_cols:
+                    print(f'MISSING TABLE: {schema}.{table}')
+                    issues += 1
+                    continue
+                source_names = {c[1] for c in cols}
+                for name in sorted(source_names - target_cols.keys()):
+                    print(f'MISSING COLUMN: {schema}.{table}.{name}')
+                    issues += 1
+                for name, (limit, nullable, default, identity, generated) in target_cols.items():
+                    if name not in source_names:
+                        if nullable == 'NO' and default is None and identity != 'YES' and generated == 'NEVER':
+                            print(f'EXTRA REQUIRED COLUMN: {schema}.{table}.{name}')
+                            issues += 1
+                        continue
+                    if limit is not None:
+                        query = (f'SELECT COUNT(*), MAX(length({quote(name)})) FROM {quote(table)} '
+                                 f'WHERE length({quote(name)}) > ?')
+                        count, maximum = db.execute(query, (limit,)).fetchone()
+                        if count:
+                            print(f'OVERSIZED TEXT: {schema}.{table}.{name}: '
+                                  f'{count} rows, maximum {maximum}, target limit {limit}')
+                            issues += 1
+                cur.execute("SELECT a.attname FROM pg_catalog.pg_index i "
+                            "JOIN pg_catalog.pg_class t ON t.oid=i.indrelid "
+                            "JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace "
+                            "JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true "
+                            "JOIN pg_catalog.pg_attribute a ON a.attrelid=t.oid AND a.attnum=k.attnum "
+                            "WHERE i.indisprimary AND n.nspname=%s AND t.relname=%s ORDER BY k.ord",
+                            (schema, table))
+                if pk != [row[0] for row in cur.fetchall()]:
+                    print(f'PRIMARY KEY MISMATCH: {schema}.{table}')
+                    issues += 1
+                ident = sql.SQL('.').join(map(sql.Identifier, (schema, table)))
+                cur.execute(sql.SQL('SELECT EXISTS (SELECT 1 FROM {} LIMIT 1)').format(ident))
+                if cur.fetchone()[0]:
+                    print(f'NONEMPTY TARGET: {schema}.{table}')
+                    issues += 1
+                # Reuse full value validation from direct import without writing.
+                for _ in rows(db, table, cols, pk):
+                    pass
+    print(f'Read-only target check complete: {issues} issue(s).')
+    print('This check does not verify all types, constraints, permissions, or financial totals.')
+    return issues
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('database', type=Path, help='frozen SQLite snapshot or database (not automatically both binds)')
     parser.add_argument('--direct', action='store_true', help='copy via DATABASE_URL to public and tracking schemas')
     parser.add_argument('--tracking-database', type=Path, help='frozen SQLite tracking database (required for --direct)')
     parser.add_argument('--execute', action='store_true', help='send batches to Supabase; default is dry-run')
+    parser.add_argument('--check-target', action='store_true', help='read-only source and PostgreSQL compatibility preflight (requires --direct)')
     parser.add_argument('--confirm-nonproduction', action='store_true', help='confirm destination is a disposable, reviewed test project')
     args = parser.parse_args(argv)
+    if args.check_target and (not args.direct or args.execute):
+        parser.error('--check-target requires --direct and cannot be combined with --execute')
     if args.execute and not args.confirm_nonproduction:
         parser.error('--execute requires --confirm-nonproduction')
     if args.direct:
         if not args.tracking_database:
             parser.error('--direct requires --tracking-database')
+        if args.check_target:
+            return 1 if check_direct_target(args.database, args.tracking_database, os.environ.get('DATABASE_URL')) else 0
         if args.execute:
+            if check_direct_target(args.database, args.tracking_database, os.environ.get('DATABASE_URL')):
+                print('Import stopped before writing: resolve the preflight issues above.')
+                return 1
             direct_postgres_import(args.database, args.tracking_database, os.environ.get('DATABASE_URL'))
             return 0
         for path in (args.database, args.tracking_database):

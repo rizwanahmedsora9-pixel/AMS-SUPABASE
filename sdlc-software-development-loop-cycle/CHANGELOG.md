@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.29
+doc_version: 1.0.33
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,34 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0035 — 2026-12-17 — chore
+
+- **Summary:** Group dated fix notes under `docs/history`, clarify navigation and correct experimental environment configuration guidance.
+- **Files touched:** dated fix notes, `docs/history/README.md`, root README, `.env.example`, `requirements.txt`, `MIGRATION_STEPS.md`.
+- **Docs updated:** config, test, deployment, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0034 — 2026-12-17 — cleanup
+
+- **Summary:** Remove historical snapshot and audit report Markdown; use an optional private regression fixture and ignore local backup paths.
+- **Files touched:** `.gitignore`, `tests/test_booking_cancellation.py`, historical reports and old snapshot.
+- **Docs updated:** testing, deployment, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0033 — 2026-12-17 — feat
+
+- **Summary:** Add guided staging migration and enforce source/target preflight, with disposable PostgreSQL integration testing.
+- **Files touched:** `migration_assistant.py`, `Check staging migration.bat`, `migrate_sqlite_to_supabase.py`, migration tests, `.gitignore`.
+- **Docs updated:** design, testing, deployment, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0032 — 2026-12-17 — feat
+
+- **Summary:** Add read-only direct migration preflight for target compatibility and oversized source text.
+- **Files touched:** `migrate_sqlite_to_supabase.py`, `tests/test_supabase_migration_prep.py`.
+- **Docs updated:** technical design, testing, deployment, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0031 — 2026-12-17 — feat
 

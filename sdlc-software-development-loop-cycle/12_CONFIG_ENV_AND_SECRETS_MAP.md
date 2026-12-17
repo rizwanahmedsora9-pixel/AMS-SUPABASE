@@ -1,6 +1,6 @@
 ---
 title: Config, Environment and Secrets Map
-doc_version: 1.0.3
+doc_version: 1.0.4
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -21,6 +21,9 @@ tools/, wsgi.py, main.py) on 2026-12-10: **46 distinct variables**.
 
 
 > DATABASE_URL is accepted for the experimental PostgreSQL factory; SECRET_KEY is required and Vercel uses NullPool. No live deployment has been tested.
+
+
+> The root .env.example now lists blank DATABASE_URL and SECRET_KEY values for experimental staging and blank optional Supabase Storage values. Never commit filled secrets.
 
 ## 1. Environment variables
 
@@ -103,3 +106,5 @@ names only, per ground rule.
 | 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |
 
 | 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |
+
+| 2026-12-17 | Organize historical notes and clarify configuration | AI agent (Arena) | CHG-0035 |

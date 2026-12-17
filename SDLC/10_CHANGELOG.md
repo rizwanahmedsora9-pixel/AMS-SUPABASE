@@ -75,3 +75,11 @@
 2026-12-17 · Prepare experimental direct PostgreSQL importer and Vercel routing · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 2026-12-17 · Enable experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Read-only migration preflight · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Guided staging migration and local PostgreSQL tests · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Remove historical snapshot and audit reports · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Organize historical fix notes and clarify configuration · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

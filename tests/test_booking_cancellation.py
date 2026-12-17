@@ -1,4 +1,5 @@
 from datetime import datetime
+import os
 from pathlib import Path
 import shutil
 
@@ -284,8 +285,12 @@ def test_tiny_float_remainder_is_not_a_cancellable_row(desk):
 
 
 def test_provided_snapshot_mirza_cancellation(tmp_path, monkeypatch):
-    snapshot = Path(__file__).resolve().parents[1] / 'old data bases' / 'AMS_FULL_20261216-080313.amsdb'
-    assert snapshot.exists()
+    configured = os.environ.get('AMS_BOOKING_REGRESSION_SNAPSHOT')
+    if not configured:
+        pytest.skip('Set AMS_BOOKING_REGRESSION_SNAPSHOT to a private authorized test fixture')
+    snapshot = Path(configured)
+    if not snapshot.is_file():
+        pytest.fail('AMS_BOOKING_REGRESSION_SNAPSHOT does not point to a file')
     copy = tmp_path / 'snapshot-copy.db'
     shutil.copy2(snapshot, copy)
     monkeypatch.setenv('APP_DB_PATH', str(copy))

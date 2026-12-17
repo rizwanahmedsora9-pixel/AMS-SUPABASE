@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.17
+doc_version: 1.0.19
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -53,6 +53,12 @@ sequences and module internals. All `VERIFIED` unless tagged.
 
 
 > A delivery photo upload endpoint uses shared Storage/local validation. PostgreSQL factory requires pre-provisioned schemas and has not been integrated with a real database.
+
+
+> Direct migration has a read-only --check-target mode to surface column-length, schema and target-emptiness issues in one run; it does not change constraints or values.
+
+
+> Guided staging assistant checks both backups and target before explicit confirmation; it never changes schema constraints or truncates data. Direct execute enforces the read-only check.
 
 ## 1. Service layer map (96 modules in `app/services/`)
 
@@ -204,3 +210,7 @@ wrapper → service transaction → audit/activity capture → response stamping
 | 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
 
 | 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |
+
+| 2026-12-17 | Add read-only target preflight | AI agent (Arena) | CHG-0032 |
+
+| 2026-12-17 | Guided staging migration and local PostgreSQL testing | AI agent (Arena) | CHG-0033 |
