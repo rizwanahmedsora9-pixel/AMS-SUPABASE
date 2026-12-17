@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.33
+doc_version: 1.0.34
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0036 — 2026-12-17 — chore
+
+- **Summary:** Organize operational, migration, planning and release documentation under `docs/`, preserving runtime entry points and historical evidence paths.
+- **Files touched:** root and documentation guides, current references, navigation index and related code comments.
+- **Docs updated:** design, data, testing, deployment, operations, prompt library, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0035 — 2026-12-17 — chore
 

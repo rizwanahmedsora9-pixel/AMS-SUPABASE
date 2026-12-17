@@ -885,7 +885,7 @@ def _ensure_password_plain_purged():
 
     Safety: this modifies live rows, so it is **dry-run by default**.  Set
     ``AMS_PURGE_PASSWORD_PLAIN=1`` in the environment to actually NULL the
-    column (recommended once the pre-purge backup exists -- see DEPLOY_PA.md).
+    column (recommended once the pre-purge backup exists -- see docs/operations/DEPLOY_PA.md).
     ``AMS_PURGE_PASSWORD_PLAIN=0`` (or unset) only logs the row count.
     """
     try:

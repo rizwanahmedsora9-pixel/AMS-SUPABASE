@@ -1610,7 +1610,7 @@ def sync_charges_from_form(grn, form, *, actor=None, preserve_legacy=True):
         if charge is None:
             continue
         # A charge that Accounts has already paid can still be corrected —
-        # editing must go through (EDIT_POLICY.md).  The only impossible
+        # editing must go through (docs/operations/EDIT_POLICY.md).  The only impossible
         # numbers are: an amount below what was paid, and paying a *different*
         # recipient than the money already went to.  Increasing the amount,
         # renaming the expense or changing its cost treatment is allowed and

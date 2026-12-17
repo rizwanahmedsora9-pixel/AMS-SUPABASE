@@ -1,11 +1,14 @@
 ---
 title: Prompt Library
-doc_version: 1.0.0
+doc_version: 1.0.1
 last_updated: 2026-12-10
 owner: UNVERIFIED
 status: living
 update_triggers: new/revised reusable prompt
 ---
+
+
+> Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
 
 # 20 · Prompt Library (repo-specific)
 
@@ -123,7 +126,7 @@ output** → **verification**. Paths are real.
 
 - **Context:** `CHANGELOG.md` entries since last release, `FIXES-*.md`,
   `RELEASE_METADATA.json` template, `BUILD_INFO.txt` format.
-- **Instruction:** "Draft release notes <version> in the style of `RELEASE_NOTES_2026-11-18.md`:
+- **Instruction:** "Draft release notes <version> in the style of `docs/history/releases/RELEASE_NOTES_2026-11-18.md`:
   what changed, evidence, known issues, upgrade steps."
 - **Constraints:** claims must cite tests/audit numbers; no secrets; keep old notes intact.
 - **Expected output:** notes draft + updated `RELEASE_METADATA.json` fields (staged, not committed).
@@ -144,3 +147,5 @@ output** → **verification**. Paths are real.
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | 12 repo-specific prompts created | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |

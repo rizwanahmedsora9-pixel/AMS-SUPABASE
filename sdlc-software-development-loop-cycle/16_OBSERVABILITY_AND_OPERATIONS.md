@@ -1,6 +1,6 @@
 ---
 title: Observability and Operations
-doc_version: 1.0.0
+doc_version: 1.0.1
 last_updated: 2026-12-10
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,9 @@ update_triggers: logging/metrics/alert/runbook change
 ---
 
 # 16 · Observability & Operations
+
+
+> Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
 
 ## 1. Logging
 
@@ -47,7 +50,7 @@ update_triggers: logging/metrics/alert/runbook change
 |---------|---------|
 | HTTP 500 everywhere | `TROUBLESHOOT_500.md`; check `/debug/recent_errors`, startup traceback served by `wsgi.py`; DB health snapshot |
 | "database is locked" | `PATCH-DB-LOCKED-FIX.md`; busy-retry budget envs; ensure only 1 worker (`DEPLOY_PA.md` §6) |
-| Data suspected lost | `DATA-LOSS-AUDIT.md`, `/system_report` detectors, `DATA_RESET.md` (dangerous) |
+| Data suspected lost | `docs/operations/DATA-LOSS-AUDIT.md`, `/system_report` detectors, `docs/operations/DATA_RESET.md` (dangerous) |
 | Backup failed | `/settings/daily-backup` history; `daily_db_backup_history.email_status`; cron check |
 | Need to restore | `tools/restore_drill.py` (test), PA file replace per `DEPLOY_PA.md` |
 | Upload/import failing | `MAX_UPLOAD_MB`, PA free-tier limits (`DEPLOY_PA.md` §6a) |
@@ -64,3 +67,5 @@ update_triggers: logging/metrics/alert/runbook change
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Observability + runbooks documented | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |

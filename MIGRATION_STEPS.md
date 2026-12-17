@@ -6,12 +6,12 @@ advance, and the direct importer plus the `migration_assistant.py` guided
 preflight are intended for disposable staging only. PostgreSQL/Supabase
 integration, financial concurrency and complete reconciliation remain unproven.
 Keep source backups, secure staging access and stop all writers before testing.
-See `POSTGRES_DEPLOYMENT_AUDIT.md` for the current blockers.
+See `docs/migration/POSTGRES_DEPLOYMENT_AUDIT.md` for the current blockers.
 
 The following older HTTPS migration notes are retained for context. They are
 not current instructions for an automatic production cutover. The
 snapshot-based `supabase_schema.sql` is a draft, not a verified production
-schema. See `SUPABASE_INVENTORY.md` for the discovery results.
+schema. See `docs/migration/SUPABASE_INVENTORY.md` for the discovery results.
 
 ## Prerequisites and plan
 

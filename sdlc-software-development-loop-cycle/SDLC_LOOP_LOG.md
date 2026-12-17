@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.31
+doc_version: 1.0.32
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -90,3 +90,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Cleanup/Test: remove historical snapshot and old reports; preserve optional regression fixture | AI agent (Arena) | CHG-0034 |
 
 | 2026-12-17 | Cleanup/Test: group historical notes and clarify staging configuration without changing application paths | AI agent (Arena) | CHG-0035 |
+
+| 2026-12-17 | Organize/Test: group documents by purpose; preserve runtime paths and historical records | AI agent (Arena) | CHG-0036 |

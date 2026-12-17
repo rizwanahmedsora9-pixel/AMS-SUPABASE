@@ -11,7 +11,7 @@ and must be validated on disposable staging data before business use.
 - `tests/`: automated tests; `tools/`: maintenance utilities.
 - [`MIGRATION_STEPS.md`](MIGRATION_STEPS.md): migration status and safeguards.
 - `migration_assistant.py` / `Check staging migration.bat`: guided staging checks.
-- [`docs/history/`](docs/history/): dated historical fix notes.
+- [`docs/`](docs/README.md): operations, migration, planning and historical documentation.
 - [`SDLC/`](SDLC/) and [`sdlc-software-development-loop-cycle/`](sdlc-software-development-loop-cycle/): required living documentation.
 
 Keep real backups in the ignored `back/` folder or outside the repository. The

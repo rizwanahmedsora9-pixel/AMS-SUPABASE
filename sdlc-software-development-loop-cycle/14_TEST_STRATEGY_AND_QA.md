@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.31
+doc_version: 1.0.32
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -16,7 +16,7 @@ update_triggers: test/coverage/CI change
 > Importer unit tests cover self-reference restoration across batch boundaries, failed updates and numeric/empty-value handling; no live Supabase or PostgreSQL integration test has been run.
 
 
-> Reference monetary allocation tests and existing SQLite sale/FIFO tests passed; they do not validate PostgreSQL parity or concurrency. See `../SUPABASE_SALE_GRN_TRACE.md`.
+> Reference monetary allocation tests and existing SQLite sale/FIFO tests passed; they do not validate PostgreSQL parity or concurrency. See `../docs/migration/SUPABASE_SALE_GRN_TRACE.md`.
 
 
 > `tests/test_database_url_safety.py` checks fail-closed PostgreSQL configuration and that startup errors do not disclose tracebacks to clients.
@@ -71,6 +71,9 @@ update_triggers: test/coverage/CI change
 
 
 > After repository organization, targeted migration and booking suites passed; private snapshot and optional live PostgreSQL tests were skipped without their explicit fixtures.
+
+
+> Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
 
 ## 1. How to run
 
@@ -205,3 +208,5 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-17 | Remove historical snapshot and audit reports | AI agent (Arena) | CHG-0034 |
 
 | 2026-12-17 | Organize historical notes and clarify configuration | AI agent (Arena) | CHG-0035 |
+
+| 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |

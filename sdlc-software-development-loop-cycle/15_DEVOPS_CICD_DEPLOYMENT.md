@@ -1,6 +1,6 @@
 ---
 title: DevOps, CI/CD and Deployment
-doc_version: 1.0.14
+doc_version: 1.0.15
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -23,10 +23,10 @@ import commit (`1f1fb90 Merge pull request #43`).
 > A failed two-pass import can leave a partial destination and NULL links. Reset and retry only a disposable destination. Stop writers before running sequence resets; see `../MIGRATION_STEPS.md`.
 
 
-> Vercel/Render direct PostgreSQL deployment is not ready. See `../POSTGRES_DEPLOYMENT_AUDIT.md`; no deploy configuration is provided yet.
+> Vercel/Render direct PostgreSQL deployment is not ready. See `../docs/migration/POSTGRES_DEPLOYMENT_AUDIT.md`; no deploy configuration is provided yet.
 
 
-> Vercel remains unsupported; `../POSTGRES_DEPLOYMENT_AUDIT.md` lists tentative environment names, not deployment instructions.
+> Vercel remains unsupported; `../docs/migration/POSTGRES_DEPLOYMENT_AUDIT.md` lists tentative environment names, not deployment instructions.
 
 
 > SQLite full snapshot export/import and daily backup save/run/download reject non-SQLite engines. This does not guard every maintenance or restore entry point.
@@ -54,6 +54,9 @@ import commit (`1f1fb90 Merge pull request #43`).
 
 
 > Root README now indexes application and migration materials; dated FIXES notes are preserved in docs/history. Existing packaged archives and checksum manifest are historical, not current builds.
+
+
+> Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
 
 ## 1. Environments
 
@@ -148,3 +151,5 @@ Ops detail lives in [16_OBSERVABILITY](16_OBSERVABILITY_AND_OPERATIONS.md) and r
 | 2026-12-17 | Remove historical snapshot and audit reports | AI agent (Arena) | CHG-0034 |
 
 | 2026-12-17 | Organize historical notes and clarify configuration | AI agent (Arena) | CHG-0035 |
+
+| 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |

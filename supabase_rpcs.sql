@@ -5,5 +5,5 @@
 -- FIFO allocation, rounding, locking, audit, cancellation or reversal behavior.
 -- Each complete RPC and its JSON contract must be ported and tested as a vertical
 -- slice against the existing SQLite implementation before it is added here.
--- See SUPABASE_RPC_INVENTORY.md for concrete source entry points and gates.
+-- See docs/migration/SUPABASE_RPC_INVENTORY.md for concrete source entry points and gates.
 -- The app continues to run against SQLite, and this file changes nothing.

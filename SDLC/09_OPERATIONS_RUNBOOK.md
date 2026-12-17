@@ -141,3 +141,7 @@ Old repository snapshot and historical reports were removed; do not store real b
 Dated FIXES-2026 notes now live in docs/history/. The root README is a navigation index and .env.example shows blank PostgreSQL, application-secret and Supabase settings. Do not commit local backups or credentials.
 
 2026-12-17 · Organize historical fix notes and clarify configuration · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+Operational guides now live in `docs/operations/`; PostgreSQL/Supabase preparation and caveats are in `docs/migration/`. Root runtime entry points, SQL files and CLI commands are unchanged. See `docs/README.md` for the navigation map.
+
+2026-12-17 · Organize documentation by operational purpose · Arena agent · 09_OPERATIONS_RUNBOOK.md
