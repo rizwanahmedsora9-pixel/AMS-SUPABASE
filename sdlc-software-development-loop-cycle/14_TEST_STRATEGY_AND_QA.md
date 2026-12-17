@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.27
+doc_version: 1.0.31
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -59,6 +59,18 @@ update_triggers: test/coverage/CI change
 
 
 > Startup/storage tests use offline/fake services; they do not validate PostgreSQL connections, full schema, concurrent financial transactions, Storage or Vercel.
+
+
+> Direct target-check CLI has offline tests; no live PostgreSQL test has been performed.
+
+
+> Local disposable PostgreSQL 19: snapshot import after test-only widening of audit_log.details matched all 100 table row counts. Integration tests cover oversized input, rollback, self-FK and sequences. Supabase and financial reconciliation remain untested.
+
+
+> The historical snapshot-based cancellation test now requires a privately supplied authorized AMS_BOOKING_REGRESSION_SNAPSHOT fixture; it skips if absent. Synthetic regression tests remain.
+
+
+> After repository organization, targeted migration and booking suites passed; private snapshot and optional live PostgreSQL tests were skipped without their explicit fixtures.
 
 ## 1. How to run
 
@@ -185,3 +197,11 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
 
 | 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |
+
+| 2026-12-17 | Add read-only target preflight | AI agent (Arena) | CHG-0032 |
+
+| 2026-12-17 | Guided staging migration and local PostgreSQL testing | AI agent (Arena) | CHG-0033 |
+
+| 2026-12-17 | Remove historical snapshot and audit reports | AI agent (Arena) | CHG-0034 |
+
+| 2026-12-17 | Organize historical notes and clarify configuration | AI agent (Arena) | CHG-0035 |

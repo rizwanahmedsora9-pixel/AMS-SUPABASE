@@ -1,6 +1,6 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.17
+doc_version: 1.0.20
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
@@ -39,6 +39,15 @@ update_triggers: bug/debt found or resolved
 
 
 > PostgreSQL startup is enabled experimentally but schema parity, data migration, permissions, cross-bind atomicity, complete lock coverage and live integration remain unverified.
+
+
+> A staging import failed because a source text value exceeded a PostgreSQL varchar limit. The preflight reports length conflicts without revealing values; no automatic truncation or schema widening is performed.
+
+
+> Bundled source has an audit_log.details value exceeding the draft PostgreSQL varchar(1000). Only the isolated test target was widened. Actual staging requires owner-reviewed schema/data decision; no automatic truncation or widening. Financial totals, full schema parity and Supabase runtime remain unverified.
+
+
+> The removed historical snapshot remains in existing Git history; assess exposure and any required coordinated credential and data remediation.
 
 # Known Issues & Tech Debt
 
@@ -106,3 +115,9 @@ Bill-counter locking SQL is prepared but not validated on PostgreSQL; alternate 
 | 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
 
 | 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |
+
+| 2026-12-17 | Add read-only target preflight | AI agent (Arena) | CHG-0032 |
+
+| 2026-12-17 | Guided staging migration and local PostgreSQL testing | AI agent (Arena) | CHG-0033 |
+
+| 2026-12-17 | Remove historical snapshot and audit reports | AI agent (Arena) | CHG-0034 |

@@ -1,6 +1,6 @@
 ---
 title: DevOps, CI/CD and Deployment
-doc_version: 1.0.10
+doc_version: 1.0.14
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -42,6 +42,18 @@ import commit (`1f1fb90 Merge pull request #43`).
 
 
 > DATABASE_URL rejection is removed. Experimental startup requires reviewed pre-existing schemas and stable SECRET_KEY; do not treat the app as production ready.
+
+
+> Before staging import, run the new --check-target mode; do not assume it proves full data integrity.
+
+
+> Windows staging assistant loads .env and runs checks before an explicit IMPORT confirmation. Protect and stop staging writers; source contains business records and credentials.
+
+
+> The historical tracked snapshot was removed from the working tree and snapshot/backup paths are ignored. Existing Git history still contains the old snapshot and would require separate coordinated history remediation.
+
+
+> Root README now indexes application and migration materials; dated FIXES notes are preserved in docs/history. Existing packaged archives and checksum manifest are historical, not current builds.
 
 ## 1. Environments
 
@@ -128,3 +140,11 @@ Ops detail lives in [16_OBSERVABILITY](16_OBSERVABILITY_AND_OPERATIONS.md) and r
 | 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
 
 | 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |
+
+| 2026-12-17 | Add read-only target preflight | AI agent (Arena) | CHG-0032 |
+
+| 2026-12-17 | Guided staging migration and local PostgreSQL testing | AI agent (Arena) | CHG-0033 |
+
+| 2026-12-17 | Remove historical snapshot and audit reports | AI agent (Arena) | CHG-0034 |
+
+| 2026-12-17 | Organize historical notes and clarify configuration | AI agent (Arena) | CHG-0035 |

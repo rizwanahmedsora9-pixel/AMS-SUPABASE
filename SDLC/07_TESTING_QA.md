@@ -136,3 +136,19 @@ Offline startup and importer dry-run tests passed. Direct PostgreSQL import, seq
 Startup and storage unit tests validate PostgreSQL engine configuration without connecting and the delivery photo endpoint with fakes. No live PostgreSQL, Storage, concurrency or Vercel tests were performed.
 
 2026-12-17 · Experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · SDLC/07_TESTING_QA.md
+
+The direct importer has a read-only --check-target preflight for missing schema elements, nonempty destinations and source text exceeding target column limits. It does not validate all types or financial results; no real PostgreSQL integration test was available.
+
+2026-12-17 · Read-only migration preflight · Arena agent · SDLC/07_TESTING_QA.md
+
+A disposable local PostgreSQL 19 test imported a bundled snapshot after explicitly widening only audit_log.details in the test target. All 100 source-table row counts matched. Small live integration tests cover overlength preflight, self-FK restoration, sequence allocation and insert rollback. No Supabase integration or financial-total validation was performed.
+
+2026-12-17 · Guided staging migration and local PostgreSQL tests · Arena agent · SDLC/07_TESTING_QA.md
+
+The historical booking cancellation regression no longer ships a private snapshot. Set `AMS_BOOKING_REGRESSION_SNAPSHOT` to a privately held authorized fixture to run it; otherwise pytest skips it explicitly. Synthetic booking tests remain.
+
+2026-12-17 · Remove historical snapshot and audit reports · Arena agent · 07_TESTING_QA.md
+
+Repository organization keeps code and entrypoint paths unchanged; targeted migration and booking suites passed after moving historical fix notes.
+
+2026-12-17 · Organize historical fix notes and clarify configuration · Arena agent · SDLC/07_TESTING_QA.md

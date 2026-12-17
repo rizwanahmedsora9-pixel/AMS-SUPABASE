@@ -12,3 +12,11 @@ instance/
 .env
 .env.*
 !.env.example
+
+# Private local backups; never commit business records
+back/
+
+# Local snapshots and temporary tooling
+*.amsdb
+*.amsdb-*
+.cache/

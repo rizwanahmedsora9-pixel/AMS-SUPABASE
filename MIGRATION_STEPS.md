@@ -1,16 +1,17 @@
 # Supabase migration — NOT READY FOR CUTOVER
 
-**Strategy update:** The user requested direct SQLAlchemy/PostgreSQL hosting on
-Vercel/Render. This earlier HTTPS importer plan is retained for history; see
-`POSTGRES_DEPLOYMENT_AUDIT.md` for the current blockers. `DATABASE_URL` is
-currently rejected by the Flask factory.
+**Current status:** `DATABASE_URL` selects the experimental PostgreSQL
+factory; without it the app uses SQLite. The schema must be provisioned in
+advance, and the direct importer plus the `migration_assistant.py` guided
+preflight are intended for disposable staging only. PostgreSQL/Supabase
+integration, financial concurrency and complete reconciliation remain unproven.
+Keep source backups, secure staging access and stop all writers before testing.
+See `POSTGRES_DEPLOYMENT_AUDIT.md` for the current blockers.
 
-The Flask application still uses SQLite and the existing SQLAlchemy session. The
-optional `supabase_client.py` is groundwork only: it is not wired to any route.
-The snapshot-based `supabase_schema.sql` is a review draft and the importer has
-not been verified against Supabase. Do not import
-production data or switch off SQLite based on these notes. See
-`SUPABASE_INVENTORY.md` for the discovery results.
+The following older HTTPS migration notes are retained for context. They are
+not current instructions for an automatic production cutover. The
+snapshot-based `supabase_schema.sql` is a draft, not a verified production
+schema. See `SUPABASE_INVENTORY.md` for the discovery results.
 
 ## Prerequisites and plan
 

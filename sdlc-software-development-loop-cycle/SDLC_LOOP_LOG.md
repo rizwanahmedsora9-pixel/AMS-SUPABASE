@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.27
+doc_version: 1.0.31
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -82,3 +82,11 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Build/Test: stage direct importer and routing; retain guard pending complete bootstrap and live tests | AI agent (Arena) | CHG-0030 |
 
 | 2026-12-17 | Build/Test: enable experimental PostgreSQL factory and delivery photo endpoint; live validation pending | AI agent (Arena) | CHG-0031 |
+
+| 2026-12-17 | Build/Test: add read-only migration target preflight; live PostgreSQL validation pending | AI agent (Arena) | CHG-0032 |
+
+| 2026-12-17 | Build/Test: guided preflight and local PostgreSQL snapshot rehearsal; Supabase and financial validation pending | AI agent (Arena) | CHG-0033 |
+
+| 2026-12-17 | Cleanup/Test: remove historical snapshot and old reports; preserve optional regression fixture | AI agent (Arena) | CHG-0034 |
+
+| 2026-12-17 | Cleanup/Test: group historical notes and clarify staging configuration without changing application paths | AI agent (Arena) | CHG-0035 |

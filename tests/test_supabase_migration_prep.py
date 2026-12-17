@@ -114,3 +114,33 @@ def test_direct_dry_run_reads_both_snapshots_without_network(tmp_path, capsys, m
     out = capsys.readouterr().out
     assert 'client: 1 rows' in out and 'tasker_task: 1 rows' in out
     assert 'no network writes' in out
+
+
+def test_target_check_cli_rejects_execute_or_missing_direct():
+    import pytest
+    with pytest.raises(SystemExit):
+        migration.main(['primary.db', '--check-target'])
+    with pytest.raises(SystemExit):
+        migration.main(['primary.db', '--direct', '--tracking-database', 'track.db',
+                        '--check-target', '--execute', '--confirm-nonproduction'])
+
+
+def test_target_check_cli_delegates_and_reports_issues(monkeypatch, tmp_path):
+    monkeypatch.setenv('DATABASE_URL', 'postgres://example')
+    calls = []
+    monkeypatch.setattr(migration, 'check_direct_target',
+                        lambda primary, tracking, url: calls.append((primary, tracking, url)) or 2)
+    assert migration.main([str(tmp_path / 'a'), '--direct', '--tracking-database',
+                           str(tmp_path / 'b'), '--check-target']) == 1
+    assert calls[0][2] == 'postgres://example'
+
+
+def test_execute_requires_successful_read_only_preflight(monkeypatch, tmp_path):
+    monkeypatch.setenv('DATABASE_URL', 'postgres://example')
+    monkeypatch.setattr(migration, 'check_direct_target', lambda *args: 1)
+    executed = []
+    monkeypatch.setattr(migration, 'direct_postgres_import', lambda *args: executed.append(True))
+    result = migration.main([str(tmp_path / 'primary'), '--direct', '--tracking-database',
+                             str(tmp_path / 'tracking'), '--execute', '--confirm-nonproduction'])
+    assert result == 1
+    assert not executed
