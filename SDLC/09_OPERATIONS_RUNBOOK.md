@@ -105,3 +105,23 @@ Retention: `BACKUP_RETENTION` (maintenance), `keep_days` (daily),
 ## Change log (append-only — never rewrite)
 
 - 2026-12-10 · Document created; tracking-database procedures included · arena/cad15de0-amsv6 · (initial)
+
+Full SQLite file snapshot export/import and daily backup save/run/download refuse non-SQLite engines; other maintenance routes still require review. PostgreSQL runtime remains disabled.
+
+2026-12-17 · PostgreSQL advisory lock and selected backup guards · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+SQLite post-import integrity verification and selected-data reset fail closed for non-SQLite engines; this does not establish full maintenance coverage.
+
+2026-12-17 · Stage delivery upsert and SQLite maintenance guards · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+SQLite session heartbeat refuses non-SQLite engines before opening a local database file; other maintenance paths still require review.
+
+2026-12-17 · Stage guards for remaining named financial views · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+vercel.json provides candidate Flask/static routing, but the app still rejects DATABASE_URL. Do not deploy as a working PostgreSQL application; direct import is experimental and requires a disposable empty target.
+
+2026-12-17 · Prepare direct importer and Vercel routing · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+DATABASE_URL is no longer rejected. Use a disposable staging project only: schema, tracking namespace, RLS, import compatibility and concurrent writers have not been validated. SECRET_KEY is required; Vercel uses NullPool.
+
+2026-12-17 · Experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md

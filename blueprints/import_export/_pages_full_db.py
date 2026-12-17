@@ -207,6 +207,8 @@ def full_db_export():
     err = _require_admin_root()
     if err:
         return err
+    if db.engine.dialect.name != "sqlite":
+        return "SQLite file backups are unavailable for this database; manage backups through Supabase.", 409
     if not _full_db_sync_enabled():
         flash("Full database snapshot export is disabled by the server safety "
               "setting. Set FULL_DB_SYNC_ENABLED=1 to enable it.", "warning")
@@ -260,6 +262,11 @@ def full_db_import():
     err = _require_admin_root()
     if err:
         return err
+    if db.engine.dialect.name != "sqlite":
+        msg = "SQLite file restore is unavailable for this database; manage backups through Supabase."
+        if _wants_full_db_json():
+            return jsonify(_full_db_payload(False, msg, error_details=[msg])), 409
+        return msg, 409
     wants_json_pre = _wants_full_db_json()
 
     if not _full_db_sync_enabled():

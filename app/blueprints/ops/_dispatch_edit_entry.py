@@ -1,5 +1,6 @@
 """dispatch — split from ops.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.edit_policy import (
     EditBlocked, authorise_edit, audit_override, form_reason,
     is_backdate_restricted, record_date_of,
@@ -7,6 +8,7 @@ from app.services.edit_policy import (
 
 @bp.route('/edit_entry/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_entry(id):
     e = db.session.get(Entry, id)
     if not e:

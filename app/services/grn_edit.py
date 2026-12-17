@@ -37,6 +37,8 @@ forward, and nothing is saved.
 
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import logging
 
 from models import db
@@ -110,6 +112,7 @@ def _stock_entry_rows(grn):
     ).all()
 
 
+@require_postgres_financial_lock
 def sync_items_from_form(grn, form, *, actor=None) -> dict:
     """Apply the wizard's item rows to *grn* **in place**.
 
@@ -289,6 +292,7 @@ def sync_items_from_form(grn, form, *, actor=None) -> dict:
     return {'updated': updated, 'added': len(new_items), 'removed': removed, 'skipped': skipped}
 
 
+@require_postgres_financial_lock
 def recost_consuming_sales(grn) -> dict:
     """Re-price the sales that already consumed this GRN's lots.
 

@@ -48,6 +48,8 @@ def delete_selected_data():
     if current_user.role not in ['admin', 'root']:
         flash('Only tenant admin or root can erase tenant data from settings.', 'danger')
         return redirect(url_for('index'))
+    if db.engine.dialect.name != 'sqlite':
+        return 'SQLite data reset is unavailable for this database; manage backups through Supabase.', 400
 
     hard_delete_override = request.form.get('hard_delete_override') == '1'
     required_confirm = "DELETE ALL DATA" if hard_delete_override else "DELETE SELECTED"

@@ -7,6 +7,8 @@ that same transaction.
 """
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import re
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -317,6 +319,7 @@ def _supplier_payment_snapshot(payment):
     }
 
 
+@require_postgres_financial_lock
 def save_client_payment(
     *, payment_id=None, client_name="", client_code="", amount=0, discount=0,
     discount_reason="", method="Cash", payment_type=None, payment_account_id=None,
@@ -569,6 +572,7 @@ def save_client_payment(
     return payment, created
 
 
+@require_postgres_financial_lock
 def delete_client_payment(payment, actor=None) -> bool:
     """Delete a client payment for real: reverse its money effect, drop the row."""
     if payment is None:
@@ -600,6 +604,7 @@ def delete_client_payment(payment, actor=None) -> bool:
 
 
 
+@require_postgres_financial_lock
 def save_supplier_payment(
     *, payment_id=None, supplier_id=None, amount=0, method="Cash",
     payment_account_id=None, bank_name="", account_name="", account_no="",
@@ -758,6 +763,7 @@ def save_supplier_payment(
     return payment, created
 
 
+@require_postgres_financial_lock
 def delete_supplier_payment(payment, actor=None) -> bool:
     """Delete a supplier payment for real: reverse its money effect, drop the row."""
     if payment is None:
@@ -940,6 +946,7 @@ def _request_metadata():
     return None, None
 
 
+@require_postgres_financial_lock
 def reconcile_account(*, account_id, actual_balance, reconciliation_date=None, note="", actor=None):
     """Finalise one immutable account closing and post its transparent adjustment."""
     from app.services.accounting import _apply_account_tx_effect

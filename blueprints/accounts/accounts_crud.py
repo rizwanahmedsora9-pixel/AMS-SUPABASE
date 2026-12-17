@@ -1,5 +1,6 @@
 """accounts_crud — split from accounts.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 
 
 def _account_master_permission_ok():
@@ -720,6 +721,7 @@ def reconciliations():
 
 @accounts_bp.route('/<int:account_id>/reconcile', methods=['GET', 'POST'])
 @login_required
+@postgres_financial_write(post_only=True)
 def reconcile_account(account_id):
     """Reconcile one account: compare ledger (expected) vs physical (actual)."""
     from app.services.payments_crud import ledger_balance, reconcile_account as do_reconcile

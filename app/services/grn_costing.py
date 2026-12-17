@@ -26,6 +26,8 @@ compute its own version of the truth.
 """
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import json
 import logging
 from decimal import Decimal, ROUND_HALF_UP
@@ -1397,6 +1399,7 @@ def _weights_for_charge(charge, items, line_minors):
     return [max(0, m) for m in line_minors], 'VALUE'
 
 
+@require_postgres_financial_lock
 def recompute_landed_costs(grn, *, actor=None):
     """Allocate INVENTORY charges to GRN lots and store exact landed costs.
 

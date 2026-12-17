@@ -416,7 +416,8 @@ def register_hooks(app):
         # maintenance.py) or a local dev server started with
         # AMS_ENABLE_BACKGROUND_WORKERS=1.  ``wsgi.py`` never sets that flag, so
         # this hook is a no-op on the deployed site.
-        if not _ENABLE_BACKGROUND_WORKERS:
+        if (not _ENABLE_BACKGROUND_WORKERS or not app.config.get('ENABLE_BACKGROUND_WORKERS')
+                or os.environ.get('VERCEL')):
             return
         if _AUTO_BACKUP_ENABLED:
             _start_hourly_backup_worker()

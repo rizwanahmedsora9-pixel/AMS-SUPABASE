@@ -544,14 +544,24 @@ def get_or_create_delivery_person(name_input, phone=None, name_ur=None):
     from app.services.time_money import pk_now
     now = pk_now()
     conn = db.session.connection()
-    conn.execute(
-        text(
+    if conn.dialect.name == 'sqlite':
+        insert_sql = (
             "INSERT OR IGNORE INTO delivery_person "
             "(name, name_ur, phone, is_active, opening_balance, opening_balance_date, created_at) "
             "VALUES (:n, :nu, :p, 1, 0, :now, :now)"
-        ),
-        {'n': name, 'nu': name_ur_value or None, 'p': phone_value or None, 'now': now},
-    )
+        )
+    elif conn.dialect.name == 'postgresql':
+        # Requires the normalized unique index in the reviewed schema. It
+        # serializes simultaneous creators even when their name case differs.
+        insert_sql = (
+            "INSERT INTO delivery_person "
+            "(name, name_ur, phone, is_active, opening_balance, opening_balance_date, created_at) "
+            "VALUES (:n, :nu, :p, TRUE, 0, :now, :now) ON CONFLICT DO NOTHING"
+        )
+    else:
+        raise RuntimeError('Delivery person creation is unsupported for this database dialect')
+    conn.execute(text(insert_sql),
+                 {'n': name, 'nu': name_ur_value or None, 'p': phone_value or None, 'now': now})
     row = conn.execute(
         text("SELECT id FROM delivery_person WHERE lower(trim(name)) = :n LIMIT 1"),
         {'n': name.lower()},

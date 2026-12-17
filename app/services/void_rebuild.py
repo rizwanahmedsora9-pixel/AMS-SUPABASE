@@ -1,6 +1,8 @@
 """Domain service."""
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import os, io, json, re, logging, calendar, threading, time, smtplib, shutil, sqlite3, zipfile
 import urllib.request, urllib.error, secrets, importlib
 from itertools import zip_longest
@@ -246,6 +248,7 @@ def _material_return_bill_refs(ret):
     return [r for r in dict.fromkeys(refs) if r]
 
 
+@require_postgres_financial_lock
 def _set_material_return_void_state(ret, is_void):
     if not ret:
         return False
@@ -276,6 +279,7 @@ def _set_material_return_void_state(ret, is_void):
     return True
 
 
+@require_postgres_financial_lock
 def _set_grn_void_state(grn_obj, is_void):
     if not grn_obj:
         return False
@@ -358,6 +362,7 @@ def _set_payment_receipt_pending_bill_void_state(payment, is_void):
     return len(rows)
 
 
+@require_postgres_financial_lock
 def _set_entry_void_state(entry, is_void):
     if not entry:
         return False
@@ -394,6 +399,7 @@ def _set_entry_void_state(entry, is_void):
     return True
 
 
+@require_postgres_financial_lock
 def _set_booking_void_state(booking, is_void):
     if not booking:
         return False
@@ -648,6 +654,7 @@ def _payment_generated_pending_bills(payment):
         reason_filter, bill_filter, client_filter).all()
 
 
+@require_postgres_financial_lock
 def hard_delete_transaction(kind, obj_id):
     """Reverse effects then permanently delete the source row (no void leftovers)."""
     kind = (kind or '').strip()
@@ -1223,6 +1230,7 @@ def move_supplier_grns(*a, **k):
     return transfer_supplier(*a, **k)
 
 
+@require_postgres_financial_lock
 def _set_payment_void_state(payment, is_void):
     if not payment:
         return False
@@ -1454,6 +1462,7 @@ def _cascade_sale_returns(sale, voided):
     return changed
 
 
+@require_postgres_financial_lock
 def _set_direct_sale_void_state(sale, is_void):
     if not sale:
         return False
@@ -1847,6 +1856,7 @@ def _apply_settlement_to_pending_bills_for_client(client, paid_amount, discount_
     return touched
 
 
+@require_postgres_financial_lock
 def rebuild_pending_bills(client_id=None):
     """Rebuild derived booking/direct-sale pending rows, then replay active payments."""
     if client_id:

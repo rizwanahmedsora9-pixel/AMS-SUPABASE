@@ -1,7 +1,7 @@
 ---
 title: Security and Privacy
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.3
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: auth/permission/security/PII change or new finding
@@ -11,6 +11,15 @@ update_triggers: auth/permission/security/PII change or new finding
 
 Threat model: internet-facing (PA free tier) shop ERP with money data, LAN yard PCs
 (plain HTTP), optional public QR pages. Findings tagged with severity.
+
+
+> `wsgi.py` keeps startup traceback details in server logs instead of returning them in HTTP responses.
+
+
+> Unwired Supabase photo helpers use private object keys and short-lived signed URLs; callers must authorize before signing and migrate legacy files before route integration.
+
+
+> Storage redirect requires authentication and record linkage but inherits broad upload-route authorization, not record-level authorization; signed URLs are temporary.
 
 ## 1. Controls (VERIFIED)
 
@@ -78,3 +87,9 @@ configured SMTP (`LOCAL_RUN.md`). Data residency = the PA instance disk + email 
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | Threat model + 10 findings recorded from code study | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Direct PostgreSQL deployment audit and fail-closed guard | AI agent (Arena) | CHG-0018 |
+
+| 2026-12-17 | Private photo-storage preparation and bill-counter migration audit | AI agent (Arena) | CHG-0019 |
+
+| 2026-12-17 | Wire shared photo Storage and signed redirect | AI agent (Arena) | CHG-0029 |

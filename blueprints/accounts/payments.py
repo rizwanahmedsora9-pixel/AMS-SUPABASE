@@ -1,5 +1,6 @@
 """payments — split from accounts.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.grn_costing import OBLIGATION_LABEL
 from app.services.grn_costing import payment_obligation_label
 from app.services.grn_payments import supplier_open_obligation_options
@@ -246,6 +247,7 @@ def supplier_payments():
 
 @accounts_bp.route('/payments/clients/void/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def client_payment_void(id):
     if not (current_user.role in ('admin', 'root') or getattr(current_user, 'can_manage_payments', False)):
         flash('Permission denied', 'danger')
@@ -514,6 +516,7 @@ def _payments_permission_ok():
 
 @accounts_bp.route('/payments/clients/save', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def client_payment_save():
     """Create or update a client payment (single shared form for Create + Edit)."""
     if not _payments_permission_ok():
@@ -605,6 +608,7 @@ def client_payment_data(id):
 
 @accounts_bp.route('/payments/suppliers/save', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def supplier_payment_save():
     """Create or update a supplier payment (single shared form for Create + Edit)."""
     if not _payments_permission_ok():
@@ -708,6 +712,7 @@ def supplier_payment_data(id):
 
 @accounts_bp.route('/payments/suppliers/<int:id>/delete', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def supplier_payment_delete(id):
     """Soft-delete a supplier payment and reverse its accounting effects."""
     if not _payments_permission_ok():

@@ -50,13 +50,14 @@ def reports_dir() -> Path:
 def verify_post_import_integrity() -> tuple[bool, str]:
     """Confirm the session is usable and SQLite (if used) is not corrupt."""
     try:
-        db.session.execute(text("SELECT 1"))
         bind = db.session.get_bind()
-        if bind is not None and bind.dialect.name == "sqlite":
-            row = db.session.execute(text("PRAGMA integrity_check")).fetchone()
-            result = (row[0] if row else "").strip().lower()
-            if result != "ok":
-                return False, f"sqlite integrity_check={result or 'empty'}"
+        if bind is None or bind.dialect.name != "sqlite":
+            return False, "SQLite import integrity verification is unavailable for this database; manage backups through Supabase."
+        db.session.execute(text("SELECT 1"))
+        row = db.session.execute(text("PRAGMA integrity_check")).fetchone()
+        result = (row[0] if row else "").strip().lower()
+        if result != "ok":
+            return False, f"sqlite integrity_check={result or 'empty'}"
         return True, "ok"
     except Exception as exc:
         logger.exception("Post-import integrity verification failed")

@@ -150,6 +150,13 @@ def _write_lock_free(db_file: str | None, timeout: float = 0.25) -> bool:
             pass
 
 
+def _sqlite_begin_immediate(connection):
+    """Never issue SQLite's BEGIN IMMEDIATE on another SQLAlchemy dialect."""
+    if connection.dialect.name != 'sqlite':
+        raise RuntimeError('BEGIN IMMEDIATE is supported only for SQLite connections')
+    connection.exec_driver_sql('BEGIN IMMEDIATE')
+
+
 def begin_write_transaction(session, *, budget_seconds: float | None = None):
     """Open SQLite's write transaction, waiting a *bounded* time for a writer.
 
@@ -173,8 +180,35 @@ def begin_write_transaction(session, *, budget_seconds: float | None = None):
     tell the user plainly that nothing was saved.  The session is rolled back
     before each attempt so a failed ``BEGIN`` never leaves state behind.
 
+    PostgreSQL takes a transaction-scoped advisory lock, without rolling back
+    the caller's session. It waits according to PostgreSQL's lock timeout;
+    ``budget_seconds`` only controls the SQLite retry loop. This lock protects
+    only writers that also acquire it before their relevant reads.
+
     Returns the seconds waited (0.0 when the lock was free).
     """
+    dialect = session.get_bind().dialect.name
+    if dialect == "postgresql":
+        # Transaction-scoped: the server releases it on commit or rollback.
+        # Do not roll back here: doing so would discard the caller's work and
+        # release any locks it already holds. All writers must cooperate, and
+        # callers must acquire this before reading the state they will mutate.
+        actual_session = session() if callable(session) else session
+        if actual_session.get_nested_transaction() is not None:
+            raise RuntimeError('PostgreSQL financial lock must be acquired outside a savepoint')
+        started = time.monotonic()
+        session.connection().exec_driver_sql(
+            "SELECT pg_advisory_xact_lock(hashtext('ams_financial_write'))"
+        )
+        # A marker is valid only for this exact outer transaction. A commit or
+        # rollback invalidates it even if the same Session object is reused.
+        transaction = actual_session.get_transaction()
+        if transaction is None:
+            raise RuntimeError('PostgreSQL financial lock requires an active transaction')
+        actual_session.info['_ams_financial_lock_transaction'] = transaction
+        return round(time.monotonic() - started, 3)
+    if dialect != "sqlite":
+        raise RuntimeError("Financial write locking is not implemented for this database dialect")
     if budget_seconds is None:
         try:
             budget_seconds = float(os.environ.get("AMS_WRITE_LOCK_BUDGET_SECONDS") or 8.0)
@@ -197,7 +231,7 @@ def begin_write_transaction(session, *, budget_seconds: float | None = None):
             continue
         try:
             session.rollback()
-            session.connection().exec_driver_sql('BEGIN IMMEDIATE')
+            _sqlite_begin_immediate(session.connection())
             return round(time.monotonic() - started, 3)
         except Exception as exc:  # driver/sqlalchemy busy error
             if not is_transient_db_error(exc):

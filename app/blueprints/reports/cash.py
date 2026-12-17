@@ -1,5 +1,6 @@
 """cash — configuration-driven Cash Flow routes."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 
 logger = logging.getLogger(__name__)
 
@@ -275,6 +276,7 @@ def cash_flow_entry_json(entry_id):
 
 @bp.route('/cash_flow', methods=['GET', 'POST'])
 @login_required
+@postgres_financial_write(post_only=True)
 def cash_flow():
     # A GET only renders.  Creating the idempotency index (DDL + commit) there
     # took SQLite's write lock on every page view; the index is a one-off
@@ -1273,6 +1275,7 @@ def _dr_json_context(day_str):
 
 @bp.route('/daily_reconciliation', methods=['GET', 'POST'])
 @login_required
+@postgres_financial_write()
 def daily_reconciliation():
     """Daily Cash & Bank Reconciliation board (reference layout #1)."""
     from app.services import cash_day_recon as recon
@@ -1372,6 +1375,11 @@ def daily_reconciliation():
             message = 'Unable to save reconciliation. Reload the page and try again.'
             status = 'danger'
         if wants_json:
+            # save/lock helpers commit, and error paths roll back. The JSON
+            # board can perform cleanup, so acquire a fresh transaction lock.
+            if db.session.get_bind().dialect.name == 'postgresql':
+                from app.services.errors import begin_write_transaction
+                begin_write_transaction(db.session)
             payload = _dr_json_context(day_str)
             payload['posting'] = _dr_posting_summary(day_str)
             payload.update({'ok': ok, 'message': message, 'error': None if ok else message, 'status': status})
@@ -1390,6 +1398,7 @@ def daily_reconciliation():
 
 @bp.route('/daily_reconciliation/differences/<int:difference_id>/resolve', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def daily_reconciliation_resolve_difference(difference_id):
     """Resolve one posted difference (its own URL, so the report stays readable)."""
     from models import CashDayDifference
@@ -1404,6 +1413,7 @@ def daily_reconciliation_resolve_difference(difference_id):
 
 @bp.route('/daily_reconciliation/differences', methods=['GET', 'POST'])
 @login_required
+@postgres_financial_write(post_only=True)
 def daily_reconciliation_differences():
     """Reporting-only discrepancy snapshots, with independent card pagination.
 

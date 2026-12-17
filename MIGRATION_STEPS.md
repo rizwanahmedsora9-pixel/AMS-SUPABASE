@@ -1,0 +1,84 @@
+# Supabase migration — NOT READY FOR CUTOVER
+
+**Strategy update:** The user requested direct SQLAlchemy/PostgreSQL hosting on
+Vercel/Render. This earlier HTTPS importer plan is retained for history; see
+`POSTGRES_DEPLOYMENT_AUDIT.md` for the current blockers. `DATABASE_URL` is
+currently rejected by the Flask factory.
+
+The Flask application still uses SQLite and the existing SQLAlchemy session. The
+optional `supabase_client.py` is groundwork only: it is not wired to any route.
+The snapshot-based `supabase_schema.sql` is a review draft and the importer has
+not been verified against Supabase. Do not import
+production data or switch off SQLite based on these notes. See
+`SUPABASE_INVENTORY.md` for the discovery results.
+
+## Prerequisites and plan
+
+1. PythonAnywhere lists `.supabase.co` in its free-tier allowlist. Test the
+   specific project endpoint through its proxy; HTTPS availability is not a
+   guarantee of successful authentication, schema access or proxy support.
+2. Develop and test a complete PostgreSQL schema against both live databases,
+   including migrations, foreign keys, defaults, indexes, and tracking data.
+   Do not assume a snapshot alone represents the current schema. Convert naive
+   Karachi timestamps with an explicit timezone policy, and reconcile decimal,
+   boolean and NULL values. Importing explicit IDs requires resetting identity
+   sequences afterwards.
+3. Replace ORM workflows with Supabase HTTPS calls. Multi-row financial writes,
+   allocation, locking, wipe and restore operations need atomic server-side RPCs
+   and concurrency/idempotency tests; multiple REST requests are not a shared
+   transaction. Review row-level security and grants for every exposed table and
+   RPC. Server-side privileged credentials bypass RLS and must never reach clients.
+4. Design private Storage buckets, authorization and URL lifecycle before migrating
+   photos, backups, PDFs and import files. Avoid exposing sensitive documents as
+   public URLs. Existing SQLite snapshot restore/backup features also require a
+   PostgreSQL replacement; uploading the `.db` file is not a PostgreSQL restore.
+5. Rehearse on a separate project with a verified backup and writes paused. Export
+   both SQLite databases table by table to CSV with headers, preserving NULL vs
+   empty string (plain CSV often conflates them), IDs, UTF-8, timestamps and
+   references. Import in foreign-key dependency order using a validated importer;
+   compare per-table counts and accounting/stock totals before enabling writes.
+   Backup and storage artifacts need separate handling. Keep a tested rollback
+   plan and do not merge separate tracking data without checking for collisions.
+6. After conversion is complete and validated, install requirements in the
+   PythonAnywhere virtualenv, copy `.env.example` to a private `.env`, set
+   `SUPABASE_URL` and `SUPABASE_KEY`, protect the file and reload the web app.
+   Environment variables override `.env`. Never commit keys. Verify access,
+   security, imports, uploads, backup/restore and financial flows before cutover.
+
+## Offline tools (preparation only)
+
+- `python tools/supabase_audit.py /path/to/snapshot.amsdb > audit.md` regenerates
+  the catalog and static source scan. It does not inspect row contents.
+- `python migrate_sqlite_to_supabase.py /path/to/snapshot.amsdb` validates a
+  single source database in read-only mode and prints counts; this is a dry run.
+- After schema review and testing, a disposable test project can be targeted with
+  `python migrate_sqlite_to_supabase.py /path/to/snapshot.amsdb --execute --confirm-nonproduction`.
+  This uses `SUPABASE_URL` and `SUPABASE_KEY` and commits every batch separately.
+  A failed run may leave partial data; restore or clear the disposable target
+  before retrying. Upsert can overwrite existing rows: never point it at a live
+  project. Verify the project endpoint independently before executing.
+- The tool refuses unkeyed tables, FK violations, non-nullable self references,
+  inter-table cycles, binary values and malformed supported values. Nullable
+  self references are restored in a second pass, one update per row. Empty
+  numeric/date/time values become NULL only for nullable columns. It assigns
+  Asia/Karachi's UTC+05:00 offset to naive SQLite timestamps, which must be
+  verified against the live data. It does not merge two SQLite files, copy
+  attachments, verify target schema or row counts, or perform reconciliation.
+- On successful execution it prints sequence-reset SQL for integer primary keys.
+  Review that each target column is actually an identity before running it.
+- `supabase_client.health_check()` queries `client.id` and propagates connection,
+  proxy, authorization and schema errors; it is not used by Flask.
+
+The SQL file is derived from the bundled snapshot and has only been parsed, not
+executed against PostgreSQL. It has no business RPCs. It intentionally revokes
+client-role access and enables RLS; the server-side service role bypasses RLS,
+so protect its key and retain application authorization. Validate all schema,
+constraints, indexes, ownership, default privileges, API grants and RPC designs
+in a disposable Supabase project before any production migration.
+
+A snapshot-specific identity reset script is in `SUPABASE_SEQUENCE_RESET.sql`;
+the importer prints statements derived from the actual source after a successful
+import. Stop all target writers before applying them; PostgreSQL sequence changes
+are not rolled back with a failed SQL transaction. The importer is not atomic: a
+failed first or second pass leaves a partial target, possibly with NULL links.
+Clear and re-import a disposable destination after any failure.

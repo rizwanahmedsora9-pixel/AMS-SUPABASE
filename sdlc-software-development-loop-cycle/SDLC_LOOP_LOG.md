@@ -1,7 +1,7 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.11
-last_updated: 2026-12-16
+doc_version: 1.0.27
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -46,3 +46,39 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-16 | App-wide chronology standardization (Option A) and `KI-016` batched `entry_seq` fix | AI agent (Arena) | CHG-0013 |
 | 2026-12-11 | Notifications search → shared client combobox | AI agent (Arena) | CHG-0005 |
 | 2026-12-16 | Recorded Learn/Plan/Design/Build/Test for CHG-0010 | AI agent (Arena) | CHG-0010 |
+
+| 2026-12-17 | Discovery and safe migration groundwork; defer cutover pending atomic conversion and verification | AI agent (Arena) | CHG-0014 |
+
+| 2026-12-17 | Audit, draft schema and offline-tested importer; defer production cutover pending Supabase validation and atomic workflow design | AI agent (Arena) | CHG-0015 |
+
+| 2026-12-17 | Two-pass importer and RPC inventory; no unverified financial RPCs | AI agent (Arena) | CHG-0016 |
+
+| 2026-12-17 | Trace financial transaction invariants and establish SQLite reference tests; no PostgreSQL parity claimed | AI agent (Arena) | CHG-0017 |
+
+| 2026-12-17 | Audit direct PostgreSQL hosting and fail closed to avoid split-brain deployment; no production readiness claimed | AI agent (Arena) | CHG-0018 |
+
+| 2026-12-17 | Prepare private photo Storage helpers and identify bill-counter uniqueness blocker; deployment remains unsupported | AI agent (Arena) | CHG-0019 |
+
+| 2026-12-17 | Design/Build/Test: prepare counter locking, retain runtime guard pending real database validation | AI agent (Arena) | CHG-0020 |
+
+| 2026-12-17 | Design/Build/Test: prepare dual-bind config without enabling unsafe PostgreSQL writes | AI agent (Arena) | CHG-0021 |
+
+| 2026-12-17 | Design/Build/Test: add cooperative PostgreSQL advisory lock and selected file-backup guards; keep runtime disabled | AI agent (Arena) | CHG-0022 |
+
+| 2026-12-17 | Design/Build/Test: stage selected PostgreSQL financial guards; retain runtime guard pending full coverage and real DB tests | AI agent (Arena) | CHG-0023 |
+
+| 2026-12-17 | Design/Build/Test: extend selected guards and identify mid-request commit hazards; retain PostgreSQL guard | AI agent (Arena) | CHG-0024 |
+
+| 2026-12-17 | Design/Build/Test: avoid PostgreSQL mid-flow DDL/cleanup commit; retain guard pending complete port | AI agent (Arena) | CHG-0025 |
+
+| 2026-12-17 | Design/Build/Test: prevent config bypass and stage selected service lock checks; retain PostgreSQL guard | AI agent (Arena) | CHG-0026 |
+
+| 2026-12-17 | Design/Build/Test: stage driver upsert and selected maintenance guards, list uncovered writers; retain PostgreSQL guard | AI agent (Arena) | CHG-0027 |
+
+| 2026-12-17 | Design/Build/Test: stage named financial guard coverage and heartbeat dialect check; retain runtime guard | AI agent (Arena) | CHG-0028 |
+
+| 2026-12-17 | Build/Test: wire shared photo Storage; retain runtime guard pending complete PostgreSQL port | AI agent (Arena) | CHG-0029 |
+
+| 2026-12-17 | Build/Test: stage direct importer and routing; retain guard pending complete bootstrap and live tests | AI agent (Arena) | CHG-0030 |
+
+| 2026-12-17 | Build/Test: enable experimental PostgreSQL factory and delivery photo endpoint; live validation pending | AI agent (Arena) | CHG-0031 |

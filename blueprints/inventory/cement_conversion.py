@@ -5,6 +5,7 @@ from flask import render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.cement_conversion import (
     conversion_detail,
     conversion_history,
@@ -217,6 +218,7 @@ def cement_conversion_preview():
 
 @inventory_bp.route('/cement_conversion/save', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def cement_conversion_save():
     source = _resolve_material_input(request.form.get('source_material') or '')
     dest = _resolve_material_input(request.form.get('dest_material') or '')
@@ -311,6 +313,7 @@ def cement_conversion_detail(conversion_id):
 
 @inventory_bp.route('/cement_conversion/<int:conversion_id>/reverse', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def cement_conversion_reverse(conversion_id):
     from models import CementConversion
     conv = db.session.get(CementConversion, conversion_id)

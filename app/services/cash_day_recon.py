@@ -25,6 +25,8 @@ only place the number exists.  Unlocking removes the pair again.
 """
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import logging
 import math
 import re
@@ -408,6 +410,22 @@ def _activity_between(from_date: str, to_date: str) -> dict:
     return act
 
 
+def _cleanup_before_balance_read():
+    """Do not end a PostgreSQL financial transaction or swallow its errors.
+
+    SQLite retains legacy best-effort cleanup behavior. On PostgreSQL the
+    caller owns the transaction and must roll back if cleanup fails.
+    """
+    if db.session.get_bind().dialect.name == 'postgresql':
+        purge_stale_reconciliation_state(commit=False)
+        return
+    try:
+        purge_stale_reconciliation_state()
+    except Exception:
+        db.session.rollback()
+
+
+@require_postgres_financial_lock
 def account_positions_for_date(day) -> list:
     """Return the per-account position dicts for a financial day.
 
@@ -418,10 +436,7 @@ def account_positions_for_date(day) -> list:
     a previous dataset is purged first, so a wipe + re-entered accounts start
     from a clean board instead of old "hard-coded" looking figures.
     """
-    try:
-        purge_stale_reconciliation_state()
-    except Exception:  # never block the board on self-healing
-        db.session.rollback()
+    _cleanup_before_balance_read()
 
     day = _to_date(day)
     day_str = day.strftime("%Y-%m-%d")
@@ -538,6 +553,7 @@ def shift_closes_for_date(day):
     ).all()
 
 
+@require_postgres_financial_lock
 def close_shift(day, shift_name, actor=None, note=""):
     """Record an immutable, shift-period reconciliation checkpoint.
 
@@ -760,6 +776,7 @@ def _resync_forward_days(from_day, *, actor=None):
         _resync_locked_day(d, actor=actor)
 
 
+@require_postgres_financial_lock
 def refresh_differences(day, actor=None):
     """Explicitly verify saved counts after ledger changes for a selected day.
 
@@ -787,6 +804,7 @@ def refresh_differences(day, actor=None):
     return checked
 
 
+@require_postgres_financial_lock
 def import_saved_differences(actor=None):
     """Import the current state of older saved counts once, not invented history.
 
@@ -814,6 +832,7 @@ def import_saved_differences(actor=None):
     return imported
 
 
+@require_postgres_financial_lock
 def save_count(day, account_id, counted, actor=None):
     """Store the user-entered physical count for one account on a day.
 
@@ -821,10 +840,7 @@ def save_count(day, account_id, counted, actor=None):
     "160 000") — parsing lives here so the browser never has to be the
     validator.  Locked days are immutable until they are unlocked.
     """
-    try:
-        purge_stale_reconciliation_state()
-    except Exception:
-        db.session.rollback()
+    _cleanup_before_balance_read()
     day = _to_date(day)
     try:
         account_id = int(account_id)
@@ -842,8 +858,8 @@ def save_count(day, account_id, counted, actor=None):
     acc = db.session.get(Account, account_id)
     if acc is None:
         raise ValueError("Account not found.")
-    # Calculate before changing the row: account_positions_for_date may purge
-    # stale rows and commit. The count and its history then commit atomically.
+    # Calculate before changing the row. SQLite cleanup may commit; PostgreSQL
+    # cleanup remains in the caller's transaction with the count and history.
     board = account_positions_for_date(day)
     position = next((p for p in board if p["account_id"] == account_id), None)
     actor_name = getattr(actor, "username", None) or actor
@@ -875,6 +891,7 @@ def save_count(day, account_id, counted, actor=None):
     return pos
 
 
+@require_postgres_financial_lock
 def lock_day(day, actor=None, note=""):
     """Verify & lock a financial day.
 
@@ -887,10 +904,7 @@ def lock_day(day, actor=None, note=""):
     day = _to_date(day)
     actor_name = getattr(actor, "username", None) or actor
     now = pk_now()
-    try:
-        purge_stale_reconciliation_state()
-    except Exception:
-        db.session.rollback()
+    _cleanup_before_balance_read()
     positions = account_positions_for_date(day)
 
     total_expected = 0.0
@@ -980,6 +994,7 @@ def _post_day_differences(day, *, account_id=None, actor=None, note=""):
     return posted, messages
 
 
+@require_postgres_financial_lock
 def unlock_day(day, *, actor=None, reason=""):
     """Reopen a finalised day for editing counts or transactions.
 
@@ -995,11 +1010,9 @@ def unlock_day(day, *, actor=None, reason=""):
     return 0
 
 
+@require_postgres_financial_lock
 def delete_count(day, account_id, actor=None):
-    try:
-        purge_stale_reconciliation_state()
-    except Exception:
-        db.session.rollback()
+    _cleanup_before_balance_read()
     day = _to_date(day)
     try:
         account_id = int(account_id)

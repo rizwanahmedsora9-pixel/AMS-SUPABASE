@@ -1,5 +1,6 @@
 """pending — split from misc.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.grn_costing import charge_billed_to_supplier
 from sqlalchemy.exc import IntegrityError
 
@@ -184,6 +185,7 @@ def import_pending_bills():
 
 @bp.route('/edit_grn/<int:id>', methods=['GET', 'POST'])
 @login_required
+@postgres_financial_write(post_only=True)
 def edit_grn(id):
     from app.blueprints.ops.grn import _parse_grn_money
     grn_obj = GRN.query.get_or_404(id)

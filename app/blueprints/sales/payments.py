@@ -1,5 +1,6 @@
 """payments — split from sales.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 
 @bp.route('/payments')
 @login_required
@@ -127,6 +128,7 @@ def payments_page():
 
 @bp.route('/add_payment', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def add_payment():
     """Legacy-compatible endpoint backed by the canonical Accounts service."""
     if not _user_can('can_manage_payments'):
@@ -171,6 +173,7 @@ def add_payment():
 
 @bp.route('/edit_bill/Payment/<int:id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def edit_payment(id):
     """Compatibility Edit endpoint using the same service as Create."""
     if not _user_can('can_manage_payments'):

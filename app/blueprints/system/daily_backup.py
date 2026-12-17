@@ -54,6 +54,8 @@ def daily_backup_settings_save():
     denied = _backup_admin_guard()
     if denied:
         return denied
+    if db.engine.dialect.name != 'sqlite':
+        return 'Local SQLite backups are unavailable for this database; manage backups through Supabase.', 409
     row = daily_backup_svc.get_settings(create=True)
     form = request.form
 
@@ -115,6 +117,8 @@ def daily_backup_run_now():
     denied = _backup_admin_guard()
     if denied:
         return denied
+    if db.engine.dialect.name != 'sqlite':
+        return 'Local SQLite backups are unavailable for this database; manage backups through Supabase.', 409
     result = daily_backup_svc.run_daily_backup(current_app, force=True, send_email=True)
     audit_log('BACKUP', 'DailyDbBackup', 0, result.get('message', '')[:200])
     flash(result.get('message') or 'Backup finished.', 'success' if result.get('ok') else 'danger')
@@ -138,6 +142,8 @@ def daily_backup_download():
     denied = _backup_admin_guard()
     if denied:
         return denied
+    if db.engine.dialect.name != 'sqlite':
+        return 'Local SQLite backups are unavailable for this database; manage backups through Supabase.', 409
     latest = daily_backup_svc.latest_backup(current_app)
     if latest is None:
         flash('No database backup file exists yet.', 'danger')

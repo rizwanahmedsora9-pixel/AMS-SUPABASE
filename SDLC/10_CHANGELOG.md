@@ -39,3 +39,39 @@
 - 2026-12-16 · Fix: editing account payment transactions no longer drifts or resets timestamps to `00:00` — added `resolve_edited_posted_datetime` (preserves clock time on date-only input and preserves seconds/microseconds on unchanged `datetime-local`), wired across `payments_crud`, `driver_payments`, `grn_payments`, `edit_account_transaction`, and Client Ledger `Payment` edits; Accounts payment `/data` endpoints and modals now use `%Y-%m-%dT%H:%M` / `datetime-local`; added `tests/test_account_payment_edit_time.py` (5 passed) · arena/7a7f08c8-amsv6 — CHG-0011 · SDLC/{05_API_ROUTES,06_UX_UI_FLOWS,07_TESTING_QA,10_CHANGELOG}.md; sdlc-software-development-loop-cycle/{07_TECHNICAL_DESIGN,09_API_AND_INTERFACE_SPEC,10_UI_UX_DESIGN_SYSTEM,14_TEST_STRATEGY_AND_QA,KNOWN_ISSUES_AND_TECH_DEBT,CHANGELOG,SDLC_LOOP_LOG}.md
 - 2026-12-16 · Fix: `/payments` Customer and Supplier lists now order by `entry_seq DESC` (NULLs last, tie-break `id DESC`) so serial numbers appear strictly in series with newest on top instead of shuffling by `date_posted ASC`; removed stray duplicate `<td class="ps-4">` before `#` cell and fixed empty-state `colspan` (`8`/`7`) in `templates/payments.html`; logged pre-existing batched-insert `entry_seq` bug as `KI-016` · arena/7a7f08c8-amsv6 — CHG-0012 · SDLC/{06_UX_UI_FLOWS,07_TESTING_QA,10_CHANGELOG}.md; sdlc-software-development-loop-cycle/{10_UI_UX_DESIGN_SYSTEM,14_TEST_STRATEGY_AND_QA,KNOWN_ISSUES_AND_TECH_DEBT,CHANGELOG,SDLC_LOOP_LOG}.md
 - 2026-12-16 · Fix: Option A app-wide chronology alignment — fixed `entry_seq` batched-insert duplicate bug (`KI-016` resolved via per-flush high-water cache in `session.info`); switched `/bookings`, `/pending_bills`, `/direct_sales`, `/grn` (+ `/edit_grn`, `/export_grn`), and `/material_returns` to `entry_seq DESC, id DESC` (NULLs last); aligned `client_movement_rows()` to `ASC` + `id ASC` to match `/client_ledger/<id>`; fixed `colspan`s (`pending_bills` 9, `material_returns` 9, `grn_wizard` 13) + `bookings.html` empty row (`10`); added deterministic tie-breakers on `/accounts/transfers`, `/accounts/receipts`, `/accounts/expenditures`, `/accounts/api/kpi/*`, `/tracking`, `/inventory/daily_transactions` (plus `pk_now()` fallback), `_client_financial_ledger.py`, and `ledgers.py` · arena/7a7f08c8-amsv6 — CHG-0013 · SDLC/{06_UX_UI_FLOWS,07_TESTING_QA,10_CHANGELOG}.md; sdlc-software-development-loop-cycle/{07_TECHNICAL_DESIGN,10_UI_UX_DESIGN_SYSTEM,14_TEST_STRATEGY_AND_QA,KNOWN_ISSUES_AND_TECH_DEBT,CHANGELOG,SDLC_LOOP_LOG}.md
+
+2026-12-17 · Supabase migration inventory and optional HTTPS client; SQLite runtime unchanged · Arena agent · sdlc-software-development-loop-cycle/{08_DATA_MODEL_AND_DB,11_TECH_STACK_AND_DEPENDENCIES,12_CONFIG_ENV_AND_SECRETS_MAP,15_DEVOPS_CICD_DEPLOYMENT,CHANGELOG,SDLC_LOOP_LOG}.md
+
+2026-12-17 · Supabase snapshot audit, schema draft, HTTPS health check and opt-in importer; no runtime cutover · Arena agent · sdlc-software-development-loop-cycle/{08_DATA_MODEL_AND_DB,14_TEST_STRATEGY_AND_QA,15_DEVOPS_CICD_DEPLOYMENT,CHANGELOG,SDLC_LOOP_LOG}.md
+
+2026-12-17 · Two-pass importer, sequence reset SQL and preliminary atomic RPC inventory; SQLite runtime unchanged · Arena agent · sdlc-software-development-loop-cycle/{06_SYSTEM_ARCHITECTURE,08_DATA_MODEL_AND_DB,14_TEST_STRATEGY_AND_QA,15_DEVOPS_CICD_DEPLOYMENT,DECISIONS,CHANGELOG,SDLC_LOOP_LOG}.md, adr/0007-supabase-https-migration-path.md
+
+2026-12-17 · Direct sale and GRN transaction dependency trace and SQLite pricing reference vectors; no financial RPCs implemented · Arena agent · sdlc-software-development-loop-cycle/{07_TECHNICAL_DESIGN,14_TEST_STRATEGY_AND_QA,CHANGELOG,SDLC_LOOP_LOG}.md
+
+2026-12-17 · Direct PostgreSQL deployment audit, fail-closed DATABASE_URL and startup error disclosure fix; runtime remains SQLite · Arena agent · sdlc-software-development-loop-cycle/{06_SYSTEM_ARCHITECTURE,08_DATA_MODEL_AND_DB,11_TECH_STACK_AND_DEPENDENCIES,12_CONFIG_ENV_AND_SECRETS_MAP,13_SECURITY_AND_PRIVACY,14_TEST_STRATEGY_AND_QA,15_DEVOPS_CICD_DEPLOYMENT,DECISIONS,CHANGELOG,SDLC_LOOP_LOG}.md; adr/0008-direct-postgresql-plan.md
+
+2026-12-17 · Private photo Storage helpers (not wired) and PostgreSQL bill-counter concurrency audit · Arena agent · sdlc-software-development-loop-cycle/{07_TECHNICAL_DESIGN,13_SECURITY_AND_PRIVACY,14_TEST_STRATEGY_AND_QA,15_DEVOPS_CICD_DEPLOYMENT,CHANGELOG,SDLC_LOOP_LOG}.md
+
+2026-12-17 · Prepare PostgreSQL bill-counter uniqueness and lock; retain unsupported-runtime guard · Arena agent · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md
+
+2026-12-17 · Prepare PostgreSQL dual-bind options and reject unsafe non-SQLite financial locking · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md
+
+2026-12-17 · Add PostgreSQL advisory lock path and selected SQLite backup route guards · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Stage PostgreSQL financial advisory lock on selected views · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md
+
+2026-12-17 · Extend staged financial view guards and audit mid-request commits · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md
+
+2026-12-17 · Prepare cash-flow index and reconciliation transaction safety · Arena agent · 03_ARCHITECTURE_DESIGN.md, 04_DATABASE_DESIGN.md, 07_TESTING_QA.md
+
+2026-12-17 · Block database config guard bypass and stage financial service lock enforcement · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md
+
+2026-12-17 · Stage delivery-person PostgreSQL upsert and selected maintenance guards · Arena agent · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Stage financial view/service guards and SQLite heartbeat dialect check · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Wire shared photo Storage and authenticated signed redirect; deployment remains disabled · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md
+
+2026-12-17 · Prepare experimental direct PostgreSQL importer and Vercel routing · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+2026-12-17 · Enable experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

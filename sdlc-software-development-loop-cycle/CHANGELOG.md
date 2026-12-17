@@ -1,7 +1,7 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.11
-last_updated: 2026-12-16
+doc_version: 1.0.29
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -10,6 +10,132 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0031 — 2026-12-17 — feat
+
+- **Summary:** Enable experimental PostgreSQL factory and add delivery photo upload endpoint; live PostgreSQL and Vercel validation remain outstanding.
+- **Files touched:** `app/__init__.py`, `app/postgres_factory.py`, `app/hooks.py`, `app/blueprints/misc/extra.py`, `templates/deliveries.html`, startup/storage tests and deployment audit.
+- **Docs updated:** architecture, design, configuration, testing, deployment, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0030 — 2026-12-17 — feat
+
+- **Summary:** Prepare experimental direct PostgreSQL importer and Vercel routing; runtime remains disabled.
+- **Files touched:** `migrate_sqlite_to_supabase.py`, `vercel.json`, `tests/test_supabase_migration_prep.py`.
+- **Docs updated:** design, deployment, testing, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0029 — 2026-12-17 — feat
+
+- **Summary:** Wire shared validated photo uploads to private Supabase Storage and authenticated signed redirects; deployment remains unsupported.
+- **Files touched:** `app/services/files_pdf.py`, `app/services/supabase_storage.py`, `app/blueprints/misc/extra.py`, photo templates, `tests/test_storage_route_wiring.py`.
+- **Docs updated:** design, security, testing, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0028 — 2026-12-17 — security
+
+- **Summary:** Stage advisory locks on named financial views and marker checks on related services; guard the SQLite heartbeat. PostgreSQL runtime remains disabled and broader coverage is unverified.
+- **Files touched:** selected ledgers, misc, ops, reports and accounts blueprints; accounting, rebuild, GRN, reconciliation and loan services; `utils/sessions.py`, tests and `POSTGRES_DEPLOYMENT_AUDIT.md`.
+- **Docs updated:** design, testing, operations, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0027 — 2026-12-17 — fix
+
+- **Summary:** Prepare PostgreSQL delivery-person upsert and normalized-name index, reject duplicate source names, guard selected SQLite maintenance paths, and document uncovered financial writers. PostgreSQL runtime remains disabled.
+- **Files touched:** `app/services/lookups.py`, `app/services/import_artifacts.py`, `app/blueprints/misc/_wipe_delete_selected_data.py`, `supabase_schema.sql`, `migrate_sqlite_to_supabase.py`, `tests/test_postgres_dialect_preparation.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** design, data model, testing, operations, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0026 — 2026-12-17 — security
+
+- **Summary:** Close non-SQLite config override bypass and stage transaction-bound advisory-lock checks on selected financial services. PostgreSQL runtime remains disabled.
+- **Files touched:** `app/__init__.py`, `app/services/errors.py`, `app/services/financial_write_guard.py`, selected financial services and tests, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** architecture, technical design, testing, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0025 — 2026-12-17 — fix
+
+- **Summary:** Avoid PostgreSQL cash-flow runtime DDL and reconciliation cleanup transaction termination; add draft unique index and duplicate preflight. PostgreSQL runtime remains disabled.
+- **Files touched:** `app/services/cash_flow_svc.py`, `app/services/cash_day_recon.py`, `app/services/errors.py`, `supabase_schema.sql`, `migrate_sqlite_to_supabase.py`, `tests/test_postgres_transaction_safety.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** technical design, data model, testing, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0024 — 2026-12-17 — security
+
+- **Summary:** Stage advisory lock guards on selected accounts and inventory views; document cash-flow and reconciliation transaction-boundary blockers. PostgreSQL runtime remains disabled.
+- **Files touched:** selected `blueprints/accounts` and `blueprints/inventory` views, `tests/test_financial_write_guard.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** technical design, testing, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0023 — 2026-12-17 — security
+
+- **Summary:** Stage PostgreSQL advisory locking at selected financial view entries; writer coverage and runtime port remain incomplete.
+- **Files touched:** `app/services/financial_write_guard.py`, selected sales/ops/inventory blueprints, `tests/test_financial_write_guard.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** technical design, testing, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0022 — 2026-12-17 — security
+
+- **Summary:** Add transaction-scoped PostgreSQL advisory lock to the financial helper and direct-sale path; guard selected SQLite snapshot and backup routes. PostgreSQL runtime remains disabled.
+- **Files touched:** `app/services/errors.py`, `app/blueprints/sales/_direct_sales_add_direct_sale.py`, `blueprints/import_export/_pages_full_db.py`, `app/blueprints/system/daily_backup.py`, `tests/test_postgres_bootstrap_preparation.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** technical design, testing, deployment, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0021 — 2026-12-17 — security
+
+- **Summary:** Prepare unwired PostgreSQL dual-bind configuration and fail closed on unsupported financial write locks. PostgreSQL runtime remains disabled.
+- **Files touched:** `app/services/postgres_config.py`, `app/services/errors.py`, `tests/test_postgres_bootstrap_preparation.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** technical design, testing, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0020 — 2026-12-17 — fix
+
+- **Summary:** Prepare bill-counter unique schema, PostgreSQL row lock and legacy SQLite duplicate handling; PostgreSQL runtime remains disabled.
+- **Files touched:** `app/services/billing.py`, `supabase_schema.sql`, `migrate_sqlite_to_supabase.py`, `tests/test_bill_counter_port.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** technical design, tests, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0019 — 2026-12-17 — chore
+
+- **Summary:** Add offline-tested private Supabase photo helpers and document a bill-counter concurrency blocker. Helpers are not wired to routes; PostgreSQL/Vercel runtime remains unsupported.
+- **Files touched:** `app/services/supabase_storage.py`, `tests/test_supabase_storage_preparation.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** technical design, security, QA, deployment, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0018 — 2026-12-17 — security
+
+- **Summary:** Audit direct PostgreSQL deployment, fail closed if `DATABASE_URL` is set instead of silently opening SQLite, and prevent public startup traceback disclosure. PostgreSQL and cloud deployment remain unimplemented.
+- **Files touched:** `app/__init__.py`, `wsgi.py`, `requirements.txt`, `tests/test_database_url_safety.py`, `POSTGRES_DEPLOYMENT_AUDIT.md`
+- **Docs updated:** architecture, data, dependencies, configuration, security, testing, deployment, ADR index, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0017 — 2026-12-17 — test
+
+- **Summary:** Trace sale and GRN transaction dependencies and add pricing parity reference vectors. No PostgreSQL RPCs or route cutover implemented.
+- **Files touched:** `SUPABASE_SALE_GRN_TRACE.md`, `tests/test_supabase_financial_reference.py`
+- **Docs updated:** technical design, QA, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0016 — 2026-12-17 — refactor
+
+- **Summary:** Add two-pass nullable self-FK import, strict dynamic-typing validation, snapshot sequence reset SQL and a preliminary transaction inventory. No financial RPC or runtime route has been migrated.
+- **Files touched:** `migrate_sqlite_to_supabase.py`, `tests/test_supabase_migration_prep.py`, `SUPABASE_SEQUENCE_RESET.sql`, `supabase_rpcs.sql`, `SUPABASE_RPC_INVENTORY.md`, `MIGRATION_STEPS.md`
+- **Docs updated:** architecture, database, QA, deployment, ADR index, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0015 — 2026-12-17 — chore
+
+- **Summary:** Add detailed SQLite audit, snapshot-derived PostgreSQL schema draft, offline-first batched importer and HTTPS health check. No route cutover; schema and importer are unvalidated against Supabase.
+- **Files touched:** `SUPABASE_AUDIT.md`, `tools/supabase_audit.py`, `supabase_schema.sql`, `migrate_sqlite_to_supabase.py`, `supabase_client.py`, `.env.example`, `MIGRATION_STEPS.md`, `tests/test_supabase_migration_prep.py`
+- **Docs updated:** data model, testing, deployment, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0014 — 2026-12-17 — chore
+
+- **Summary:** Inventory SQLite usage and add an optional HTTPS Supabase client and migration prerequisites. Runtime stays SQLite; cutover is not implemented.
+- **Files touched:** `SUPABASE_INVENTORY.md`, `MIGRATION_STEPS.md`, `supabase_client.py`, `.env.example`, `.gitignore`, `requirements.txt`
+- **Docs updated:** data model, dependencies, configuration, deployment, change and loop logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0013 — 2026-12-16 — fix
 

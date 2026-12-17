@@ -252,29 +252,43 @@ def peek_next_bill_no(namespace=AUTO_BILL_NS_DEFAULT):
 
 
 def get_next_bill_no(namespace=AUTO_BILL_NS_DEFAULT):
-    """Generate and increment the next auto bill number atomically.
+    """Allocate under a transaction-scoped lock; caller must commit or roll back.
 
-    SQLite allows any number of concurrent readers, so the historical
-    read-MAX-then-write implementation could hand the SAME ``SB-<NS>-####``
-    to two simultaneous requests (both read the same MAX before either
-    commits).  This implementation opens the write lock first — the
-    ``INSERT OR IGNORE`` is a write statement even when the row already
-    exists — which serialises every allocator for this namespace across
-    threads AND processes.  All reads below then observe committed state
-    and the final counter UPDATE is atomic.  The caller's surrounding
-    transaction owns the lock until it commits.
+    PostgreSQL requires the unique namespace constraint in the reviewed schema.
+    SQLite holds its database write lock from the conditional insert through the
+    caller's commit; legacy duplicate rows are read using their maximum count.
     """
     ns = _normalize_namespace(namespace)
     conn = db.session.connection()
-    conn.execute(
-        text("INSERT OR IGNORE INTO bill_counter (namespace, count) VALUES (:ns, :base)"),
-        {"ns": ns, "base": 1000},
-    )
-    row = conn.execute(
-        text("SELECT count FROM bill_counter WHERE namespace = :ns"),
-        {"ns": ns},
-    ).fetchone()
-    current = int(row[0] or 1000) if row else 1000
+    dialect = conn.dialect.name
+    if dialect == "postgresql":
+        conn.execute(
+            text("INSERT INTO bill_counter (namespace, count) VALUES (:ns, :base) "
+                 "ON CONFLICT (namespace) DO NOTHING"),
+            {"ns": ns, "base": 1000},
+        )
+        row = conn.execute(
+            text("SELECT count FROM bill_counter WHERE namespace = :ns FOR UPDATE"),
+            {"ns": ns},
+        ).fetchone()
+    elif dialect == "sqlite":
+        # This is a write statement even when no row is inserted. Unlike the
+        # old INSERT OR IGNORE it works with existing non-unique SQLite schemas.
+        conn.execute(
+            text("INSERT INTO bill_counter (namespace, count) "
+                 "SELECT :ns, :base WHERE NOT EXISTS "
+                 "(SELECT 1 FROM bill_counter WHERE namespace = :ns)"),
+            {"ns": ns, "base": 1000},
+        )
+        row = conn.execute(
+            text("SELECT MAX(count) FROM bill_counter WHERE namespace = :ns"),
+            {"ns": ns},
+        ).fetchone()
+    else:
+        raise RuntimeError(f"Unsupported bill counter dialect: {dialect}")
+    if row is None:
+        raise RuntimeError("Bill counter row is missing after insertion")
+    current = int(row[0] or 1000)
     max_used = _max_used_auto_bill_seq(ns)
     required_next = max(1000, max_used + 1)
     if current < required_next:

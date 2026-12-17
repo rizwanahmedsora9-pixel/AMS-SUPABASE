@@ -7,6 +7,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.edit_policy import (
     EditBlocked, authorise_edit, audit_override, form_reason,
     is_backdate_restricted, record_date_of,
@@ -351,6 +352,7 @@ def lost_ledger_material_info():
 
 @inventory_bp.route('/lost_ledger/add', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def lost_ledger_add():
     adj_date = (request.form.get('adjustment_date') or pk_now().strftime('%Y-%m-%d')).strip()
     material = (request.form.get('material') or '').strip()
@@ -436,6 +438,7 @@ def lost_ledger_add():
 
 @inventory_bp.route('/lost_ledger/edit/<int:adj_id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def lost_ledger_edit(adj_id):
     adj = db.session.get(StockAdjustment, adj_id)
     redirect_url = _lost_ledger_redirect_url()
@@ -511,6 +514,7 @@ def lost_ledger_edit(adj_id):
 
 @inventory_bp.route('/lost_ledger/delete/<int:adj_id>', methods=['POST'])
 @login_required
+@postgres_financial_write()
 def lost_ledger_delete(adj_id):
     adj = db.session.get(StockAdjustment, adj_id)
     redirect_url = _lost_ledger_redirect_url()

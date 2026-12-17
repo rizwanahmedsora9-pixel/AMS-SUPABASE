@@ -1,5 +1,6 @@
 """grn — split from ops.py."""
 from ._common import *  # noqa
+from app.services.financial_write_guard import postgres_financial_write
 from app.services.grn_costing import charge_billed_to_supplier
 from app.services.grn_consumption import grn_consumption_for_page
 from app.services.grn_costing import prime_grn_lines
@@ -94,6 +95,7 @@ def _parse_grn_money(raw, field_label):
 
 @bp.route('/grn', methods=['GET', 'POST'])
 @login_required
+@postgres_financial_write(post_only=True)
 def grn():
     if request.method == 'POST':
         action = request.form.get('action')

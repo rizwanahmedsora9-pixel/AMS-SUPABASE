@@ -48,6 +48,8 @@ Guarantees
 """
 from __future__ import annotations
 
+from app.services.financial_write_guard import require_postgres_financial_lock
+
 import logging
 from datetime import datetime, time
 
@@ -348,6 +350,7 @@ def _note_for(difference, *, label):
     )
 
 
+@require_postgres_financial_lock
 def post_difference(difference, *, actor=None, reason='', commit=False):
     """Post one difference as a paired transfer against its counter account.
 
@@ -444,6 +447,7 @@ def post_difference(difference, *, actor=None, reason='', commit=False):
     return True, message
 
 
+@require_postgres_financial_lock
 def reverse_posting(difference, *, actor=None, reason='', commit=False):
     """Remove the day's posting pair (used when a finalised day is unlocked).
 
@@ -491,6 +495,7 @@ def reverse_posting(difference, *, actor=None, reason='', commit=False):
     return removed
 
 
+@require_postgres_financial_lock
 def resolve_difference(difference, *, kind, counterpart=None, note='', actor=None, commit=False):
     """Offset a posted difference with a real explanation entry.
 

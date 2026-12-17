@@ -1,11 +1,44 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.5
+doc_version: 1.0.17
 last_updated: 2026-12-16
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
 ---
+
+
+> Slice 2 remains incomplete: financial row locks, startup and local file-route guards, SQLite SQL ports and live dual-bind validation remain blockers.
+
+
+> The advisory lock only serializes cooperating writers; most financial paths and other SQLite file maintenance routes remain unported. PostgreSQL remains disabled.
+
+
+> Selected financial views now acquire the cooperative advisory lock; many other financial entry points, startup, maintenance and SQL ports remain blockers to enabling PostgreSQL.
+
+
+> PostgreSQL startup remains disabled. Mid-flow commits and rollbacks can release advisory locks, and internal/background financial writers, startup and SQLite maintenance paths remain incomplete.
+
+
+> PostgreSQL financial write coverage, other mid-request commits, startup/tracking, maintenance and SQL ports remain incomplete; the runtime URL guard remains active.
+
+
+> PostgreSQL bootstrap, remaining financial writer coverage, maintenance guards and SQL ports remain incomplete; advisory marker checks are staged only.
+
+
+> Financial writers lacking complete guard coverage include booking cancellation, GRN edit/recosting, daily reconciliation, loan movements, dispatch edits, internal rebuild/accounting services and repair/import tools. See POSTGRES_DEPLOYMENT_AUDIT.md.
+
+
+> Several previously identified financial views and services are now staged with PostgreSQL guards. Other writers, transaction boundaries, startup and maintenance paths still need a complete audit.
+
+
+> PostgreSQL bootstrap, direct importer, Vercel routing, delivery-specific upload and granular attachment authorization remain unfinished.
+
+
+> Direct importer and Vercel routing are experimental. PostgreSQL bootstrap, duplicate-driver migration, delivery upload integration and live testing remain incomplete.
+
+
+> PostgreSQL startup is enabled experimentally but schema parity, data migration, permissions, cross-bind atomicity, complete lock coverage and live integration remain unverified.
 
 # Known Issues & Tech Debt
 
@@ -47,3 +80,29 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 | 2026-12-16 | KI-015 resolved: account payment edit timestamp drift / `00:00` reset | AI agent (Arena) | CHG-0011 |
 | 2026-12-16 | KI-016 logged: `app/services/entry_seq.py` stamps duplicate `entry_seq` on batched multi-row inserts in one commit | AI agent (Arena) | CHG-0012 |
 | 2026-12-16 | KI-016 resolved: per-flush `session.info` high-water cache prevents duplicate `entry_seq` in batched inserts | AI agent (Arena) | CHG-0013 |
+
+Bill-counter locking SQL is prepared but not validated on PostgreSQL; alternate paths, bootstrap, cross-bind transactions and financial concurrency remain blockers.
+
+| 2026-12-17 | Prepare bill-counter locking; retain PostgreSQL guard | AI agent (Arena) | CHG-0020 |
+
+| 2026-12-17 | Prepare dual-bind config and fail-closed financial lock guard | AI agent (Arena) | CHG-0021 |
+
+| 2026-12-17 | PostgreSQL advisory lock and selected backup route guards | AI agent (Arena) | CHG-0022 |
+
+| 2026-12-17 | Stage PostgreSQL financial lock on selected views | AI agent (Arena) | CHG-0023 |
+
+| 2026-12-17 | Extend staged view locks and audit transaction boundaries | AI agent (Arena) | CHG-0024 |
+
+| 2026-12-17 | Prepare cash-flow and reconciliation transaction safety | AI agent (Arena) | CHG-0025 |
+
+| 2026-12-17 | Block config guard bypass and stage service lock checks | AI agent (Arena) | CHG-0026 |
+
+| 2026-12-17 | Stage PostgreSQL driver upsert and selected maintenance guards | AI agent (Arena) | CHG-0027 |
+
+| 2026-12-17 | Stage named financial guards and SQLite heartbeat check | AI agent (Arena) | CHG-0028 |
+
+| 2026-12-17 | Wire shared photo Storage and signed redirect | AI agent (Arena) | CHG-0029 |
+
+| 2026-12-17 | Prepare experimental direct importer and Vercel routing | AI agent (Arena) | CHG-0030 |
+
+| 2026-12-17 | Enable experimental PostgreSQL bootstrap and delivery photo endpoint | AI agent (Arena) | CHG-0031 |
