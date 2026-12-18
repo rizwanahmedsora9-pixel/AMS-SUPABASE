@@ -1,13 +1,15 @@
 ---
 title: Observability and Operations
-doc_version: 1.0.2
-last_updated: 2026-12-10
+doc_version: 1.0.4
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: logging/metrics/alert/runbook change
 ---
 
 # 16 · Observability & Operations
+
+Online reset waits briefly for PostgreSQL locks, then reports safe, actionable preflight and PostgreSQL error categories; never share connection strings or credentials when reporting failures.
 
 
 > Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.

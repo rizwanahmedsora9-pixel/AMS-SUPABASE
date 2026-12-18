@@ -120,3 +120,42 @@ def test_grn_date_filter_compiles_on_both_dialects():
     statement = select(GRN.id).where(func.date(GRN.date_posted) >= date(2026, 1, 1))
     for dialect in (sqlite.dialect(), postgresql.dialect()):
         assert 'date(' in str(statement.compile(dialect=dialect)).lower()
+
+
+def test_online_reset_failure_messages_are_actionable_and_do_not_leak_secrets():
+    from importlib import import_module
+    from app.services.online_reset import OnlineResetError
+    route = import_module('app.blueprints.misc._wipe_delete_selected_data')
+    friendly = route._online_reset_failure_text
+    assert 'missing' in friendly(OnlineResetError('Tracking tables are missing. No data was deleted.'))
+    for code, expected in [('55P03', 'in use'), ('40P01', 'in use'), ('42501', 'permissions'),
+                           ('2BP01', 'dependency'), ('23503', 'dependency')]:
+        error = SimpleNamespace(orig=SimpleNamespace(pgcode=code))
+        assert expected in friendly(error)
+    secret_error = RuntimeError('postgresql://user:supersecret@invalid/db')
+    assert 'supersecret' not in friendly(secret_error)
+
+
+def test_online_reset_route_explains_safety_block(monkeypatch):
+    from importlib import import_module
+    from flask import Flask
+    from app.services import online_reset
+    route = import_module('app.blueprints.misc._wipe_delete_selected_data')
+    calls = []
+    session = SimpleNamespace(connection=lambda: 'connection', commit=lambda: calls.append('commit'),
+                              rollback=lambda: calls.append('rollback'))
+    monkeypatch.setattr(route, 'current_user', SimpleNamespace(role='admin'))
+    monkeypatch.setattr(route, 'db', SimpleNamespace(engine=SimpleNamespace(dialect=SimpleNamespace(name='postgresql')), session=session))
+    def block(connection):
+        raise online_reset.OnlineResetError('Tracking tables are missing: tasker_task. No data was deleted.')
+    monkeypatch.setattr(online_reset, 'full_reset', block)
+    monkeypatch.setattr(route, 'flash', lambda message, category: calls.append(message))
+    monkeypatch.setattr(route, 'url_for', lambda *args: '/settings')
+    app = Flask(__name__)
+    data = {'online_full_reset': '1', 'confirm_text': 'DELETE ALL DATA',
+            'backup_confirmed': '1', 'writers_stopped': '1'}
+    with app.test_request_context('/delete_selected_data', method='POST', data=data):
+        assert route.delete_selected_data.__wrapped__().status_code == 302
+    assert calls[0] == 'rollback'
+    assert 'tasker_task' in calls[1]
+    assert 'commit' not in calls

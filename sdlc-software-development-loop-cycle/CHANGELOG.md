@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.42
+doc_version: 1.0.44
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,20 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0046 — 2026-12-17 — fix
+
+- **Summary:** Wait briefly for transient PostgreSQL table locks during online reset; retain atomic failure on contention.
+- **Files touched:** online reset service and disposable PostgreSQL tests.
+- **Docs updated:** testing, operations, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0045 — 2026-12-17 — fix
+
+- **Summary:** Explain safe online reset blocking reasons without displaying connection secrets.
+- **Files touched:** reset service, route, tests.
+- **Docs updated:** testing, operations, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0044 — 2026-12-17 — feat
 

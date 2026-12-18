@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import create_engine, inspect, text
 
 from app.services.online_reset import full_reset
+from app.services import online_reset
 from full_db_sync.tracking import TRACKING_TABLES
 
 
@@ -64,7 +65,8 @@ def test_unclassified_reference_blocks_reset(engine):
         assert counts(c) == (1, 1, 1, 1, 1)
 
 
-def test_concurrent_writer_blocks_without_changes(engine):
+def test_concurrent_writer_blocks_without_changes(engine, monkeypatch):
+    monkeypatch.setattr(online_reset, 'LOCK_TIMEOUT_MS', 300)
     with engine.connect() as other:
         other.exec_driver_sql('UPDATE public.client SET id = id')
         with pytest.raises(Exception):
@@ -94,3 +96,40 @@ def test_unclassified_table_without_reference_still_blocks_reset(engine):
             full_reset(c)
     with engine.connect() as c:
         assert counts(c) == (1, 1, 1, 1, 1)
+
+
+def test_missing_tracking_table_names_are_reported(engine):
+    with engine.begin() as c:
+        c.exec_driver_sql('DROP TABLE tracking.tasker_task')
+    with pytest.raises(Exception, match='Tracking tables are missing: tasker_task'):
+        with engine.begin() as c:
+            full_reset(c)
+    with engine.connect() as c:
+        assert c.execute(text('SELECT count(*) FROM public.client')).scalar_one() == 1
+
+
+def test_unrecognized_names_are_bounded_and_safe():
+    from app.services.online_reset import _safe_names
+    names = {'normal_table', 'malicious <script> secret://password'}
+    assert 'normal_table' in _safe_names(names)
+    assert 'secret' not in _safe_names(names)
+
+
+def test_reset_waits_for_transient_lock_to_release(engine, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+
+    monkeypatch.setattr(online_reset, 'LOCK_TIMEOUT_MS', 3000)
+    with engine.connect() as other:
+        other.exec_driver_sql('UPDATE tracking.tasker_setting SET id = id')
+        def do_reset():
+            with engine.begin() as connection:
+                return full_reset(connection)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(do_reset)
+            time.sleep(0.4)
+            assert not pending.done(), 'reset should wait instead of failing immediately'
+            other.rollback()
+            assert pending.result(timeout=10) > 0
+    with engine.connect() as connection:
+        assert counts(connection) == (1, 0, 0, 0, 0)
