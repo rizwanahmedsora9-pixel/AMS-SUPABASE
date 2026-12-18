@@ -64,20 +64,31 @@ def add_user():
         return redirect(url_for('settings'))
     un = request.form.get('username', '').strip()
     raw_pw = str(request.form.get('password') or '').strip()
-    if not raw_pw:
-        raw_pw = os.environ.get('DEFAULT_TENANT_USER_PASSWORD', 'User@12345')
-    pw = generate_password_hash(raw_pw)
     rl = request.form.get('role', 'user')
 
     if not un:
         flash('Username is required', 'danger')
         return redirect(url_for('settings'))
-    if un.strip().lower() in ('admin', 'root'):
-        flash('Admin is built into the app and cannot be created again.', 'danger')
+    if un.lower() == 'root':
+        flash('The root username is reserved.', 'danger')
         return redirect(url_for('settings'))
-    if User.query.filter_by(username=un).first():
+    # Serialize app-side PostgreSQL creations before the case-insensitive
+    # lookup; the advisory lock is released with commit or rollback.
+    if db.session.get_bind().dialect.name == 'postgresql':
+        db.session.execute(text("SELECT pg_advisory_xact_lock(hashtext('ams_user_create'))"))
+    if User.query.filter(func.lower(func.trim(User.username)) == un.lower()).first():
         flash('Username already exists', 'danger')
     else:
+        # PostgreSQL uses a pre-provisioned database; unlike the SQLite
+        # bootstrap it does not automatically create the named Admin account.
+        if un.lower() == 'admin':
+            if not raw_pw:
+                flash('Enter a password for the Admin account.', 'danger')
+                return redirect(url_for('settings'))
+            rl = 'admin'
+        if not raw_pw:
+            raw_pw = os.environ.get('DEFAULT_TENANT_USER_PASSWORD', 'User@12345')
+        pw = generate_password_hash(raw_pw)
         permission_values = _permissions_from_request_form()
         restrict_backdated_grn_edit = ('restrict_backdated_edit' in request.form)
         access_mode = (request.form.get('access_mode') or 'read_write').strip().lower()
@@ -98,7 +109,7 @@ def add_user():
                      **permission_values)
         db.session.add(new_u)
         db.session.commit()
-        flash(f'User created. Login: {un} / {raw_pw}', 'success')
+        flash(f'User created. Login: {un}', 'success')
     return redirect(url_for('settings'))
 
 

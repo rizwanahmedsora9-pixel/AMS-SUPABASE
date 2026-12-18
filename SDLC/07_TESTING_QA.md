@@ -182,3 +182,6 @@ Disposable PostgreSQL tests cover both transient lock release and timeout rollba
 2026-12-18 · Verify complete user records remain unchanged before committing online reset · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 Disposable PostgreSQL tests cover multiple full user records and rollback when a user is unexpectedly changed during reset.
+2026-12-18 · Allow an existing administrator to create a missing Admin account safely · working branch · 02_SRS.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md
+
+User-creation tests cover missing Admin creation, forced administrator role, explicit password, duplicate names and non-admin rejection.

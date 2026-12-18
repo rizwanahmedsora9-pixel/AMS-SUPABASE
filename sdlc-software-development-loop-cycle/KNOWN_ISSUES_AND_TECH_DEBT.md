@@ -1,6 +1,6 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.29
+doc_version: 1.0.30
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -9,6 +9,8 @@ update_triggers: bug/debt found or resolved
 
 
 > A reported online reset failed immediately on a tracking table lock. The reset now waits briefly for transient locks; the fix still needs verification against the user’s Supabase project and persistent contention will block it.
+
+> The previous unconditional Admin-name block prevented creation when the account was absent; corrected with existing-admin authorization and an explicit password. PostgreSQL live verification remains pending.
 
 > A user reported missing accounts after online reset; the live cause remains unverified. Reset now checks all user rows against a transaction-local snapshot before commit.
 
