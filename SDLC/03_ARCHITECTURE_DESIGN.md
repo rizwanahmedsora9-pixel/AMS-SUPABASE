@@ -150,3 +150,8 @@ Runtime uses the PostgreSQL factory and refuses missing `DATABASE_URL`; isolated
 2026-12-18 · Verify complete user records remain unchanged before committing online reset · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 Online full reset locks users and compares complete user rows to a transaction-local PostgreSQL snapshot before allowing commit; a mismatch aborts the reset.
+2026-12-18 · Add read-only administrator preview for PostgreSQL migration manifests and history · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+The PostgreSQL request gate checks a checksummed ordered migration manifest, serializes pending updates with a transaction advisory lock, and records transactional history in ams_migration.history. The initial empty history does not prove an existing schema matches.
+
+2026-12-17 · Implement transactional PostgreSQL update gate and administrator approval · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

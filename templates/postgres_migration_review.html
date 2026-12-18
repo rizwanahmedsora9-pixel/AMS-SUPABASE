@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Online database updates</title>
+<style>body{font:16px system-ui;background:#101827;color:#f5f7fc;margin:2rem auto;max-width:850px;padding:0 1rem}section{padding:1rem;background:#202c40;border-radius:8px;margin:1rem 0}pre{overflow:auto;white-space:pre-wrap;background:#101827;padding:1rem}button,input{font:inherit;padding:.6rem}label{display:block;margin:.8rem 0}.warning{color:#ffd479}</style></head>
+<body><h1>Online database updates</h1>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<p class="warning">{{ message }}</p>{% endfor %}{% endwith %}
+{% if error %}<p class="warning">{{ error }}</p>{% endif %}
+{% if status %}
+  {% if status.pending %}
+    <p class="warning">Normal app use is paused until an administrator reviews the next update. Keep a verified backup and stop other writers first.</p>
+    {% for item in status.pending %}<section><h2>{{ item.id }} — {{ item.description }}</h2>
+      <p>{{ 'Administrator approval required' if item.risk == 'approval_required' else 'Automatic safe addition (runs after earlier updates)' }}</p>
+      <details><summary>Show reviewed database change</summary><pre>{{ item.sql }}</pre></details>
+      {% if loop.first and item.risk == 'approval_required' %}
+      <form method="post" action="{{ url_for('postgres_migration_review.approve_update') }}">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><input type="hidden" name="migration_id" value="{{ item.id }}"><input type="hidden" name="checksum" value="{{ item.checksum }}">
+        <label><input type="checkbox" name="backup_confirmed" value="1" required> I verified a restorable backup and stopped other writers.</label>
+        <label>Type APPLY UPDATE <input name="confirm_text" pattern="APPLY UPDATE" required autocomplete="off"></label>
+        <button type="submit" onclick="return confirm('Apply this database update?')">Approve and apply this update</button>
+      </form>{% endif %}</section>{% endfor %}
+  {% else %}<p>No pending reviewed updates. This does not verify every aspect of the database schema.</p><p><a href="/" style="color:#ffd479">Continue to app</a></p>{% endif %}
+{% endif %}</body></html>

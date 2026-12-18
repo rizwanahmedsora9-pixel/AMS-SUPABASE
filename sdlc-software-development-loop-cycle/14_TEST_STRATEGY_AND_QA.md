@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.36
+doc_version: 1.0.37
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -224,3 +224,5 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 Disposable PostgreSQL reset tests check full multi-user row preservation and rollback on unexpected user mutation.
 
 User-creation regression tests cover absent Admin, case-insensitive duplicates, role, password, reserved root and unauthorized attempts.
+
+Disposable PostgreSQL tests cover automatic DDL, rollback, RLS and grants, serialized concurrency, exact approvals, request gating, CSRF, history conflicts and reset preservation. Live Supabase behavior is not yet verified.

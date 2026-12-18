@@ -1,6 +1,6 @@
 ---
 title: UI/UX Design System
-doc_version: 1.0.14
+doc_version: 1.0.15
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: screen/component/design-token/navigation change
 ---
 
 # 10 · UI/UX Design System
+
+Administrators review the next pending online update in Settings and explicitly approve supported destructive changes after confirming a backup; normal use is paused while approval is pending.
 
 > Settings offers online full reset with backup, stopped-writer and typed confirmations; users and table structures remain, while settings, recovery codes and history are cleared; selective online reset is not yet available.
 

@@ -185,3 +185,8 @@ Disposable PostgreSQL tests cover multiple full user records and rollback when a
 2026-12-18 · Allow an existing administrator to create a missing Admin account safely · working branch · 02_SRS.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md
 
 User-creation tests cover missing Admin creation, forced administrator role, explicit password, duplicate names and non-admin rejection.
+2026-12-18 · Add read-only administrator preview for PostgreSQL migration manifests and history · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Disposable PostgreSQL tests exercise automatic updates, RLS/grants, transactional rollback, concurrent execution, approval, request gating, CSRF and reset-history preservation. Live Supabase testing is still needed.
+
+2026-12-17 · Implement transactional PostgreSQL update gate and administrator approval · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

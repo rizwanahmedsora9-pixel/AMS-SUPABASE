@@ -116,3 +116,7 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Build/Test: enforce full user-record preservation in online reset before commit | AI agent (Arena) | CHG-0047 |
 
 | 2026-12-17 | Diagnose/Build/Test: permit safe creation of missing Admin account | AI agent (Arena) | CHG-0048 |
+
+| 2026-12-17 | Design/Build/Test: add read-only online migration review; defer execution and approval until safe design is complete | AI agent (Arena) | CHG-0049 |
+
+| 2026-12-17 | Design/Build/Test: transactional reviewed migrations with approval gate; live Supabase validation pending | AI agent (Arena) | CHG-0050 |
