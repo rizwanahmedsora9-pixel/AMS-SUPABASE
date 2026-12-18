@@ -1,7 +1,7 @@
 ---
 title: API and Interface Specification
-doc_version: 1.0.6
-last_updated: 2026-12-16
+doc_version: 1.0.7
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: endpoint/route/CLI/webhook/event contract change
@@ -13,6 +13,9 @@ update_triggers: endpoint/route/CLI/webhook/event contract change
 `app.url_map` (matches `../SDLC/05_API_ROUTES.md` count). This doc specifies the
 *contract families*; the exhaustive per-route inventory is `tools/urlmap.txt`
 (619 lines, generated) — regenerate after route changes (snippet in §6).
+
+
+> GET/POST /import_export/sqlite-supabase is admin-only, CSRF-protected and read-only apart from standard request/activity logging. It returns HTML and deletes its temporary uploads.
 
 ## 1. Interface surfaces
 
@@ -142,3 +145,5 @@ PY
 | 2026-12-14 | Payment Promises API now returns JSON 401 to unauthenticated calls; board client handles non-JSON responses safely | AI agent (Arena) | CHG-0009 |
 | 2026-12-16 | Documented cancellation selection, effective allocation guard and revert contracts | AI agent (Arena) | CHG-0010 |
 | 2026-12-16 | Account payment `/data` endpoints return `%Y-%m-%dT%H:%M` in `date` | AI agent (Arena) | CHG-0011 |
+
+| 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |

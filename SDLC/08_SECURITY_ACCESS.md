@@ -64,3 +64,7 @@
 Signed photo redirects require login and an existing linked record but inherit the upload endpoint's broad logged-in-user access rather than record-specific authorization. Expiring URLs are not stored.
 
 2026-12-17 · Wire shared photo Storage preparation · Arena agent · SDLC/08_SECURITY_ACCESS.md
+
+Only admins may access SQLite backup preview; uploads use a request-scoped private temporary directory, are size-limited by the application, and are removed on completion. Normal activity logs may still be written.
+
+2026-12-17 · Add read-only SQLite backup preview · Arena agent · 08_SECURITY_ACCESS.md

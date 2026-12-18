@@ -523,6 +523,17 @@ SIDEBAR_LINKS: Tuple[NavLink, ...] = (
         description="Excel import / export and data lab.",
     ),
     NavLink(
+        key="sqlite_supabase_preview",
+        label="SQLite to Supabase",
+        icon="bi-database-up",
+        endpoint="import_export.sqlite_supabase_preview",
+        fallback_url="/import_export/sqlite-supabase",
+        exact=("/import_export/sqlite-supabase",),
+        perm=lambda can, user: getattr(user, "role", None) == "admin" and can("can_import_export"),
+        default_category="system",
+        description="Read-only SQLite backup preview for a future Supabase import.",
+    ),
+    NavLink(
         key="legacy_migration",
         label="Legacy Data Migration",
         icon="bi-database-gear",

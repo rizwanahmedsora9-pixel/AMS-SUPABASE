@@ -79,3 +79,7 @@
 - 2026-12-16 · Accounts client/supplier payment modals switched to `datetime-local` ("Transaction Date & Time") so editing never resets the time to `00:00` · arena/7a7f08c8-amsv6 — CHG-0011 · 06_UX_UI_FLOWS.md
 - 2026-12-16 · `/payments` Customer and Supplier tables now list entries by permanent `#` (`entry_seq`) descending (newest on top, NULLs last); removed stray duplicate `<td class="ps-4">` before `#` cell and corrected empty-state `colspan` (`8` customer / `7` supplier) · arena/7a7f08c8-amsv6 — CHG-0012 · 06_UX_UI_FLOWS.md
 - 2026-12-16 · Option A chronology rollout: `/bookings`, `/pending_bills`, `/direct_sales`, `/grn` (incl. `/edit_grn` & `/export_grn`), and `/material_returns` now order by `entry_seq DESC, id DESC` (NULLs last); `client_movement_rows()` aligned to `ASC` + `id ASC` to match `/client_ledger/<id>`; fixed `colspan` (`pending_bills` 9, `material_returns` 9, `grn_wizard` 13) and added empty row to `bookings.html` (`10`) · arena/7a7f08c8-amsv6 — CHG-0013 · 06_UX_UI_FLOWS.md
+
+SQLite to Supabase lets an administrator preview append or replace intent and optionally select a tracking backup. UI clearly marks both write operations unavailable.
+
+2026-12-17 · Add read-only SQLite backup preview · Arena agent · 06_UX_UI_FLOWS.md

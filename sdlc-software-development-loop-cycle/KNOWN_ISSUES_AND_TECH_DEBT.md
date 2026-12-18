@@ -1,7 +1,7 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.21
-last_updated: 2026-12-16
+doc_version: 1.0.22
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
@@ -51,6 +51,9 @@ update_triggers: bug/debt found or resolved
 
 
 > Documentation is grouped by purpose under `docs/`; root runtime and migration commands retain their existing paths. Historical records may refer to earlier locations.
+
+
+> Requested PostgreSQL append and full replace are NOT implemented. Source preview does not detect target conflicts or prove import compatibility. Safe recovery, concurrency, sequences and large-upload hosting remain unresolved.
 
 # Known Issues & Tech Debt
 
@@ -126,3 +129,5 @@ Bill-counter locking SQL is prepared but not validated on PostgreSQL; alternate 
 | 2026-12-17 | Remove historical snapshot and audit reports | AI agent (Arena) | CHG-0034 |
 
 | 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |
+
+| 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |

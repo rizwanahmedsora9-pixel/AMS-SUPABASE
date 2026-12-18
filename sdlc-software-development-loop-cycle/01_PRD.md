@@ -1,7 +1,7 @@
 ---
 title: Product Requirements Document (reverse-engineered)
-doc_version: 1.0.0
-last_updated: 2026-12-10
+doc_version: 1.0.1
+last_updated: 2026-12-17
 owner: UNVERIFIED (shop owner = de facto product owner, INFERRED)
 status: living
 update_triggers: feature/requirement/scope change
@@ -12,6 +12,9 @@ update_triggers: feature/requirement/scope change
 > Reverse-engineered from code on 2026-12-10. Confidence tags on claims:
 > `VERIFIED` (in code/config), `INFERRED` (reasoned from evidence), `UNVERIFIED` (needs a human).
 > Older narrative PRD: [`../SDLC/01_PRD.md`](../SDLC/01_PRD.md).
+
+
+> SQLite to Supabase is a preview-only admin page. Requested append and replace remain unimplemented.
 
 ## 1. Overview
 
@@ -127,3 +130,5 @@ optional PDF (weasyprint stack), pandas, cryptography — see [11_TECH_STACK](11
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-10 | PRD reverse-engineered from code, release metadata, plans | AI agent (Arena) | CHG-0001 |
+
+| 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |

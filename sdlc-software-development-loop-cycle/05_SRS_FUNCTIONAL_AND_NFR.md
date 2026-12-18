@@ -1,7 +1,7 @@
 ---
 title: SRS — Functional and Non-Functional Requirements
-doc_version: 1.0.1
-last_updated: 2026-12-16
+doc_version: 1.0.2
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: requirement change (new/changed FR or NFR)
@@ -12,6 +12,9 @@ update_triggers: requirement change (new/changed FR or NFR)
 IDs: FR-xxx functional, NFR-xxx non-functional. Traceability matrix:
 [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md). Status: `Implemented`,
 `Partial`, `Planned`, `Disabled`.
+
+
+> The preview reads uploaded SQLite backups, supports optional separate tracking file and lists source counts; it must not modify target records.
 
 ## 1. Functional requirements
 
@@ -113,3 +116,5 @@ IDs: FR-xxx functional, NFR-xxx non-functional. Traceability matrix:
 |------|--------|----|-------------------------|
 | 2026-12-10 | FR/NFR set reverse-engineered (59 FR + 10 NFR) | AI agent (Arena) | CHG-0001 |
 | 2026-12-16 | Clarified booking cancellation and booked-return availability requirements | AI agent (Arena) | CHG-0010 |
+
+| 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |

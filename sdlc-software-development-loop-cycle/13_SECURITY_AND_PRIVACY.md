@@ -1,6 +1,6 @@
 ---
 title: Security and Privacy
-doc_version: 1.0.3
+doc_version: 1.0.4
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -20,6 +20,9 @@ Threat model: internet-facing (PA free tier) shop ERP with money data, LAN yard 
 
 
 > Storage redirect requires authentication and record linkage but inherits broad upload-route authorization, not record-level authorization; signed URLs are temporary.
+
+
+> Backup preview requires admin, temporary private request directory and application upload-size limit; it does not validate destination schema or make business writes.
 
 ## 1. Controls (VERIFIED)
 
@@ -93,3 +96,5 @@ configured SMTP (`LOCAL_RUN.md`). Data residency = the PA instance disk + email 
 | 2026-12-17 | Private photo-storage preparation and bill-counter migration audit | AI agent (Arena) | CHG-0019 |
 
 | 2026-12-17 | Wire shared photo Storage and signed redirect | AI agent (Arena) | CHG-0029 |
+
+| 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |

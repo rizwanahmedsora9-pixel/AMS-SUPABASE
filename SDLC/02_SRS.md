@@ -121,3 +121,7 @@
 
 - 2026-12-10 · Document created from recursive app study · arena/cad15de0-amsv6 · (initial)
 - 2026-12-16 · Booking cancellation and exact-lot revert clarified · arena/b378969f-amsv6 — CHG-0010 · 02_SRS.md
+
+The SQLite-to-Supabase preview accepts a required main and optional separate tracking file, validates local SQLite input and displays row counts. It does not import records or check destination conflicts.
+
+2026-12-17 · Add read-only SQLite backup preview · Arena agent · 02_SRS.md

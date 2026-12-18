@@ -77,3 +77,7 @@ print(len(rules))
 - 2026-12-10 · Document created; inventory measured live: 666 routes / 20 groups · arena/cad15de0-amsv6 · (initial)
 - 2026-12-16 · Cancellation selection and exact-lot revert contracts documented · arena/b378969f-amsv6 — CHG-0010 · 05_API_ROUTES.md
 - 2026-12-16 · Accounts client/supplier payment `/data` endpoints return `%Y-%m-%dT%H:%M` in `date` to prevent edit timestamp truncation · arena/7a7f08c8-amsv6 — CHG-0011 · 05_API_ROUTES.md
+
+GET/POST /import_export/sqlite-supabase is admin-only and requires the normal CSRF token on POST; it inspects temporary uploads and cannot write imported records.
+
+2026-12-17 · Add read-only SQLite backup preview · Arena agent · 05_API_ROUTES.md

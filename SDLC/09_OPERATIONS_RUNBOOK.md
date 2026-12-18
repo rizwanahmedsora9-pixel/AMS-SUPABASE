@@ -149,3 +149,7 @@ Operational guides now live in `docs/operations/`; PostgreSQL/Supabase preparati
 Historical release metadata is grouped under `docs/history/releases/`, old audit evidence under `archives/audits/`, and old release packages under `archives/releases/`. Migration guidance is at `docs/migration/MIGRATION_STEPS.md`. Historical scripts and manifests may refer to previous locations and require review before use.
 
 2026-12-17 · Organize historical artifacts and release metadata · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
+
+The SQLite to Supabase page is preview-only. It is not a restore or append facility. Destination checks, secure maintenance mode, rollback, concurrency, schema parity and actual PostgreSQL imports remain unimplemented.
+
+2026-12-17 · Add read-only SQLite backup preview · Arena agent · 09_OPERATIONS_RUNBOOK.md

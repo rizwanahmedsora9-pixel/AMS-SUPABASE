@@ -1,7 +1,7 @@
 ---
 title: UI/UX Design System
-doc_version: 1.0.8
-last_updated: 2026-12-16
+doc_version: 1.0.9
+last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: screen/component/design-token/navigation change
@@ -11,6 +11,9 @@ update_triggers: screen/component/design-token/navigation change
 
 Server-rendered Jinja + Bootstrap 5.3 + vanilla JS. No SPA, no build step.
 153 templates, 25 first-party JS/CSS files (measured 2026-12-10).
+
+
+> Admin sidebar adds SQLite to Supabase: preview-only file selection, append/replace intent and optional tracking, with explicit no-import warning.
 
 ## 1. Navigation map (data-driven)
 
@@ -118,3 +121,5 @@ Theme switch: `static/theme.js` + `sidebar_settings.js`.
 | 2026-12-16 | Accounts client/supplier payment modals switched from `date` to `datetime-local` | AI agent (Arena) | CHG-0011 |
 | 2026-12-16 | `/payments` Customer and Supplier tables order by `#` (`entry_seq`) DESC (newest on top); fixed stray `<td class="ps-4">` and empty-state `colspan` (`8`/`7`) | AI agent (Arena) | CHG-0012 |
 | 2026-12-16 | All `#`-numbered entry lists (`/bookings`, `/pending_bills`, `/direct_sales`, `/grn` + `/edit_grn`, `/material_returns`) standardized to `entry_seq DESC` (NULLs last); fixed `colspan` (`pending_bills` 9, `material_returns` 9, `grn_wizard` 13) + `bookings.html` empty row (`10`) | AI agent (Arena) | CHG-0013 |
+
+| 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |

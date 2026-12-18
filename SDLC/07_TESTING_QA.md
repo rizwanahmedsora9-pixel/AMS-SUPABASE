@@ -160,3 +160,7 @@ Repository documentation paths were reorganized without moving executable entry 
 After grouping historical artifacts, targeted startup, storage, migration and booking tests passed. The logs self-check excludes archives, backups and virtual environments from its temporary copy.
 
 2026-12-17 · Organize historical artifacts and release metadata · Arena agent · SDLC/07_TESTING_QA.md
+
+Focused tests cover SQLite validation, row counts, optional tracking, admin access and the preview-only UI. They do not validate PostgreSQL append or replace.
+
+2026-12-17 · Add read-only SQLite backup preview · Arena agent · 07_TESTING_QA.md
