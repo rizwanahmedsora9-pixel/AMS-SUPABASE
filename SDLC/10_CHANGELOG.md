@@ -98,3 +98,4 @@
 2026-12-18 · Report safe actionable reasons when online reset is blocked · working branch · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-18 · Wait briefly for transient PostgreSQL reset locks while retaining rollback on timeout · working branch · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-18 · Verify complete user records remain unchanged before committing online reset · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Allow an existing administrator to create a missing Admin account safely · working branch · 02_SRS.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md

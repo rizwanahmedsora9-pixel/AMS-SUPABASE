@@ -1,6 +1,6 @@
 ---
 title: Security and Privacy
-doc_version: 1.0.4
+doc_version: 1.0.5
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living

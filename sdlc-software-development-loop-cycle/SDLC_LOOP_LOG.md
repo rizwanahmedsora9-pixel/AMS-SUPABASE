@@ -114,3 +114,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Diagnose/Build/Test: wait for transient tracking locks during reset; persistent contention remains fail-closed | AI agent (Arena) | CHG-0046 |
 
 | 2026-12-17 | Build/Test: enforce full user-record preservation in online reset before commit | AI agent (Arena) | CHG-0047 |
+
+| 2026-12-17 | Diagnose/Build/Test: permit safe creation of missing Admin account | AI agent (Arena) | CHG-0048 |

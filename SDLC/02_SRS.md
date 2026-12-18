@@ -125,3 +125,6 @@
 The SQLite-to-Supabase preview accepts a required main and optional separate tracking file, validates local SQLite input and displays row counts. It does not import records or check destination conflicts.
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 02_SRS.md
+2026-12-18 · Allow an existing administrator to create a missing Admin account safely · working branch · 02_SRS.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md
+
+An authenticated administrator may create the missing Admin username with an explicit password; existing names are checked case-insensitively and root remains reserved.

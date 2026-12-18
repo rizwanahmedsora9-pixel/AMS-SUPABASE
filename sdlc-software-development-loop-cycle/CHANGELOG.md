@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.45
+doc_version: 1.0.46
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0048 — 2026-12-17 — fix
+
+- **Summary:** Permit creation of an absent Admin account by an existing administrator, with explicit password and duplicate protection.
+- **Files touched:** user settings route, template and regression tests.
+- **Docs updated:** security, testing, requirements, known issues and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0047 — 2026-12-17 — fix
 

@@ -68,3 +68,6 @@ Signed photo redirects require login and an existing linked record but inherit t
 Only admins may access SQLite backup preview; uploads use a request-scoped private temporary directory, are size-limited by the application, and are removed on completion. Normal activity logs may still be written.
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 08_SECURITY_ACCESS.md
+2026-12-18 · Allow an existing administrator to create a missing Admin account safely · working branch · 02_SRS.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md
+
+Only administrators may create Admin; its password must be supplied and is not echoed in the success message. The root name remains reserved.
