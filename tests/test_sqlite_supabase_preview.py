@@ -48,6 +48,7 @@ def test_preview_route_requires_login_and_renders_read_only(tmp_path, monkeypatc
             'mode': 'replace', 'main_file': (io.BytesIO(f.read()), 'source.db'),
         }, content_type='multipart/form-data')
     assert response.status_code == 200
+    assert b'SQLite to Online' in response.data
     assert b'No business records were imported or replaced' in response.data
     assert b'not selected; it would be left unchanged' in response.data
     assert b'Append and replace execution are not implemented' in response.data
@@ -81,5 +82,6 @@ def test_sidebar_entry_is_restricted_to_admin():
     from app.services.sidebar_nav import LINK_BY_KEY
     from types import SimpleNamespace
     item = LINK_BY_KEY['sqlite_supabase_preview']
+    assert item.label == 'SQLite to Online'
     assert item.allowed(lambda permission: True, SimpleNamespace(role='admin'))
     assert not item.allowed(lambda permission: True, SimpleNamespace(role='user'))

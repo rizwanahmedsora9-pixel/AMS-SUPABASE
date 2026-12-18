@@ -137,6 +137,7 @@ stays stable; roadmap changes append to both files.
 
 - 2026-12-10 · Document created from recursive app study (v6.0 / schema v44) · arena/cad15de0-amsv6 · (initial)
 
-A new admin-only SQLite to Supabase sidebar page is a read-only preview. Append and replacement execution remain unimplemented; tracking backup selection is optional.
+A new admin-only SQLite to Online sidebar page is a read-only preview. Append and replacement execution remain unimplemented; tracking backup selection is optional.
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 01_PRD.md
+2026-12-18 · Rename SQLite backup preview to SQLite to Online · working branch · 01_PRD.md, 06_UX_UI_FLOWS.md, 09_OPERATIONS_RUNBOOK.md

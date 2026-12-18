@@ -1,6 +1,6 @@
 ---
 title: UI/UX Design System
-doc_version: 1.0.9
+doc_version: 1.0.10
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -13,7 +13,7 @@ Server-rendered Jinja + Bootstrap 5.3 + vanilla JS. No SPA, no build step.
 153 templates, 25 first-party JS/CSS files (measured 2026-12-10).
 
 
-> Admin sidebar adds SQLite to Supabase: preview-only file selection, append/replace intent and optional tracking, with explicit no-import warning.
+> Admin sidebar adds SQLite to Online: preview-only file selection, append/replace intent and optional tracking, with explicit no-import warning.
 
 ## 1. Navigation map (data-driven)
 

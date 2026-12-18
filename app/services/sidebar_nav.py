@@ -524,7 +524,7 @@ SIDEBAR_LINKS: Tuple[NavLink, ...] = (
     ),
     NavLink(
         key="sqlite_supabase_preview",
-        label="SQLite to Supabase",
+        label="SQLite to Online",
         icon="bi-database-up",
         endpoint="import_export.sqlite_supabase_preview",
         fallback_url="/import_export/sqlite-supabase",
