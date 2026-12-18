@@ -164,3 +164,6 @@ After grouping historical artifacts, targeted startup, storage, migration and bo
 Focused tests cover SQLite validation, row counts, optional tracking, admin access and the preview-only UI. They do not validate PostgreSQL append or replace.
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 07_TESTING_QA.md
+2026-12-18 · Require PostgreSQL DATABASE_URL at runtime; load local .env without SQLite fallback · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Startup safety tests cover missing, blank and invalid database URLs and test-only SQLite isolation.

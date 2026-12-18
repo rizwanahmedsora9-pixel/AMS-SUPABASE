@@ -1,6 +1,6 @@
 ---
 title: Config, Environment and Secrets Map
-doc_version: 1.0.4
+doc_version: 1.0.5
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -17,7 +17,7 @@ tools/, wsgi.py, main.py) on 2026-12-10: **46 distinct variables**.
 > The optional `supabase_client.py` reads `SUPABASE_URL` and server-side `SUPABASE_KEY` from the environment or `.env`. These do not switch the runtime away from SQLite.
 
 
-> If `DATABASE_URL` is nonempty, the factory fails before creating SQLite files because PostgreSQL runtime support is not implemented.
+> Normal runtime requires a PostgreSQL `DATABASE_URL`; missing or blank values fail without opening SQLite. `main.py` loads the project-root `.env`, without overriding existing environment variables. Explicit isolated test fixtures may use SQLite.
 
 
 > DATABASE_URL is accepted for the experimental PostgreSQL factory; SECRET_KEY is required and Vercel uses NullPool. No live deployment has been tested.

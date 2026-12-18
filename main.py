@@ -8,11 +8,16 @@ This file is only:
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
-# The local development server is the one web process that is allowed to run the
-# scheduled maintenance/reconcile threads (a deployed WSGI worker is not -- see
-# wsgi.py).  Set before the app factory is imported.
-os.environ.setdefault("AMS_ENABLE_BACKGROUND_WORKERS", "1")
+from dotenv import load_dotenv
+
+# Load the local project configuration without overriding explicitly supplied
+# process variables. Never print the contents: DATABASE_URL contains credentials.
+load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+
+# PostgreSQL web processes must not run the SQLite-oriented worker jobs.
+os.environ.setdefault("AMS_ENABLE_BACKGROUND_WORKERS", "0")
 
 from app import create_app
 

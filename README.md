@@ -1,8 +1,13 @@
 # amsv6
 
 AMS v6 — single-store building-materials trading ERP (schema v44).
-SQLite is the established runtime. PostgreSQL/Supabase support is experimental
-and must be validated on disposable staging data before business use.
+Normal runtime requires `DATABASE_URL` pointing to PostgreSQL/Supabase; it never
+falls back to SQLite. Supabase support remains experimental and must be
+validated on disposable staging data before business use.
+
+For local Windows use, put `DATABASE_URL` in the project-root `.env` (see
+`.env.example`) and run `python main.py`. Existing environment variables take
+precedence. Keep your SQLite backups unchanged for migration and recovery.
 
 ## Find your way around
 

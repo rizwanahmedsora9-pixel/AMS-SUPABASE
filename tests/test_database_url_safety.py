@@ -56,7 +56,53 @@ assert b'server logs' in body
 def test_config_override_cannot_bypass_startup_guard(tmp_path, monkeypatch, override):
     monkeypatch.delenv('DATABASE_URL', raising=False)
     instance = tmp_path / 'must-not-exist'
-    with pytest.raises(RuntimeError, match='Set DATABASE_URL') as error:
+    with pytest.raises(RuntimeError, match='DATABASE_URL is required') as error:
         create_app({'INSTANCE_PATH': str(instance), **override})
     assert 'secret' not in str(error.value)
     assert not instance.exists()
+
+
+@pytest.mark.parametrize('value', [None, '', '   '])
+def test_missing_database_url_fails_before_creating_sqlite_files(tmp_path, monkeypatch, value):
+    if value is None:
+        monkeypatch.delenv('DATABASE_URL', raising=False)
+    else:
+        monkeypatch.setenv('DATABASE_URL', value)
+    instance = tmp_path / 'not-created'
+    db_file = tmp_path / 'must-not-create.db'
+    monkeypatch.setenv('APP_DB_PATH', str(db_file))
+    with pytest.raises(RuntimeError, match='DATABASE_URL is required'):
+        create_app({'INSTANCE_PATH': str(instance)})
+    assert not instance.exists()
+    assert not db_file.exists()
+
+
+def test_explicit_testing_config_can_still_use_isolated_sqlite(tmp_path, monkeypatch):
+    monkeypatch.delenv('DATABASE_URL', raising=False)
+    monkeypatch.setenv('APP_DB_PATH', str(tmp_path / 'test.db'))
+    monkeypatch.setenv('TRACKING_DB_PATH', str(tmp_path / 'tracking.db'))
+    monkeypatch.setenv('SECRET_KEY', 'test-only-secret')
+    app = create_app({'TESTING': True, 'INSTANCE_PATH': str(tmp_path / 'instance'),
+                      'ENABLE_BACKGROUND_WORKERS': False})
+    from models import db
+    with app.app_context():
+        assert db.engine.dialect.name == 'sqlite'
+        assert db.engines['tracking'].dialect.name == 'sqlite'
+
+
+def test_invalid_database_url_never_falls_back_to_sqlite(tmp_path, monkeypatch):
+    monkeypatch.setenv('DATABASE_URL', 'sqlite:///not-allowed.db')
+    monkeypatch.setenv('SECRET_KEY', 'test-only-secret')
+    instance = tmp_path / 'not-created'
+    with pytest.raises(ValueError, match='DATABASE_URL must use PostgreSQL'):
+        create_app({'INSTANCE_PATH': str(instance)})
+    assert not instance.exists()
+    assert not (tmp_path / 'not-allowed.db').exists()
+
+
+def test_testing_config_cannot_use_remote_override_without_database_url(tmp_path, monkeypatch):
+    monkeypatch.delenv('DATABASE_URL', raising=False)
+    with pytest.raises(RuntimeError, match='Set DATABASE_URL'):
+        create_app({'TESTING': True, 'INSTANCE_PATH': str(tmp_path / 'absent'),
+                    'SQLALCHEMY_DATABASE_URI': 'postgresql://secret@invalid/database'})
+    assert not (tmp_path / 'absent').exists()

@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.36
+doc_version: 1.0.37
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0039 — 2026-12-17 — fix
+
+- **Summary:** Require PostgreSQL configuration at runtime; load local `.env` and prevent SQLite fallback.
+- **Files touched:** application factory, entrypoints and startup tests.
+- **Docs updated:** configuration, operations, architecture, testing and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0038 — 2026-12-17 — feat
 
