@@ -179,3 +179,6 @@ Reset diagnostics tests cover safe errors, redaction, missing tracking tables an
 2026-12-18 · Wait briefly for transient PostgreSQL reset locks while retaining rollback on timeout · working branch · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 Disposable PostgreSQL tests cover both transient lock release and timeout rollback.
+2026-12-18 · Verify complete user records remain unchanged before committing online reset · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Disposable PostgreSQL tests cover multiple full user records and rollback when a user is unexpectedly changed during reset.

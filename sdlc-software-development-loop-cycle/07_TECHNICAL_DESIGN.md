@@ -1,13 +1,15 @@
 ---
 title: Technical Design
-doc_version: 1.0.20
+doc_version: 1.0.21
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: module design/algorithm/sequence change
 ---
 
-# 07 · Technical Design (module-by-module)
+# 07 · Technical Design
+
+Online full reset compares complete user rows against a transaction-local PostgreSQL snapshot before commit; discrepancies abort the whole transaction. (module-by-module)
 
 Companion to [06_SYSTEM_ARCHITECTURE](06_SYSTEM_ARCHITECTURE.md). Key algorithms,
 sequences and module internals. All `VERIFIED` unless tagged.

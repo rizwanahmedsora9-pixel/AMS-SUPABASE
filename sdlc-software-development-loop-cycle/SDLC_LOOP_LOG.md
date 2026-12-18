@@ -112,3 +112,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Monitor/Build/Test: expose safe reasons for blocked reset while retaining fail-closed behavior | AI agent (Arena) | CHG-0045 |
 
 | 2026-12-17 | Diagnose/Build/Test: wait for transient tracking locks during reset; persistent contention remains fail-closed | AI agent (Arena) | CHG-0046 |
+
+| 2026-12-17 | Build/Test: enforce full user-record preservation in online reset before commit | AI agent (Arena) | CHG-0047 |

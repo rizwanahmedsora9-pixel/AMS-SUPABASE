@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.34
+doc_version: 1.0.35
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -220,3 +220,5 @@ JS tests: plain Node-style files under `tests/js/` + `test_payment_promises_sire
 | 2026-12-17 | Organize historical artifacts and metadata | AI agent (Arena) | CHG-0037 |
 
 | 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |
+
+Disposable PostgreSQL reset tests check full multi-user row preservation and rollback on unexpected user mutation.

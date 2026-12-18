@@ -1,6 +1,6 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.28
+doc_version: 1.0.29
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -9,6 +9,8 @@ update_triggers: bug/debt found or resolved
 
 
 > A reported online reset failed immediately on a tracking table lock. The reset now waits briefly for transient locks; the fix still needs verification against the user’s Supabase project and persistent contention will block it.
+
+> A user reported missing accounts after online reset; the live cause remains unverified. Reset now checks all user rows against a transaction-local snapshot before commit.
 
 > PostgreSQL selective reset is not implemented. Full reset is enabled, uses a single transaction and has local disposable PostgreSQL tests, clearing settings, system history and recovery codes as well as business data; actual Supabase schema, permissions, backup/restore and production concurrency remain unverified. Unknown tables prevent reset.
 
