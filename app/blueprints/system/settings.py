@@ -1,6 +1,23 @@
 """settings — split from system.py."""
 from ._common import *  # noqa
 from urllib.parse import quote
+from datetime import datetime as _datetime
+
+
+def _format_audit_timestamp(value):
+    """Display datetime objects or ISO text without changing stored values."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        raw = value.strip()
+        try:
+            value = _datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return raw[:80]
+    try:
+        return value.strftime("%m-%d %H:%M")
+    except (AttributeError, TypeError, ValueError):
+        return str(value)[:80]
 
 @bp.route('/debug/db')
 @login_required
@@ -61,6 +78,7 @@ def settings():
         categories=categories,
         recon_report=recon_report,
         recent_audit=recent_audit,
+        format_audit_timestamp=_format_audit_timestamp,
         permission_groups=PERMISSION_GROUPS,
         permission_fields=EDITABLE_USER_PERMISSION_FIELDS,
         user_perm_values=user_perm_values,

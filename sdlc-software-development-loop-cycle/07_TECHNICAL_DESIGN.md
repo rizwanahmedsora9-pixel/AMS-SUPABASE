@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.23
+doc_version: 1.0.24
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: module design/algorithm/sequence change
 ---
 
 # 07 · Technical Design
+
+Settings formats audit timestamps from datetime objects or ISO strings without altering stored values; unknown text is displayed safely.
 
 SQLite-to-Online previews perform a read-only partial target comparison (table and column existence, required extra columns, primary keys and text limits). This is not a full compatibility check and import execution remains unavailable.
 

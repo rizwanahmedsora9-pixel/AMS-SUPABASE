@@ -321,7 +321,7 @@
                         <tbody>
                         {% for row in recent_audit or [] %}
                         <tr>
-                            <td class="x-small text-white-50">{{ row.timestamp.strftime('%m-%d %H:%M') if row.timestamp else '' }}</td>
+                            <td class="x-small text-white-50">{{ format_audit_timestamp(row.timestamp) }}</td>
                             <td class="fw-bold text-warning">{{ row.username or '—' }}</td>
                             <td class="x-small">{{ row.action }}</td>
                         </tr>

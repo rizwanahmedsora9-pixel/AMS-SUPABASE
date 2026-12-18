@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.48
+doc_version: 1.0.49
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0052 — 2026-12-17 — fix
+
+- **Summary:** Handle text audit timestamps on Settings without changing stored data.
+- **Files:** Settings route, template and regression tests.
+- **Docs:** technical design, QA, known issues and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0051 — 2026-12-17 — feat
 
