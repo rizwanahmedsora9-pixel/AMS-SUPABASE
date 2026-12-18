@@ -108,3 +108,7 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Design/Build/Test: preserve user accounts and schemas only in online full reset; block unknown tables | AI agent (Arena) | CHG-0043 |
 
 | 2026-12-17 | Build/Test: enable online full reset on request while retaining confirmation and transaction safeguards | AI agent (Arena) | CHG-0044 |
+
+| 2026-12-17 | Monitor/Build/Test: expose safe reasons for blocked reset while retaining fail-closed behavior | AI agent (Arena) | CHG-0045 |
+
+| 2026-12-17 | Diagnose/Build/Test: wait for transient tracking locks during reset; persistent contention remains fail-closed | AI agent (Arena) | CHG-0046 |

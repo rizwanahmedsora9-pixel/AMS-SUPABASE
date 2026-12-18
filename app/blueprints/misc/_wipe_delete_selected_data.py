@@ -41,6 +41,26 @@ def _wipe_failure_text(exc):
         'persists, contact support with the time of this attempt.'
     )
 
+def _online_reset_failure_text(exc):
+    """Return only vetted messages and PostgreSQL error categories, never SQL."""
+    from app.services.online_reset import OnlineResetError
+    if isinstance(exc, OnlineResetError):
+        return str(exc)
+    original = getattr(exc, 'orig', exc)
+    code = getattr(original, 'pgcode', None) or getattr(original, 'sqlstate', None)
+    if code in ('55P03', '40P01', '57014'):
+        return ('Online reset was blocked because the database is in use. '
+                'Stop other users and imports, then retry. No data was deleted.')
+    if code == '42501':
+        return ('Online reset was blocked because the database account lacks the required permissions. '
+                'No data was deleted.')
+    if code in ('0A000', '23503', '2BP01'):
+        return ('A database relationship or dependency blocked the online reset. '
+                'No data was deleted. The dependency needs review.')
+    return ('Online reset was blocked and rolled back. The reason could not be identified safely. '
+            'Check the server log; do not share passwords or connection strings.')
+
+
 @bp.route('/delete_selected_data', methods=['POST'])
 @login_required
 def delete_selected_data():
@@ -57,10 +77,10 @@ def delete_selected_data():
             return 'Online full reset requires all confirmations. No data was deleted.', 400
         try:
             full_reset(db.session.connection())
-        except Exception:
+        except Exception as exc:
             db.session.rollback()
             logging.getLogger('wipe').exception('Online full reset failed')
-            flash('Online reset was blocked and rolled back. Check the server log and database dependencies.', 'danger')
+            flash(_online_reset_failure_text(exc), 'danger')
         else:
             try:
                 db.session.commit()
