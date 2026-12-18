@@ -114,8 +114,12 @@ pretending the trail is complete.
 Defaults: events 365 days, page views 30 days, closed presence 90 days
 (override with `--events-days/--views-days/--sessions-days` or
 `AMS_LOG_RETENTION_DAYS`, `AMS_LOG_VIEW_RETENTION_DAYS`,
-`AMS_LOG_SESSION_RETENTION_DAYS`). Nothing is purged automatically until you add
-it to cron — the command is additive and safe to run on a live site.
+`AMS_LOG_SESSION_RETENTION_DAYS`).
+
+**Preview is the default** (storage work, 2026-12-17): without flags the
+command only prints `would_remove` counts and deletes nothing. Deletion
+requires an explicit `--apply`, a verified backup and owner approval.
+Nothing is purged automatically.
 
 ---
 
@@ -227,7 +231,8 @@ through to the generic table — are fixed and covered by the self-check.
    before two cashiers save the same document.
 3. **Nightly digest** — errors + deletions + failed logins printed/emailed for
    the proprietor, from the same queries.
-4. **Wire `purge-logs` into cron** next to `backup-daily` (one line, same tool).
+4. **Wire `purge-logs` into cron** next to `backup-daily` — as *preview*
+   (default) for alerts; only add `--apply` deliberately after owner approval.
 5. **Fill the remaining capture gaps**: `DirectSale` needs a valid stock row to
    save in an empty yard, so it could not be exercised end-to-end here; the model
    is registered, but confirm it once against your live data.

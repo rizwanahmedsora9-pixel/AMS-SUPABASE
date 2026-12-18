@@ -223,6 +223,14 @@ def register_hooks(app):
         that already suffers from SQLite write-lock contention.
         """
         try:
+            # Page-view history is optional technical telemetry. Preserve the
+            # capture implementation for explicitly enabled deployments, but
+            # do not create permanent view rows by default.
+            enabled = app.config.get('ACTIVITY_PAGE_VIEW_LOGGING')
+            if enabled is None:
+                enabled = os.environ.get('AMS_CAPTURE_PAGE_VIEWS', '').strip() == '1'
+            if not enabled:
+                return response
             if (request.method or '').upper() != 'GET':
                 return response
             if not (response.headers.get('Content-Type') or '').startswith('text/html'):
@@ -281,6 +289,11 @@ def register_hooks(app):
                 return response
             endpoint = request.endpoint or ''
             if endpoint in ('login', 'logout', 'static'):
+                return response
+            # A successful presence beat updates its session row already. It is
+            # not a business mutation and must not append an audit row per tab.
+            if (method == 'POST' and path == '/api/activity/heartbeat'
+                    and endpoint in ('activity_heartbeat', 'system.activity_heartbeat')):
                 return response
             who = None
             try:

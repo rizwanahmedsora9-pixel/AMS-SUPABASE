@@ -684,10 +684,23 @@ def _upsert_bucket(minute, user_id, username, path, label):
             if bind.dialect.name == 'sqlite':
                 from sqlalchemy import text as _text
                 s.execute(_text('PRAGMA busy_timeout = 250'))
+            if bind.dialect.name == 'postgresql':
+                # Serialize the select-then-insert per natural key so two
+                # concurrent tabs cannot create duplicate minute buckets
+                # (released automatically at commit/rollback).
+                s.execute(
+                    db.text(
+                        "SELECT pg_advisory_xact_lock(hashtext(:k))"
+                    ),
+                    {'k': f'ams_pv|{minute}|{username or ""}|{path[:300]}'},
+                )
+            # Null-safe equality: `username IS :u` is SQLite-only syntax and
+            # fails on PostgreSQL (the whole bucket write was then swallowed).
             row = s.execute(
                 db.text(
                     'SELECT id, hits FROM activity_event WHERE category = :c AND '
-                    'bucket_minute = :b AND username IS :u AND path = :p LIMIT 1'
+                    'bucket_minute = :b AND path = :p AND '
+                    '(username = :u OR (username IS NULL AND :u IS NULL)) LIMIT 1'
                 ),
                 {'c': 'view', 'b': minute, 'u': username, 'p': path[:300]},
             ).fetchone()
@@ -702,6 +715,35 @@ def _upsert_bucket(minute, user_id, username, path, label):
     except Exception:
         # A busy database simply loses one page-view tick — never the page.
         raise
+
+
+def preview_purge(retention_days_events=365, retention_days_views=30,
+                  retention_days_sessions=90):
+    """Read-only count of rows `purge` would delete. Never writes."""
+    from datetime import timedelta
+
+    now = pk_model_now()
+    counts = {'activity_event': 0, 'activity_session': 0, 'detail': {}}
+    bind = db.session.get_bind()
+    with SASession(bind) as s:
+        if bind.dialect.name == 'sqlite':
+            from sqlalchemy import text as _text
+            s.execute(_text('PRAGMA busy_timeout = 250'))
+        for label, sql, params in (
+            ('views', 'SELECT COUNT(*) FROM activity_event WHERE category = :c AND occurred_at < :cut',
+             {'c': 'view', 'cut': now - timedelta(days=int(retention_days_views))}),
+            ('events', 'SELECT COUNT(*) FROM activity_event WHERE category <> :c AND occurred_at < :cut',
+             {'c': 'view', 'cut': now - timedelta(days=int(retention_days_events))}),
+            ('sessions', 'SELECT COUNT(*) FROM activity_session WHERE ended_at IS NOT NULL AND ended_at < :cut',
+             {'cut': now - timedelta(days=int(retention_days_sessions))}),
+        ):
+            n = int(s.execute(db.text(sql), params).scalar() or 0)
+            counts['detail'][label] = n
+            if label == 'sessions':
+                counts['activity_session'] = n
+            else:
+                counts['activity_event'] += n
+    return counts
 
 
 def purge(retention_days_events=365, retention_days_views=30, retention_days_sessions=90):

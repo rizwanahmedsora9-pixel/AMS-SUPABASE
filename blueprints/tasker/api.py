@@ -6,6 +6,7 @@ boxes.  Every mutation writes ONLY tasker_* tables.
 from __future__ import annotations
 
 import logging
+import os
 from datetime import timedelta
 
 from flask import current_app, jsonify, request
@@ -560,6 +561,8 @@ def api_get_settings():
     return jsonify({
         'success': True,
         'settings': settings_dict(row),
+        'auto_clean_approved': os.environ.get(
+            'AMS_TASKER_AUTO_CLEAN', '').strip() == '1',
         'recent_cleanups': [cleanup_to_dict(c) for c in recent],
     })
 

@@ -32,6 +32,9 @@ def _inner() -> int:
     sys.path.insert(0, str(_ROOT))
     os.environ['AMS_ENABLE_BACKGROUND_WORKERS'] = '0'
     os.environ['AMS_LOGIN_THROTTLE'] = '0'
+    # Page-view capture is opt-in since the storage work; this isolated
+    # self-check explicitly enables it (it never touches a real database).
+    os.environ['AMS_CAPTURE_PAGE_VIEWS'] = '1'
 
     failures = []
     checks = 0
@@ -46,9 +49,24 @@ def _inner() -> int:
             print(f'  FAIL {label}' + (f' — {detail}' if detail else ''))
 
     try:
+        import tempfile as _tempfile
+
         from app import create_app
 
-        app = create_app()
+        # Isolated throwaway database: normal boots require DATABASE_URL
+        # (no SQLite fallback), so the self-check opts into an explicit
+        # TESTING app with its own temp instance — never the real database.
+        _dbtmp = _tempfile.mkdtemp(prefix='ams-selfcheck-db-')
+        os.environ['APP_DB_PATH'] = os.path.join(_dbtmp, 'selfcheck.db')
+        os.environ['TRACKING_DB_PATH'] = os.path.join(_dbtmp, 'selfcheck_tracking.db')
+        os.environ['DEFAULT_ADMIN_USER'] = 'Admin'
+        os.environ['DEFAULT_ADMIN_PASSWORD'] = 'Admin@fbm12345'
+        app = create_app({
+            'TESTING': True,
+            'INSTANCE_PATH': os.path.join(_dbtmp, 'instance'),
+            'SECRET_KEY': 'logs-selfcheck',
+            'ENABLE_BACKGROUND_WORKERS': False,
+        })
         app.config['WTF_CSRF_ENABLED'] = False
         client = app.test_client()
 
@@ -170,7 +188,8 @@ def main() -> int:
                                           'back', '.venv', 'venv', '.cache'),
         )
         import subprocess
-        env = dict(os.environ, AMS_ENABLE_BACKGROUND_WORKERS='0', AMS_LOGIN_THROTTLE='0')
+        env = dict(os.environ, AMS_ENABLE_BACKGROUND_WORKERS='0', AMS_LOGIN_THROTTLE='0',
+                   AMS_CAPTURE_PAGE_VIEWS='1')
         proc = subprocess.run(
             [sys.executable, str(work / 'tools' / 'logs_selfcheck.py'), '--inner'],
             cwd=str(work), env=env, capture_output=True, text=True,

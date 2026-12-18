@@ -1379,6 +1379,11 @@
     function loadCleanSettings() {
         api('/tasker/api/settings').then(function (data) {
             var s = data.settings || {};
+            var approved = !!data.auto_clean_approved;
+            $('tkAutoCleanApproval').style.display = approved ? 'none' : 'block';
+            $('tkAutoCleanApproval').textContent = approved ? '' :
+                'Not active on this server: automatic deletion needs the ' +
+                'AMS_TASKER_AUTO_CLEAN=1 approval flag set by the owner.';
             $('tkAutoCleanEnabled').checked = !!s.auto_clean_enabled;
             $('tkAutoCleanDays').value = s.auto_clean_days || 30;
             $('tkAutoCleanCancelled').checked = s.auto_clean_include_cancelled !== false;

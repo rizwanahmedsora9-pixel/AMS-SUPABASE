@@ -31,6 +31,10 @@ def _project_rows(con, table, columns):
     return Counter(con.execute(f'SELECT {column_sql} FROM "{table}"'))
 
 
+@pytest.mark.skipif(
+    not LEGACY.is_file(),
+    reason='legacy tracked snapshot removed by owner decision; provide the file explicitly to run this test',
+)
 def test_production_snapshot_upload(tmp_path, monkeypatch):
     from app import create_app
     from blueprints.import_export import _pages_import_export_page as page

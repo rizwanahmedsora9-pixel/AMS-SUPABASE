@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.50
+doc_version: 1.0.54
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,33 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0057 — 2026-12-17 — test
+
+- **Summary:** Verification phase executed: full pytest suite 448 passed / 14 skipped / 0 failed; new logging-policy (4) and storage-compat (3) tests; tasker suite 40 incl. owner-gate test; disposable-postgreSQL compatibility tests 3/3; logs self-check 25/25 in an isolated copy (self-check now boots a temp TESTING DB). Fixed two test-side issues, updated two tasker tests for the owner gate, added skip guards for the two legacy tests referencing the removed snapshot (snapshot not restored).
+- **Files:** `tests/*` (new + updated), `tools/logs_selfcheck.py`, SDLC docs.
+- **Docs:** test results, known issues, storage plan, development log, SDLC logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0056 — 2026-12-17 — fix
+
+- **Summary:** Remaining storage-plan implementation: PostgreSQL-portable page-view bucket SQL (null-safe username match) with an advisory lock against duplicate minute buckets; portable presence mirror/close (named binds, Core boolean update); `purge-logs` previews by default and deletes only with `--apply`; new read-only `preview_purge()`; logs self-check enables opt-in page views in its throwaway copy. No schema or data changes; tests written but not executed.
+- **Files:** `app/services/activity_capture.py`, `app/services/presence.py`, `tools/maintenance.py`, `tools/logs_selfcheck.py`, `tests/test_storage_phase2_compat.py`.
+- **Docs:** storage plan, known issues, test results, development log, env map, LOGS_REDESIGN, SDLC logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0055 — 2026-12-17 — feat
+
+- **Summary:** Storage-safe logging slices: successful heartbeat POSTs no longer write generic audit rows; page-view capture default-off with `AMS_CAPTURE_PAGE_VIEWS=1` opt-in; Tasker auto-clean now inert without owner flag `AMS_TASKER_AUTO_CLEAN=1` (UI shows approval state); added read-only `tools/storage_report.py`. No schema or data changes; tests written but not executed (testing deferred by user instruction).
+- **Files:** `app/hooks.py`, `blueprints/tasker/_common.py`, `blueprints/tasker/api.py`, `templates/tasker.html`, `static/tasker.js`, `tools/storage_report.py`, `tests/test_logging_storage_policy.py`.
+- **Docs:** storage audit, logging policy, optimization plan, known issues, cleanup history, test results, development log, SDLC logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0054 — 2026-12-17 — docs
+
+- **Summary:** Begin phase-one database storage and logging investigation; no database or app-code changes.
+- **Files/docs:** `SDLC/DATABASE_STORAGE_AUDIT.md`, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0053 — 2026-12-17 — fix
 

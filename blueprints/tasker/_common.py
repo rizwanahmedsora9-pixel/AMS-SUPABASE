@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from datetime import datetime, timedelta
 from typing import NamedTuple
@@ -706,6 +707,12 @@ def run_auto_clean(now=None, force=False):
     when enabled, CANCELLED) tasks are ever candidates — an active task can
     never be auto-deleted.
     """
+    # Owner-approval gate: automatic historical deletion stays inert unless
+    # the deployment explicitly opts in (AMS_TASKER_AUTO_CLEAN=1). The admin
+    # switch alone is not enough — ordinary alarm polling must never remove
+    # closed-task history without a verified backup and owner approval.
+    if os.environ.get('AMS_TASKER_AUTO_CLEAN', '').strip() != '1':
+        return {'deleted': 0, 'skipped': 'not_approved'}
     row = TaskerSetting.query.get(1)
     if row is None or not row.auto_clean_enabled:
         return {'deleted': 0, 'skipped': 'disabled'}
