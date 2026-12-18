@@ -1,6 +1,6 @@
 ---
 title: UI/UX Design System
-doc_version: 1.0.15
+doc_version: 1.0.16
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: screen/component/design-token/navigation change
 ---
 
 # 10 · UI/UX Design System
+
+The SQLite-to-Online preview lists detectable target schema issues, while explicitly warning that no data has been imported and not all compatibility checks are covered.
 
 Administrators review the next pending online update in Settings and explicitly approve supported destructive changes after confirming a backup; normal use is paused while approval is pending.
 

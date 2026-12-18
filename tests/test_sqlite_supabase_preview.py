@@ -49,6 +49,8 @@ def test_preview_route_requires_login_and_renders_read_only(tmp_path, monkeypatc
         }, content_type='multipart/form-data')
     assert response.status_code == 200
     assert b'SQLite to Online' in response.data
+    assert b'client: 1' in response.data
+    assert b'Online schema check' in response.data
     assert b'No business records were imported or replaced' in response.data
     assert b'not selected; it would be left unchanged' in response.data
     assert b'Append and replace execution are not implemented' in response.data

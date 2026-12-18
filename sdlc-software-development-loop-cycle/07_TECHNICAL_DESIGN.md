@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.22
+doc_version: 1.0.23
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: module design/algorithm/sequence change
 ---
 
 # 07 · Technical Design
+
+SQLite-to-Online previews perform a read-only partial target comparison (table and column existence, required extra columns, primary keys and text limits). This is not a full compatibility check and import execution remains unavailable.
 
 The PostgreSQL request gate applies checksummed, reviewed safe DDL transactionally, with an advisory lock and history in ams_migration. Supported destructive DDL requires administrator approval. Missing history is initialized, not an inferred schema baseline; arbitrary drift is not detected.
 

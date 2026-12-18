@@ -95,3 +95,4 @@ Settings offers a full online reset with explicit confirmations: users and table
 A pending approval pauses normal app use; an administrator signs in, reviews the SQL, confirms a backup and approves the exact next migration. Safe updates apply automatically.
 
 2026-12-17 · Implement transactional PostgreSQL update gate and administrator approval · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Add partial read-only SQLite-to-online target schema check; import remains unavailable · working branch · 02_SRS.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

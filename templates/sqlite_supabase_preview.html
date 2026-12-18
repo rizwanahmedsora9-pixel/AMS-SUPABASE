@@ -4,7 +4,7 @@
   <h2><i class="bi bi-database-up"></i> SQLite to Online</h2>
   <div class="alert alert-warning" role="alert">
     <strong>Preview only:</strong> Importing is not available yet. This page checks
-    the uploaded SQLite files; it does not check Supabase conflicts or import data. Normal activity logging may still occur.
+    the uploaded SQLite files and checks some target schema differences; it does not check Supabase conflicts or import data. Normal activity logging may still occur.
     Do not use this preview as proof that an import is safe.
   </div>
   {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
@@ -36,6 +36,14 @@
   {% if result.main.embedded_tracking_ignored %}<div class="alert alert-info">The main backup contains embedded tracking tables. They are not included in this preview; select a separate tracking backup if needed.</div>{% endif %}
   <details><summary>Main table counts</summary><ul>{% for item in result.main.tables %}<li>{{ item.table }}: {{ item.rows }}</li>{% endfor %}</ul></details>
   {% if result.tracking %}<details><summary>Tracking table counts</summary><ul>{% for item in result.tracking.tables %}<li>{{ item.table }}: {{ item.rows }}</li>{% endfor %}</ul></details>{% endif %}
+  <section class="mt-3" aria-label="Online schema check">
+    <h4>Online schema check</h4>
+    {% if result.target_error %}<p class="text-danger">{{ result.target_error }}</p>
+    {% elif result.target_issues is none %}<p>Not checked: the app is not connected to PostgreSQL.</p>
+    {% elif result.target_issues %}<p>Fix these issues before an import can be considered:</p><ul>{% for issue in result.target_issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+    {% else %}<p>No missing tables, columns, primary-key differences or oversized text were detected in the selected files.</p>{% endif %}
+    <p>This partial check does not verify all types, constraints, access permissions, ID conflicts or financial totals. It does not make changes.</p>
+  </section>
   <p class="mt-3"><strong>No business records were imported or replaced.</strong> Append and replace execution are not implemented.</p>
   {% endif %}
 </div>
