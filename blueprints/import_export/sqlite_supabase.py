@@ -7,6 +7,8 @@ from flask import abort, render_template, request
 from flask_login import current_user, login_required
 
 from app.services.sqlite_import_preview import PreviewError, inspect_backup
+from app.services.sqlite_online_preflight import check_target
+from models import db
 from ._common import import_export_bp
 
 
@@ -39,7 +41,13 @@ def sqlite_supabase_preview():
                         tracking_path = Path(directory) / 'tracking.sqlite'
                         tracking_file.save(tracking_path)
                         tracking = inspect_backup(tracking_path, tracking=True)
-                    result = {'main': main, 'tracking': tracking, 'mode': mode}
+                    result = {'main': main, 'tracking': tracking, 'mode': mode, 'target_issues': None, 'target_error': None}
+                    if db.engine.dialect.name == 'postgresql':
+                        try:
+                            result['target_issues'] = check_target(db.engine, main_path, tracking_path if tracking else None)
+                        except Exception:
+                            logging.getLogger(__name__).warning('Online target check could not be completed')
+                            result['target_error'] = 'The online target could not be checked. Check the connection and database permissions.'
             except PreviewError as exc:
                 error = str(exc)
             except Exception:

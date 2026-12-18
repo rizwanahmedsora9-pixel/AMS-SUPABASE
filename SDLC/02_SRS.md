@@ -133,3 +133,4 @@ An authenticated administrator may create the missing Admin username with an exp
 Online database updates apply reviewed additive migrations on first request and require administrator approval for supported destructive DDL. Failures block normal use. This mechanism does not detect arbitrary schema drift.
 
 2026-12-17 · Implement transactional PostgreSQL update gate and administrator approval · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Add partial read-only SQLite-to-online target schema check; import remains unavailable · working branch · 02_SRS.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

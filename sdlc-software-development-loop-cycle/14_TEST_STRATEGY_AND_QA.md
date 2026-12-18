@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.37
+doc_version: 1.0.38
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: test/coverage/CI change
 ---
 
 # 14 · Test Strategy & QA
+
+Disposable PostgreSQL preflight tests verify missing tables and columns, primary keys, text limits, optional tracking and no source/target writes. They do not verify live Supabase or import execution.
 
 
 > Migration preparation has offline tests in `tests/test_supabase_migration_prep.py`; real Supabase execution and financial reconciliation are not yet tested.

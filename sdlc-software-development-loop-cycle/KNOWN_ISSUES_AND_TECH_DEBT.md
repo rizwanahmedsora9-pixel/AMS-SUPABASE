@@ -1,11 +1,13 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.31
+doc_version: 1.0.32
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
 ---
+
+> SQLite-to-Online import is not implemented. The new target comparison is partial, does not check ID conflicts or all types/constraints, and is not approval to import. Replace mode should import backup user accounts when implemented.
 
 
 > A reported online reset failed immediately on a tracking table lock. The reset now waits briefly for transient locks; the fix still needs verification against the user’s Supabase project and persistent contention will block it.

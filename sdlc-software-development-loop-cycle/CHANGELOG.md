@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.47
+doc_version: 1.0.48
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0051 — 2026-12-17 — feat
+
+- **Summary:** Add partial read-only target schema comparison to the SQLite-to-Online preview; importing remains unavailable.
+- **Files:** preflight service, preview route and template, local PostgreSQL tests.
+- **Docs:** technical design, UX, QA, known issues and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0050 — 2026-12-17 — feat
 - **Summary:** Apply reviewed safe additions and require administrator approval for supported destructive updates, blocking normal requests on failure.

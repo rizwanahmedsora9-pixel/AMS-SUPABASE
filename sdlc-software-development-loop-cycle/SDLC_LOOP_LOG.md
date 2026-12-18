@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.34
+doc_version: 1.0.35
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -120,3 +120,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Design/Build/Test: add read-only online migration review; defer execution and approval until safe design is complete | AI agent (Arena) | CHG-0049 |
 
 | 2026-12-17 | Design/Build/Test: transactional reviewed migrations with approval gate; live Supabase validation pending | AI agent (Arena) | CHG-0050 |
+
+| 2026-12-17 | CHG-0051 | SQLite-to-Online schema preflight | Design, Build, Test | Check selected schema differences read-only; do not enable unsafe import | Technical design, UX, QA, issues | preflight service and preview | Disposable PostgreSQL tested; import remains unimplemented | AI agent (Arena) |
