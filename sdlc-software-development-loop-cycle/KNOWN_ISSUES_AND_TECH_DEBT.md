@@ -1,11 +1,13 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.32
+doc_version: 1.0.33
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
 ---
+
+> Settings previously failed when an audit timestamp was returned as text. It now displays ISO strings and datetime objects; live Supabase verification is pending.
 
 > SQLite-to-Online import is not implemented. The new target comparison is partial, does not check ID conflicts or all types/constraints, and is not approval to import. Replace mode should import backup user accounts when implemented.
 
