@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.38
+doc_version: 1.0.42
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,34 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0044 — 2026-12-17 — feat
+
+- **Summary:** Enable confirmed full online reset in Settings as requested.
+- **Files touched:** PostgreSQL factory, reset route, settings template and tests.
+- **Docs updated:** configuration, UX, operations, known issues and logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0043 — 2026-12-17 — feat
+
+- **Summary:** Align online full reset with confirmed scope: retain users and table structures only; block unrecognized tables.
+- **Files touched:** online reset service, Settings UI, route and PostgreSQL tests.
+- **Docs updated:** UX, operations, testing, known issues and logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0042 — 2026-12-17 — feat
+
+- **Summary:** Add online full reset with explicit confirmations and one transaction across public and tracking; selective reset remains unavailable.
+- **Files touched:** online reset service, route, Settings template, PostgreSQL tests.
+- **Docs updated:** UX, operations, testing, known issues and logs.
+- **Author:** AI agent (Arena)
+
+## CHG-0041 — 2026-12-17 — fix
+
+- **Summary:** Explain that online reset is unavailable and hide SQLite-only wipe controls.
+- **Files touched:** reset route, Settings template and safety test.
+- **Docs updated:** UX, operations, testing, known issues and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0040 — 2026-12-17 — chore
 

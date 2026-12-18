@@ -64,13 +64,39 @@ def test_sqlite_import_integrity_still_checks(monkeypatch):
         assert import_artifacts.verify_post_import_integrity() == (True, 'ok')
 
 
-def test_data_reset_rejects_non_sqlite_before_form_and_file_access(monkeypatch):
+def test_online_reset_requires_confirmations_before_database_access(monkeypatch):
     from importlib import import_module
+    from flask import Flask
     route = import_module('app.blueprints.misc._wipe_delete_selected_data')
     monkeypatch.setattr(route, 'current_user', SimpleNamespace(role='admin'))
     monkeypatch.setattr(route, 'db', SimpleNamespace(engine=SimpleNamespace(dialect=SimpleNamespace(name='postgresql'))))
-    message, status = route.delete_selected_data.__wrapped__()
-    assert status == 400 and 'Supabase' in message
+    app = Flask(__name__)
+    with app.test_request_context('/delete_selected_data', method='POST'):
+        message, status = route.delete_selected_data.__wrapped__()
+    assert status == 400 and 'No data was deleted' in message
+
+
+
+def test_online_reset_runs_after_confirmations(monkeypatch):
+    from importlib import import_module
+    from flask import Flask
+    from app.services import online_reset
+    route = import_module('app.blueprints.misc._wipe_delete_selected_data')
+    calls = []
+    session = SimpleNamespace(connection=lambda: 'connection', commit=lambda: calls.append('commit'),
+                              rollback=lambda: calls.append('rollback'))
+    monkeypatch.setattr(route, 'current_user', SimpleNamespace(role='admin'))
+    monkeypatch.setattr(route, 'db', SimpleNamespace(engine=SimpleNamespace(dialect=SimpleNamespace(name='postgresql')), session=session))
+    monkeypatch.setattr(online_reset, 'full_reset', lambda connection: calls.append(connection))
+    monkeypatch.setattr(route, 'flash', lambda *args: None)
+    monkeypatch.setattr(route, 'url_for', lambda *args: '/settings')
+    app = Flask(__name__)
+    data = {'online_full_reset': '1', 'confirm_text': 'DELETE ALL DATA',
+            'backup_confirmed': '1', 'writers_stopped': '1'}
+    with app.test_request_context('/delete_selected_data', method='POST', data=data):
+        response = route.delete_selected_data.__wrapped__()
+    assert response.status_code == 302
+    assert calls == ['connection', 'commit']
 
 
 def test_sqlite_heartbeat_cannot_create_local_file_on_postgres(monkeypatch, tmp_path):

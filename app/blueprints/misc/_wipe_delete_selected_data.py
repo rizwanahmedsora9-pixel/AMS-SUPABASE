@@ -48,8 +48,31 @@ def delete_selected_data():
     if current_user.role not in ['admin', 'root']:
         flash('Only tenant admin or root can erase tenant data from settings.', 'danger')
         return redirect(url_for('index'))
+    if db.engine.dialect.name == 'postgresql':
+        from app.services.online_reset import full_reset
+        if (request.form.get('online_full_reset') != '1' or
+                request.form.get('confirm_text') != 'DELETE ALL DATA' or
+                request.form.get('backup_confirmed') != '1' or
+                request.form.get('writers_stopped') != '1'):
+            return 'Online full reset requires all confirmations. No data was deleted.', 400
+        try:
+            full_reset(db.session.connection())
+        except Exception:
+            db.session.rollback()
+            logging.getLogger('wipe').exception('Online full reset failed')
+            flash('Online reset was blocked and rolled back. Check the server log and database dependencies.', 'danger')
+        else:
+            try:
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                logging.getLogger('wipe').exception('Online reset commit outcome unknown')
+                flash('Could not confirm whether the reset committed. Check the online database before retrying.', 'danger')
+            else:
+                flash('Online app data was reset. User accounts, table structures, backups and uploaded files were preserved.', 'success')
+        return redirect(url_for('settings'))
     if db.engine.dialect.name != 'sqlite':
-        return 'SQLite data reset is unavailable for this database; manage backups through Supabase.', 400
+        return 'Data reset is unavailable for this database. No data was deleted.', 400
 
     hard_delete_override = request.form.get('hard_delete_override') == '1'
     required_confirm = "DELETE ALL DATA" if hard_delete_override else "DELETE SELECTED"

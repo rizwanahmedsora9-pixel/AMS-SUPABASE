@@ -1,6 +1,6 @@
 ---
 title: UI/UX Design System
-doc_version: 1.0.10
+doc_version: 1.0.14
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: screen/component/design-token/navigation change
 ---
 
 # 10 · UI/UX Design System
+
+> Settings offers online full reset with backup, stopped-writer and typed confirmations; users and table structures remain, while settings, recovery codes and history are cleared; selective online reset is not yet available.
 
 Server-rendered Jinja + Bootstrap 5.3 + vanilla JS. No SPA, no build step.
 153 templates, 25 first-party JS/CSS files (measured 2026-12-10).
