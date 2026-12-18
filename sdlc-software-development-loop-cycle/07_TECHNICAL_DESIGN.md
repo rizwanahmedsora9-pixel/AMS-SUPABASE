@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.24
+doc_version: 1.0.25
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: module design/algorithm/sequence change
 ---
 
 # 07 · Technical Design
+
+On PostgreSQL the due-reminder poll casts its reminder timestamp to a timestamp for chronological comparison when the stored column is text, and formats either text or datetime results. Malformed stored dates fail rather than being silently skipped.
 
 Settings formats audit timestamps from datetime objects or ISO strings without altering stored values; unknown text is displayed safely.
 
