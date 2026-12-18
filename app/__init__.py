@@ -18,11 +18,20 @@ from utils.module_loader import load_modules
 
 
 def create_app(test_config: dict | None = None) -> Flask:
-    if os.environ.get("DATABASE_URL"):
+    database_url = os.environ.get("DATABASE_URL", "")
+    if database_url.strip():
         # The PostgreSQL branch never runs SQLite file/bootstrap operations.
         # Its database and tracking schema must be provisioned beforehand.
         from app.postgres_factory import create_postgres_app
-        return create_postgres_app(os.environ['DATABASE_URL'], test_config)
+        return create_postgres_app(database_url, test_config)
+    # The web application must never silently create or use a local database.
+    # Explicit programmatic TESTING=True is reserved for isolated test fixtures;
+    # environment variables and normal entry points cannot select this path.
+    if not (test_config and test_config.get("TESTING") is True):
+        raise RuntimeError(
+            "DATABASE_URL is required. Configure the Supabase PostgreSQL "
+            "connection before starting the app; SQLite fallback is disabled."
+        )
     # Configuration overrides must not bypass the DATABASE_URL safety gate.
     # Check before creating the instance directory or opening any SQLite file.
     from sqlalchemy.engine import make_url

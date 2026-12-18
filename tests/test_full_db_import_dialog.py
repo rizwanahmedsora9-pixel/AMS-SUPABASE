@@ -46,7 +46,7 @@ def _render_page(tmp_path, monkeypatch):
     monkeypatch.setenv('DEFAULT_ADMIN_PASSWORD', 'Rehearsal-test-only-pass!')
     monkeypatch.setenv('FULL_DB_SYNC_ENABLED', '1')
     monkeypatch.setattr(page, '_validate_pandas_installed', lambda: False)
-    app = create_app({'INSTANCE_PATH': tmp_path / 'instance',
+    app = create_app({'TESTING': True, 'INSTANCE_PATH': tmp_path / 'instance',
                       'ENABLE_BACKGROUND_WORKERS': False,
                       'DAILY_BACKUP_SCHEDULER': False,
                       'SESSION_COOKIE_SECURE': False})
@@ -98,7 +98,7 @@ def test_status_endpoint_shape(tmp_path, monkeypatch):
     monkeypatch.setenv('DEFAULT_ADMIN_PASSWORD', 'Rehearsal-test-only-pass!')
     monkeypatch.setenv('FULL_DB_SYNC_ENABLED', '1')
     monkeypatch.setattr(page, '_validate_pandas_installed', lambda: False)
-    app = create_app({'INSTANCE_PATH': tmp_path / 'instance',
+    app = create_app({'TESTING': True, 'INSTANCE_PATH': tmp_path / 'instance',
                       'ENABLE_BACKGROUND_WORKERS': False,
                       'DAILY_BACKUP_SCHEDULER': False,
                       'SESSION_COOKIE_SECURE': False})

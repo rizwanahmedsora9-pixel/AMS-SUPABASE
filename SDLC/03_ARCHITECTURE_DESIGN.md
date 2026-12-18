@@ -144,3 +144,6 @@ An experimental direct PostgreSQL importer supports separate frozen primary and 
 DATABASE_URL now selects an experimental PostgreSQL factory with separate primary/tracking engines and no SQLite file bootstrap. Database schema and data must already exist; full feature and locking correctness are unverified.
 
 2026-12-17 · Experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
+2026-12-18 · Require PostgreSQL DATABASE_URL at runtime; load local .env without SQLite fallback · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Runtime uses the PostgreSQL factory and refuses missing `DATABASE_URL`; isolated programmatic tests can explicitly use SQLite.

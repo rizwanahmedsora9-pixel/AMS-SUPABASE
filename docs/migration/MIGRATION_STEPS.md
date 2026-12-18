@@ -1,7 +1,7 @@
 # Supabase migration — NOT READY FOR CUTOVER
 
 **Current status:** `DATABASE_URL` selects the experimental PostgreSQL
-factory; without it the app uses SQLite. The schema must be provisioned in
+factory; without it normal app startup fails rather than falling back to SQLite. The schema must be provisioned in
 advance, and the direct importer plus the `migration_assistant.py` guided
 preflight are intended for disposable staging only. PostgreSQL/Supabase
 integration, financial concurrency and complete reconciliation remain unproven.

@@ -44,7 +44,7 @@ def test_production_snapshot_upload(tmp_path, monkeypatch):
     monkeypatch.setenv('DEFAULT_ADMIN_PASSWORD', 'Rehearsal-test-only-pass!')
     monkeypatch.setenv('FULL_DB_SYNC_ENABLED', '1')
     monkeypatch.setattr(page, '_validate_pandas_installed', lambda: False)
-    config = {'INSTANCE_PATH': tmp_path / 'instance', 'ENABLE_BACKGROUND_WORKERS': False,
+    config = {'TESTING': True, 'INSTANCE_PATH': tmp_path / 'instance', 'ENABLE_BACKGROUND_WORKERS': False,
               'DAILY_BACKUP_SCHEDULER': False, 'SESSION_COOKIE_SECURE': False}
     app = create_app(config)
     assert not app.config.get('AMS_BOOTSTRAP_ERROR')

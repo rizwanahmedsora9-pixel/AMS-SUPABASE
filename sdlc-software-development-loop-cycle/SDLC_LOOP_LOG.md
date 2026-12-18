@@ -96,3 +96,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Organize/Test: group historical archives and release metadata while retaining entry points | AI agent (Arena) | CHG-0037 |
 
 | 2026-12-17 | Build/Test: add admin-only source preview; keep destructive execution unavailable pending safe design and live tests | AI agent (Arena) | CHG-0038 |
+
+| 2026-12-17 | Build/Test: require PostgreSQL configuration; prevent runtime SQLite fallback | AI agent (Arena) | CHG-0039 |

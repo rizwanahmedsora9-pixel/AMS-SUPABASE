@@ -89,3 +89,4 @@
 2026-12-17 · Organize historical artifacts and release metadata · Arena agent · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 01_PRD.md, 02_SRS.md, 05_API_ROUTES.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Require PostgreSQL DATABASE_URL at runtime; load local .env without SQLite fallback · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
