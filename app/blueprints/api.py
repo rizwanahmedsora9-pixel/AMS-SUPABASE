@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, send_file, Response, make_response, send_from_directory, abort, session, current_app
 from flask_login import login_required, login_user, logout_user, current_user
 from datetime import datetime, date, timedelta
-from sqlalchemy import func, case, text, or_, and_, exists, not_
+from sqlalchemy import DateTime, cast, func, case, text, or_, and_, exists, not_
 from types import SimpleNamespace
 from decimal import Decimal, ROUND_HALF_UP
 import os, io, json, re, logging, calendar
@@ -379,25 +379,34 @@ def api_notifications_due():
     (``/api/notifications/due/ack``), so the poll itself must not write.
     """
     now = pk_now()
+    # Some provisioned PostgreSQL databases store this legacy column as text.
+    # Cast in the query so both text and native timestamp columns are compared
+    # chronologically. Invalid stored dates fail visibly rather than being skipped.
+    due_at = FollowUpReminder.remind_at
+    if db.session.get_bind().dialect.name == 'postgresql':
+        due_at = cast(due_at, DateTime(timezone=False))
     # Never alarm for a bill that has already been paid or voided, even if a
     # stale reminder exists from older data or another payment workflow.
     due = FollowUpReminder.query.join(PendingBill).filter(
         FollowUpReminder.is_done == False,
-        FollowUpReminder.remind_at <= now,
+        due_at <= now,
         FollowUpReminder.alerted_at == None,
         PendingBill.is_paid == False,
         PendingBill.is_void == False,
-    ).order_by(FollowUpReminder.remind_at.asc()).all()
+    ).order_by(due_at.asc()).all()
     payload = []
     for r in due:
         pb = r.pending_bill
+        remind_at = r.remind_at
+        if isinstance(remind_at, str):
+            remind_at = datetime.fromisoformat(remind_at.strip().replace('Z', '+00:00'))
         payload.append({
             'id': r.id,
             'client': pb.client_name if pb else '',
             'bill_no': pb.bill_no if pb else '',
             'amount': float(pb.amount or 0) if pb else 0,
             'note': r.note or '',
-            'remind_at': r.remind_at.strftime('%Y-%m-%d %H:%M')
+            'remind_at': remind_at.strftime('%Y-%m-%d %H:%M')
         })
     return jsonify(payload)
 

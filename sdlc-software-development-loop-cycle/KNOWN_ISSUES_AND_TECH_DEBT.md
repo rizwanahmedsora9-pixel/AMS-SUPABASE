@@ -1,11 +1,13 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.33
+doc_version: 1.0.34
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
 ---
+
+> PostgreSQL due-reminder polling failed with a text-backed reminder timestamp. The poll now casts valid date text for comparison; malformed values still require review and live Supabase verification remains pending.
 
 > Settings previously failed when an audit timestamp was returned as text. It now displays ISO strings and datetime objects; live Supabase verification is pending.
 

@@ -81,3 +81,4 @@ print(len(rules))
 GET/POST /import_export/sqlite-supabase is admin-only and requires the normal CSRF token on POST; it inspects temporary uploads and cannot write imported records.
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 05_API_ROUTES.md
+2026-12-18 · Support text-backed PostgreSQL due reminder timestamps · working branch · 05_API_ROUTES.md, 07_TESTING_QA.md

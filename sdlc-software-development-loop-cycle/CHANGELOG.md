@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.49
+doc_version: 1.0.50
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0053 — 2026-12-17 — fix
+
+- **Summary:** Support PostgreSQL text-backed reminder timestamps in the due-notification poll without changing data.
+- **Files:** notification API and disposable database regression tests.
+- **Docs:** technical design, QA, known issues and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0052 — 2026-12-17 — fix
 

@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.36
+doc_version: 1.0.37
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -124,3 +124,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | CHG-0051 | SQLite-to-Online schema preflight | Design, Build, Test | Check selected schema differences read-only; do not enable unsafe import | Technical design, UX, QA, issues | preflight service and preview | Disposable PostgreSQL tested; import remains unimplemented | AI agent (Arena) |
 
 | 2026-12-17 | CHG-0052 | Settings audit timestamp | Build, Test | Handle datetime and ISO text without writes | Design, QA, issues | Settings route, template, tests | Local regression tests passed; live verification pending | AI agent (Arena) |
+
+| 2026-12-17 | CHG-0053 | Due reminder PostgreSQL compatibility | Build, Test | Compare text-backed timestamps chronologically without schema changes | Design, QA, issues | API and tests | Disposable PostgreSQL and SQLite tested; live verification pending | AI agent (Arena) |

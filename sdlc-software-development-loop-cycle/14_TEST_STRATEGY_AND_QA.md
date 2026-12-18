@@ -1,6 +1,6 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.39
+doc_version: 1.0.40
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: test/coverage/CI change
 ---
 
 # 14 · Test Strategy & QA
+
+Due-notification tests exercise text and timestamp columns on disposable PostgreSQL and SQLite, including future, paid and already-alerted reminders. Live Supabase verification is pending.
 
 Settings audit timestamp tests cover datetime, ISO text, missing and malformed values and render an actual Settings response with a string timestamp.
 
