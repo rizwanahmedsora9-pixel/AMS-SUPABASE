@@ -54,11 +54,17 @@ def main() -> int:
     sub.add_parser("cleanup-temp", help="remove only stale maintenance-owned temp paths")
     purge_logs = sub.add_parser(
         "purge-logs",
-        help="delete old activity/page-view rows (retention defaults: 365/30/90 days)",
+        help="preview (default) or with --apply delete old activity/page-view rows "
+             "(retention defaults: 365/30/90 days)",
     )
     purge_logs.add_argument("--events-days", type=int, default=int(os.environ.get("AMS_LOG_RETENTION_DAYS", "365")))
     purge_logs.add_argument("--views-days", type=int, default=int(os.environ.get("AMS_LOG_VIEW_RETENTION_DAYS", "30")))
     purge_logs.add_argument("--sessions-days", type=int, default=int(os.environ.get("AMS_LOG_SESSION_RETENTION_DAYS", "90")))
+    purge_logs.add_argument(
+        "--apply", action="store_true",
+        help="actually delete (preview is the default; requires owner approval "
+             "and a verified backup first)",
+    )
     recon = sub.add_parser(
         "recon-audit",
         help="report (or with --apply, delete) provable [RECON:ACCOUNT:*] adjustment rows",
@@ -88,17 +94,33 @@ def main() -> int:
             elif args.command == "cleanup-temp":
                 result = {"removed": cleanup_owned_temp(app)}
             elif args.command == "purge-logs":
-                from app.services.activity_capture import purge
-                result = {
-                    "removed": purge(
-                        retention_days_events=args.events_days,
-                        retention_days_views=args.views_days,
-                        retention_days_sessions=args.sessions_days,
-                    ),
-                    "retention": {"events_days": args.events_days,
-                                  "views_days": args.views_days,
-                                  "sessions_days": args.sessions_days},
-                }
+                from app.services.activity_capture import preview_purge, purge
+                retention = {"events_days": args.events_days,
+                             "views_days": args.views_days,
+                             "sessions_days": args.sessions_days}
+                if not args.apply:
+                    # Preview is the default: counts only, zero rows deleted.
+                    result = {
+                        "mode": "preview",
+                        "would_remove": preview_purge(
+                            retention_days_events=args.events_days,
+                            retention_days_views=args.views_days,
+                            retention_days_sessions=args.sessions_days,
+                        ),
+                        "retention": retention,
+                        "hint": "re-run with --apply to delete (owner approval "
+                                "and verified backup required first)",
+                    }
+                else:
+                    result = {
+                        "mode": "apply",
+                        "removed": purge(
+                            retention_days_events=args.events_days,
+                            retention_days_views=args.views_days,
+                            retention_days_sessions=args.sessions_days,
+                        ),
+                        "retention": retention,
+                    }
             elif args.command == "recon-audit":
                 from tools.recon_cleanup import audit
                 result = audit(apply=args.apply)

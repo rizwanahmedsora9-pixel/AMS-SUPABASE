@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.37
+doc_version: 1.0.41
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -126,3 +126,11 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | CHG-0052 | Settings audit timestamp | Build, Test | Handle datetime and ISO text without writes | Design, QA, issues | Settings route, template, tests | Local regression tests passed; live verification pending | AI agent (Arena) |
 
 | 2026-12-17 | CHG-0053 | Due reminder PostgreSQL compatibility | Build, Test | Compare text-backed timestamps chronologically without schema changes | Design, QA, issues | API and tests | Disposable PostgreSQL and SQLite tested; live verification pending | AI agent (Arena) |
+
+| 2026-12-17 | CHG-0054 | Storage investigation | Learn, Plan | Document provisional findings only; no app or database changes | SDLC database audit | documentation | Phase 1 incomplete; no live measurements | AI agent (Arena) |
+
+| 2026-12-17 | CHG-0055 | Storage-safe logging slices | Plan, Build | Skip heartbeat audit rows, default-off page views, owner-gated Tasker auto-clean, read-only storage report; no data/schema changes | Policy, optimization plan, known issues | hooks, tasker, report tool, tests | Tests written but not run; live sizes still unknown | AI agent (Arena) |
+
+| 2026-12-17 | CHG-0056 | Portability + purge preview | Build | Portable page-view/presence SQL, duplicate-bucket advisory lock, purge-logs preview default | Known issues, plan, test results | capture, presence, maintenance, tests | Tests written but not run; no data/schema changes | AI agent (Arena) |
+
+| 2026-12-17 | CHG-0057 | Verification phase | Test | Full suite 448 passed/0 failed; PG-compat 3/3; self-check 25/25; test-side fixes + snapshot skip guards | Test results, known issues | tests, logs selfcheck | All local tests green; live Supabase still pending | AI agent (Arena) |

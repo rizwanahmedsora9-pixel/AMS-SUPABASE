@@ -13,6 +13,8 @@ import shutil
 import sqlite3
 from pathlib import Path
 
+import pytest
+
 from full_db_sync.engine import verify_snapshot
 
 REPO = Path(__file__).resolve().parents[1]
@@ -79,6 +81,10 @@ def _login(app):
     return client
 
 
+@pytest.mark.skipif(
+    not LEGACY.is_file(),
+    reason='legacy tracked snapshot removed by owner decision; provide the file explicitly to run this test',
+)
 def test_json_upload_keeps_session_and_returns_report(tmp_path, monkeypatch):
     app = _app(tmp_path, monkeypatch)
     snapshot = _shifted_snapshot(tmp_path)

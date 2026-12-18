@@ -518,7 +518,9 @@ def test_manual_cleanup_only_removes_old_closed_tasks(desk):
         assert {l.task_id for l in logs} == {delivered['id'], cancelled['id']}
 
 
-def test_auto_clean_removes_only_old_closed_tasks(desk):
+def test_auto_clean_removes_only_old_closed_tasks(desk, monkeypatch):
+    # Owner-approval gate: the sweep only runs when the deployment opts in.
+    monkeypatch.setenv('AMS_TASKER_AUTO_CLEAN', '1')
     app, admin = desk
     delivered = _create(admin)
     cancelled = _create(admin)
@@ -546,7 +548,8 @@ def test_auto_clean_removes_only_old_closed_tasks(desk):
         assert {l.task_id for l in logs} == {delivered['id'], cancelled['id']}
 
 
-def test_auto_clean_can_exclude_cancelled(desk):
+def test_auto_clean_can_exclude_cancelled(desk, monkeypatch):
+    monkeypatch.setenv('AMS_TASKER_AUTO_CLEAN', '1')
     app, admin = desk
     delivered = _create(admin)
     cancelled = _create(admin)
@@ -563,6 +566,31 @@ def test_auto_clean_can_exclude_cancelled(desk):
     with app.app_context():
         assert TaskerTask.query.get(cancelled['id']) is not None
         assert TaskerTask.query.get(delivered['id']) is None
+
+
+def test_auto_clean_inert_without_owner_approval_flag(desk, monkeypatch):
+    """Without AMS_TASKER_AUTO_CLEAN=1 the sweep must delete nothing."""
+    monkeypatch.delenv('AMS_TASKER_AUTO_CLEAN', raising=False)
+    app, admin = desk
+    delivered = _create(admin)
+    _deliver(admin, delivered['id'])
+    _backdate(app, [delivered['id']], days=40)
+
+    saved = admin.post('/tasker/api/settings', json={
+        'auto_clean_enabled': True, 'auto_clean_days': 30,
+        'auto_clean_include_cancelled': True,
+    })
+    assert saved.status_code == 200, saved.get_json()
+
+    board = admin.get('/tasker/api/board').get_json()
+    assert board['cleanup']['deleted'] == 0
+    assert board['cleanup']['skipped'] == 'not_approved'
+    with app.app_context():
+        assert TaskerTask.query.get(delivered['id']) is not None
+        assert TaskerCleanupLog.query.filter_by(mode='AUTO').count() == 0
+
+    settings = admin.get('/tasker/api/settings').get_json()
+    assert settings['auto_clean_approved'] is False
 
 
 def test_auto_clean_settings_validation_and_history(desk):

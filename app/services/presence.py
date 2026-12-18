@@ -124,11 +124,14 @@ def record_heartbeat(user, *, path=None, title=None, visible=True, idle_sec=0):
 
 
 def _mirror_to_login_session(sid, now, last_input, visible):
+    # Named binds so the same SQL compiles for SQLite and PostgreSQL; the old
+    # qmark ('?') form never compiled on psycopg2 and was swallowed at debug.
     bind = db.session.get_bind()
-    sql = (
-        'UPDATE user_login_session SET last_active_at = ?, activity_state = ?, '
-        'last_seen_at = CASE WHEN last_seen_at IS NULL OR last_seen_at < ? THEN ? ELSE last_seen_at END '
-        'WHERE sid = ? AND ended_at IS NULL'
+    sql = db.text(
+        'UPDATE user_login_session SET last_active_at = :now, activity_state = :state, '
+        'last_seen_at = CASE WHEN last_seen_at IS NULL OR last_seen_at < :now '
+        'THEN :now ELSE last_seen_at END '
+        'WHERE sid = :sid AND ended_at IS NULL'
     )
     state = classify(now, now if visible else None, last_input, visible)[0]
     try:
@@ -136,7 +139,7 @@ def _mirror_to_login_session(sid, now, last_input, visible):
             if bind.dialect.name == 'sqlite':
                 from sqlalchemy import text as _text
                 s.execute(_text('PRAGMA busy_timeout = 250'))
-            s.execute(db.text(sql), (now, state, now, now, sid))
+            s.execute(sql, {'now': now, 'state': state, 'sid': sid})
             s.commit()
     except Exception:
         LOG.debug('presence: login-session mirror skipped', exc_info=True)
@@ -171,12 +174,18 @@ def close_presence(sid):
     """Mark the session closed on logout."""
     if not sid:
         return
+    from sqlalchemy import update
+    from models import ActivitySession
     bind = db.session.get_bind()
     try:
         with SASession(bind) as s:
+            # Core update: bind params and a real boolean literal compile
+            # correctly on SQLite AND PostgreSQL (the old `visible = 0` form
+            # breaks against a PG boolean column and was swallowed at debug).
             s.execute(
-                db.text('UPDATE activity_session SET ended_at = ?, visible = 0 WHERE activity_sid = ?'),
-                (_now(), sid),
+                update(ActivitySession.__table__)
+                .where(ActivitySession.activity_sid == sid)
+                .values(ended_at=_now(), visible=False)
             )
             s.commit()
     except Exception:

@@ -1,6 +1,6 @@
 ---
 title: Config, Environment and Secrets Map
-doc_version: 1.0.7
+doc_version: 1.0.8
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -48,6 +48,9 @@ tools/, wsgi.py, main.py) on 2026-12-10: **46 distinct variables**.
 | `AMS_BACKUP_ENCRYPTION_ENABLED` / `AMS_BACKUP_ENCRYPTION_PASSWORD` | encrypted `.amsenc` backups | off | optional |
 | `DEFAULT_ADMIN_USER` / `DEFAULT_ADMIN_PASSWORD` | bootstrap admin credentials | `Admin` / `Admin@fbm12345` | first boot only |
 | `AMS_LOGIN_THROTTLE` | `0` disables login throttle | on (`1`) | no |
+| `AMS_CAPTURE_PAGE_VIEWS` | `1` enables page-view bucket capture (storage work: default OFF) | unset (off) | no |
+| `AMS_TASKER_AUTO_CLEAN` | `1` owner-approves Tasker automatic age-sweep (without it the sweep never deletes) | unset (inert) | no |
+| `AMS_LOG_RETENTION_DAYS` / `AMS_LOG_VIEW_RETENTION_DAYS` / `AMS_LOG_SESSION_RETENTION_DAYS` | purge-logs retention (preview by default; `--apply` deletes) | `365` / `30` / `90` | no |
 | `MAX_UPLOAD_MB` | upload cap | `64` | no |
 | `SQLITE_JOURNAL_MODE` | WAL/DELETE override | WAL; `DELETE` auto on PA | no |
 | `AMS_DB_RETRY`, `AMS_BUSY_RETRY_BUDGET_SECONDS`, `AMS_BUSY_RETRY_SKIP` | write-retry tuning | code defaults | no |
