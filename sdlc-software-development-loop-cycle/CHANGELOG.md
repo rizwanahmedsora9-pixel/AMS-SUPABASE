@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.44
+doc_version: 1.0.45
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0047 — 2026-12-17 — fix
+
+- **Summary:** Verify complete user accounts remain unchanged before online reset commit.
+- **Files touched:** online reset service and disposable PostgreSQL tests.
+- **Docs updated:** technical design, testing, operations, known issues and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0046 — 2026-12-17 — fix
 

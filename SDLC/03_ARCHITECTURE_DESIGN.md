@@ -147,3 +147,6 @@ DATABASE_URL now selects an experimental PostgreSQL factory with separate primar
 2026-12-18 · Require PostgreSQL DATABASE_URL at runtime; load local .env without SQLite fallback · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 Runtime uses the PostgreSQL factory and refuses missing `DATABASE_URL`; isolated programmatic tests can explicitly use SQLite.
+2026-12-18 · Verify complete user records remain unchanged before committing online reset · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Online full reset locks users and compares complete user rows to a transaction-local PostgreSQL snapshot before allowing commit; a mismatch aborts the reset.

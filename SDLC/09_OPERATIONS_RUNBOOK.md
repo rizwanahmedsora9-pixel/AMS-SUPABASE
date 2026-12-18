@@ -169,3 +169,6 @@ Online reset preflight failures now report missing tracking tables, unknown tabl
 2026-12-18 · Wait briefly for transient PostgreSQL reset locks while retaining rollback on timeout · working branch · 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 Online full reset waits up to 8 seconds for each contested PostgreSQL lock; persistent contention or deadlock still aborts. Tasker polling may contend; stop other users and imports before retrying.
+2026-12-18 · Verify complete user records remain unchanged before committing online reset · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Full online reset preserves all user account rows and checks their full contents before commit; a mismatch stops the reset. Login sessions, settings and history are separate and are cleared.

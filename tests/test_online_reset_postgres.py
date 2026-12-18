@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 
 import pytest
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, event, inspect, text
 
 from app.services.online_reset import full_reset
 from app.services import online_reset
@@ -133,3 +133,37 @@ def test_reset_waits_for_transient_lock_to_release(engine, monkeypatch):
             assert pending.result(timeout=10) > 0
     with engine.connect() as connection:
         assert counts(connection) == (1, 0, 0, 0, 0)
+
+
+def test_multiple_complete_user_records_remain_unchanged(engine):
+    with engine.begin() as c:
+        c.exec_driver_sql('ALTER TABLE public."user" ADD COLUMN username text, ADD COLUMN password_hash text, ADD COLUMN role text')
+        c.exec_driver_sql("UPDATE public.\"user\" SET username='admin', password_hash='hash1', role='admin' WHERE id=1")
+        c.exec_driver_sql("INSERT INTO public.\"user\" VALUES (2, 'clerk', 'hash2', 'user')")
+        before = c.exec_driver_sql('SELECT * FROM public."user" ORDER BY id').fetchall()
+        full_reset(c)
+        assert c.exec_driver_sql('SELECT * FROM public."user" ORDER BY id').fetchall() == before
+    with engine.connect() as c:
+        assert c.exec_driver_sql('SELECT * FROM public."user" ORDER BY id').fetchall() == before
+        assert c.exec_driver_sql('SELECT COUNT(*) FROM public.client').scalar_one() == 0
+
+
+def test_unexpected_user_mutation_aborts_and_rolls_back_everything(engine):
+    with engine.begin() as c:
+        c.exec_driver_sql('INSERT INTO public."user" VALUES (2)')
+
+    def mutate_user(conn, cursor, statement, parameters, context, executemany):
+        if statement.startswith('TRUNCATE TABLE'):
+            cursor.execute('DELETE FROM public."user" WHERE id = 2')
+
+    with engine.connect() as c:
+        event.listen(c, 'after_cursor_execute', mutate_user)
+        try:
+            with pytest.raises(online_reset.OnlineResetError, match='User accounts changed'):
+                full_reset(c)
+            c.rollback()
+        finally:
+            event.remove(c, 'after_cursor_execute', mutate_user)
+    with engine.connect() as c:
+        assert c.exec_driver_sql('SELECT id FROM public."user" ORDER BY id').scalars().all() == [1, 2]
+        assert counts(c) == (2, 1, 1, 1, 1)

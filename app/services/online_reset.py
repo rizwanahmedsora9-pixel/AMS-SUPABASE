@@ -75,6 +75,22 @@ def full_reset(connection):
     """).scalar_one()
     if has_trigger:
         raise OnlineResetError('A custom truncate trigger needs review. No data was deleted.')
+    # The lock prevents concurrent user changes. Keep a transaction-local,
+    # private snapshot inside PostgreSQL, not in logs or application files.
+    # Compare complete rows, including passwords and permissions, before commit.
+    connection.exec_driver_sql('CREATE TEMPORARY TABLE ams_reset_user_snapshot ON COMMIT DROP AS '
+                               'SELECT to_jsonb(u) AS row_data FROM public."user" AS u')
     # RESTRICT is intentional: even an empty unclassified FK table blocks this.
     connection.exec_driver_sql('TRUNCATE TABLE ' + ', '.join(map(qualified, tables)) + ' RESTRICT')
+    users_changed = connection.exec_driver_sql("""
+        SELECT EXISTS (
+            (SELECT to_jsonb(u) FROM public."user" AS u
+             EXCEPT ALL SELECT row_data FROM pg_temp.ams_reset_user_snapshot)
+            UNION ALL
+            (SELECT row_data FROM pg_temp.ams_reset_user_snapshot
+             EXCEPT ALL SELECT to_jsonb(u) FROM public."user" AS u)
+        )
+    """).scalar_one()
+    if users_changed:
+        raise OnlineResetError('User accounts changed during reset. Reset stopped; no data was deleted.')
     return len(tables)
