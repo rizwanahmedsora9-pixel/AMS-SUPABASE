@@ -1,6 +1,6 @@
 """Experimental PostgreSQL WSGI bootstrap for a pre-provisioned database.
 
-No schema migrations or SQLite file initialization are performed here.  The
+SQLite file initialization is not performed here. Reviewed PostgreSQL updates run on the first request.  The
 PostgreSQL schemas, roles and data must already exist. This path has not been
 validated against a live PostgreSQL service.
 """
@@ -91,6 +91,10 @@ def create_postgres_app(database_url, test_config=None):
     from app import _alias_unprefixed_endpoints
     _alias_unprefixed_endpoints(app)
     load_modules(app, blueprint_dir=str(root / 'blueprints'))
+    from app.blueprints.postgres_migration_review import bp as migration_review_bp
+    app.register_blueprint(migration_review_bp)
+    from app.services.postgres_migration_gate import register_migration_gate
+    register_migration_gate(app)
     from app.hooks import register_hooks
     register_hooks(app)
     return app

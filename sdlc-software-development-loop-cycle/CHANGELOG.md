@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.46
+doc_version: 1.0.47
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,19 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0050 — 2026-12-17 — feat
+- **Summary:** Apply reviewed safe additions and require administrator approval for supported destructive updates, blocking normal requests on failure.
+- **Files:** PostgreSQL migration service, gate, review UI, manifest and tests.
+- **Docs:** technical design, UX, QA, known issues, loop log.
+- **Author:** AI agent (Arena).
+
+## CHG-0049 — 2026-12-17 — feat
+
+- **Summary:** Add admin-only read-only PostgreSQL migration manifest/history preview; execution and approval remain unimplemented.
+- **Files touched:** review service, route, template, manifest and tests.
+- **Docs updated:** requirements, architecture, UX, testing, operations, known issues and logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0048 — 2026-12-17 — fix
 

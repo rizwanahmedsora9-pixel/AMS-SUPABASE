@@ -1,6 +1,6 @@
 ---
 title: Technical Design
-doc_version: 1.0.21
+doc_version: 1.0.22
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: module design/algorithm/sequence change
 ---
 
 # 07 · Technical Design
+
+The PostgreSQL request gate applies checksummed, reviewed safe DDL transactionally, with an advisory lock and history in ams_migration. Supported destructive DDL requires administrator approval. Missing history is initialized, not an inferred schema baseline; arbitrary drift is not detected.
 
 Online full reset compares complete user rows against a transaction-local PostgreSQL snapshot before commit; discrepancies abort the whole transaction. (module-by-module)
 

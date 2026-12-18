@@ -1,6 +1,6 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.30
+doc_version: 1.0.31
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -9,6 +9,8 @@ update_triggers: bug/debt found or resolved
 
 
 > A reported online reset failed immediately on a tracking table lock. The reset now waits briefly for transient locks; the fix still needs verification against the user’s Supabase project and persistent contention will block it.
+
+> Online updates use an empty reviewed manifest; arbitrary schema drift detection and automatic baselining are not implemented. Live Supabase permissions and migration behavior remain unverified. Existing app versions and external writers must be stopped before an update.
 
 > The previous unconditional Admin-name block prevented creation when the account was absent; corrected with existing-admin authorization and an explicit password. PostgreSQL live verification remains pending.
 

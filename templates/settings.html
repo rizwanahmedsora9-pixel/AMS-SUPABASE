@@ -36,6 +36,13 @@
             </div>
         </div>
         {% endif %}
+        {% if current_user.role == 'admin' and (config.get('SQLALCHEMY_DATABASE_URI') or '').startswith('postgresql') %}
+        <div class="card border-warning bg-dark shadow-sm mb-3"><div class="card-body p-3">
+            <h6 class="fw-bold text-white">Online database updates</h6>
+            <p class="text-white-50 small">Review pending online database updates and administrator approvals.</p>
+            <a href="{{ url_for('postgres_migration_review.online_updates') }}" class="btn btn-warning btn-sm">Review online updates</a>
+        </div></div>
+        {% endif %}
         {% if current_user.role == 'admin' %}
         <div class="card border-warning bg-dark shadow-sm mb-3" style="border-radius: 12px;">
             <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">

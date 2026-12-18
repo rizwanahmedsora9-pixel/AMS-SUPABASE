@@ -172,3 +172,10 @@ Online full reset waits up to 8 seconds for each contested PostgreSQL lock; pers
 2026-12-18 · Verify complete user records remain unchanged before committing online reset · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 Full online reset preserves all user account rows and checks their full contents before commit; a mismatch stops the reset. Login sessions, settings and history are separate and are cleared.
+2026-12-18 · Add read-only administrator preview for PostgreSQL migration manifests and history · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+The first request initializes protected migration history and applies reviewed safe additions. For approval-required updates, stop other writers, verify a restorable backup, sign in as admin and review the displayed SQL. A failed check blocks normal use; inspect permissions, connections, migration files and server logs. History schema creation requires CREATE SCHEMA privilege. Existing schema is not baselined or compared: the empty manifest does not prove compatibility, and future migrations must explicitly account for the deployed schema. Restart old app instances before updating.
+
+2026-12-17 · Implement transactional PostgreSQL update gate and administrator approval · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+To ship a reviewed update, add `NNNN_name.sql` under `app/postgres_migrations/` and append an ordered manifest entry with `id`, `description`, `risk` (`additive` or `approval_required`), `filename`, and the lowercase SHA-256 `checksum` of the exact SQL file bytes. Never edit already applied migrations or reorder history. Automatic SQL is restricted to new tables with simple columns/keys and nullable columns without defaults; unsupported DDL fails closed. This is a deliberately limited versioned-DDL mechanism, not a general-purpose migration or data transformation engine.
