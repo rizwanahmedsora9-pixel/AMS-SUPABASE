@@ -150,9 +150,10 @@ Historical release metadata is grouped under `docs/history/releases/`, old audit
 
 2026-12-17 · Organize historical artifacts and release metadata · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
 
-The SQLite to Supabase page is preview-only. It is not a restore or append facility. Destination checks, secure maintenance mode, rollback, concurrency, schema parity and actual PostgreSQL imports remain unimplemented.
+The SQLite to Online page is preview-only. It is not a restore or append facility. Destination checks, secure maintenance mode, rollback, concurrency, schema parity and actual PostgreSQL imports remain unimplemented.
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 09_OPERATIONS_RUNBOOK.md
 2026-12-18 · Require PostgreSQL DATABASE_URL at runtime; load local .env without SQLite fallback · working branch · 03_ARCHITECTURE_DESIGN.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 
 Normal runtime requires PostgreSQL `DATABASE_URL`; `python main.py` loads the project-root `.env` without overriding environment variables. Missing configuration fails instead of opening SQLite. Keep existing backups. PostgreSQL remains staging-only pending validation.
+2026-12-18 · Rename SQLite backup preview to SQLite to Online · working branch · 01_PRD.md, 06_UX_UI_FLOWS.md, 09_OPERATIONS_RUNBOOK.md

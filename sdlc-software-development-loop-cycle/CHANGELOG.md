@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.37
+doc_version: 1.0.38
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0040 — 2026-12-17 — chore
+
+- **Summary:** Rename the SQLite backup preview menu and heading to SQLite to Online.
+- **Files touched:** sidebar navigation, preview template and tests.
+- **Docs updated:** PRD, UX, operations and change logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0039 — 2026-12-17 — fix
 

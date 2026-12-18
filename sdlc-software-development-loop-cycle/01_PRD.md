@@ -1,6 +1,6 @@
 ---
 title: Product Requirements Document (reverse-engineered)
-doc_version: 1.0.1
+doc_version: 1.0.2
 last_updated: 2026-12-17
 owner: UNVERIFIED (shop owner = de facto product owner, INFERRED)
 status: living
@@ -14,7 +14,7 @@ update_triggers: feature/requirement/scope change
 > Older narrative PRD: [`../SDLC/01_PRD.md`](../SDLC/01_PRD.md).
 
 
-> SQLite to Supabase is a preview-only admin page. Requested append and replace remain unimplemented.
+> SQLite to Online is a preview-only admin page. Requested append and replace remain unimplemented.
 
 ## 1. Overview
 
