@@ -414,6 +414,18 @@
                 <h6 class="fw-bold text-danger mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i>Granular Data Wipe</h6>
             </div>
             <div class="card-body p-3">
+                {% if not (config.get("SQLALCHEMY_DATABASE_URI") or "").startswith("sqlite") %}
+                <div class="alert alert-warning" role="alert">Online reset clears <strong>all</strong> app-table data except user accounts, including business, tracking, settings, system history and recovery codes. Table structures, backups and uploaded files remain. Selective reset is not available. Unknown tables block the reset. No automatic backup is made.</div>
+                <form action="{{ url_for('delete_selected_data') }}" method="POST" onsubmit="return confirm('Permanently reset ALL online app data except user accounts?');">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="online_full_reset" value="1">
+                    <label class="form-check text-white mb-2"><input class="form-check-input" type="checkbox" name="backup_confirmed" value="1" required> I have verified a restorable backup.</label>
+                    <label class="form-check text-white mb-2"><input class="form-check-input" type="checkbox" name="writers_stopped" value="1" required> All other users, imports, and writers are stopped.</label>
+                    <label class="form-label text-white" for="onlineResetConfirm">Type DELETE ALL DATA</label>
+                    <input class="form-control mb-2" id="onlineResetConfirm" name="confirm_text" pattern="DELETE ALL DATA" required autocomplete="off">
+                    <button type="submit" class="btn btn-danger w-100 fw-bold">Reset all online data</button>
+                </form>
+                {% else %}
                 <p class="text-white-50 x-small mb-3">Select yard datasets to clear. Users and passwords are <strong>never</strong> wiped. <strong class="text-danger">"Check All Datasets" now wipes every module</strong> — including Financial Accounts (with balances), Cash Flow, Cash Drawer, and Rentals. Full wipe also clears financial audit and import/migration records, plus the temporary import files they left behind. Users, settings, system audit, backups and uploaded business files remain. Automatic pre-wipe backups are disabled; take and verify a backup first if you may restore later. Stop other users and imports while wiping: if another window, a backup or an import is writing, the wipe waits and retries, and if it still cannot finish it says why and changes nothing. Unrecognized database tables are preserved and reported; they may still contain old data.</p>
                 <form action="{{ url_for('delete_selected_data') }}" method="POST">
                     <div class="form-check small mb-2">
@@ -519,6 +531,7 @@
                         </form>
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}

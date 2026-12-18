@@ -84,3 +84,9 @@ SQLite to Online lets an administrator preview append or replace intent and opti
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 06_UX_UI_FLOWS.md
 2026-12-18 · Rename SQLite backup preview to SQLite to Online · working branch · 01_PRD.md, 06_UX_UI_FLOWS.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Clarify and hide unavailable online data-reset controls while retaining safety guard · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Settings offers a full online reset with explicit confirmations: users and table structures remain; settings, history and recovery codes are cleared. Selective online reset is not available.
+2026-12-18 · Add confirmed online full reset in one PostgreSQL transaction; selective reset remains unavailable · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Online full reset preserves user accounts and schema only; block unknown tables · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Enable confirmed full online reset in Settings · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

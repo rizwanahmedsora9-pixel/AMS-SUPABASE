@@ -1,6 +1,6 @@
 ---
 title: Config, Environment and Secrets Map
-doc_version: 1.0.5
+doc_version: 1.0.7
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -8,6 +8,8 @@ update_triggers: env var/flag/config change
 ---
 
 # 12 · Config, Environment & Secrets Map
+
+Experimental online full reset is enabled in Settings without an environment flag. Selective reset is not implemented.
 
 **Names and purposes only — no secret values are stored in this document.**
 Extracted programmatically (`grep os.environ` across app/, blueprints/, models/, utils/,

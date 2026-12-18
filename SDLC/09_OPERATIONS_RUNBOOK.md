@@ -157,3 +157,9 @@ The SQLite to Online page is preview-only. It is not a restore or append facilit
 
 Normal runtime requires PostgreSQL `DATABASE_URL`; `python main.py` loads the project-root `.env` without overriding environment variables. Missing configuration fails instead of opening SQLite. Keep existing backups. PostgreSQL remains staging-only pending validation.
 2026-12-18 · Rename SQLite backup preview to SQLite to Online · working branch · 01_PRD.md, 06_UX_UI_FLOWS.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Clarify and hide unavailable online data-reset controls while retaining safety guard · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+
+Online PostgreSQL has an experimental full reset enabled in Settings, preserving user accounts and table structures but clearing settings, audit history and recovery codes. Uploaded files and backups remain. Unrecognized tables block the reset. Selective reset remains blocked. Take and verify a restorable backup and stop all other writers first. The reset uses one transaction across public and tracking, without CASCADE or resetting sequences; unexpected tables, triggers or dependencies block it. Settings may need to be configured again; migration history is also erased. Check the database before retrying if the commit outcome is unknown.
+2026-12-18 · Add confirmed online full reset in one PostgreSQL transaction; selective reset remains unavailable · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Online full reset preserves user accounts and schema only; block unknown tables · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-18 · Enable confirmed full online reset in Settings · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md

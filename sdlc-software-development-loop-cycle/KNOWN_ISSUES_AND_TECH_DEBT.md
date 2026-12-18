@@ -1,12 +1,14 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.22
+doc_version: 1.0.26
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
 ---
 
+
+> PostgreSQL selective reset is not implemented. Full reset is enabled, uses a single transaction and has local disposable PostgreSQL tests, clearing settings, system history and recovery codes as well as business data; actual Supabase schema, permissions, backup/restore and production concurrency remain unverified. Unknown tables prevent reset.
 
 > Slice 2 remains incomplete: financial row locks, startup and local file-route guards, SQLite SQL ports and live dual-bind validation remain blockers.
 

@@ -100,3 +100,11 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Build/Test: require PostgreSQL configuration; prevent runtime SQLite fallback | AI agent (Arena) | CHG-0039 |
 
 | 2026-12-17 | Design/Build/Test: rename the preview to SQLite to Online without changing its behavior or route | AI agent (Arena) | CHG-0040 |
+
+| 2026-12-17 | Analyze/Build/Test: retain reset guard pending disposable PostgreSQL tests; clarify unavailable controls | AI agent (Arena) | CHG-0041 |
+
+| 2026-12-17 | Build/Test: full online reset in one PostgreSQL transaction, selective reset deferred pending dependency-safe design | AI agent (Arena) | CHG-0042 |
+
+| 2026-12-17 | Design/Build/Test: preserve user accounts and schemas only in online full reset; block unknown tables | AI agent (Arena) | CHG-0043 |
+
+| 2026-12-17 | Build/Test: enable online full reset on request while retaining confirmation and transaction safeguards | AI agent (Arena) | CHG-0044 |
