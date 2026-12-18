@@ -14,3 +14,4 @@ from .scope import *  # noqa
 from .hash_io import *  # noqa
 from .triage import *  # noqa
 from .misc_helpers import *  # noqa
+from .sqlite_supabase import sqlite_supabase_preview  # noqa

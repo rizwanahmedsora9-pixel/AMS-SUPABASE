@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.33
+doc_version: 1.0.34
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -94,3 +94,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | Organize/Test: group documents by purpose; preserve runtime paths and historical records | AI agent (Arena) | CHG-0036 |
 
 | 2026-12-17 | Organize/Test: group historical archives and release metadata while retaining entry points | AI agent (Arena) | CHG-0037 |
+
+| 2026-12-17 | Build/Test: add admin-only source preview; keep destructive execution unavailable pending safe design and live tests | AI agent (Arena) | CHG-0038 |

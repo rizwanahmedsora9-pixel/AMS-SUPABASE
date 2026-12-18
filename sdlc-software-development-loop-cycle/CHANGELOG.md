@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.35
+doc_version: 1.0.36
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0038 — 2026-12-17 — feat
+
+- **Summary:** Add admin-only read-only SQLite backup preview; append/replace execution is not implemented.
+- **Files touched:** preview route and service, sidebar, template and tests.
+- **Docs updated:** PRD, requirements, API, UX, security, testing, deployment, known issues, change and loop logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0037 — 2026-12-17 — chore
 

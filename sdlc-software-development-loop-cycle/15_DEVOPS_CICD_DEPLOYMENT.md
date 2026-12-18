@@ -1,6 +1,6 @@
 ---
 title: DevOps, CI/CD and Deployment
-doc_version: 1.0.16
+doc_version: 1.0.17
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -60,6 +60,9 @@ import commit (`1f1fb90 Merge pull request #43`).
 
 
 > Historical release metadata now lives under docs/history/releases and packaged archives under archives/releases. Migration guide is docs/migration/MIGRATION_STEPS.md; old manifests describe old layouts, not the current checkout.
+
+
+> The browser preview uses local temporary storage and synchronous requests; Vercel request limits and timeouts have not been validated. It cannot import data.
 
 ## 1. Environments
 
@@ -158,3 +161,5 @@ Ops detail lives in [16_OBSERVABILITY](16_OBSERVABILITY_AND_OPERATIONS.md) and r
 | 2026-12-17 | Organize documentation by purpose | AI agent (Arena) | CHG-0036 |
 
 | 2026-12-17 | Organize historical artifacts and metadata | AI agent (Arena) | CHG-0037 |
+
+| 2026-12-17 | Add read-only SQLite backup preview | AI agent (Arena) | CHG-0038 |
