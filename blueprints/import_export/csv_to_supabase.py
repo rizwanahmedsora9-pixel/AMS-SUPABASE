@@ -42,6 +42,8 @@ from ._common import import_export_bp
 LOG = logging.getLogger(__name__)
 
 _EXPECTED_PHRASE = {'append': 'IMPORT', 'replace': 'REPLACE'}
+_NO_EXPORT_MSG = ('There is no exported CSV set yet — choose your '
+                  'database file first.')
 
 
 def _admin_guard():
@@ -81,9 +83,9 @@ def _database_url():
 
 
 def _connection_error() -> str:
-    return ('Check and import need the Supabase connection. Start the app '
-            'with DATABASE_URL in .env (the normal Supabase deployment) and '
-            'reload this page.')
+    return ('Pushing to Supabase needs the database connection. Start the '
+            'app with DATABASE_URL in .env (the normal Supabase deployment) '
+            'and reload this page.')
 
 
 def _session_export_dir() -> str:
@@ -193,8 +195,7 @@ def _download_zip(csv_dir_arg: str):
     raw = (csv_dir_arg or '').strip() or _session_export_dir()
     base = Path(raw) if raw else None
     if base is None or not (base / 'manifest.json').is_file():
-        flash('There is no exported CSV set yet — run Step 1 (Export) first.',
-              'warning')
+        flash(_NO_EXPORT_MSG, 'warning')
         return redirect(url_for('import_export.csv_to_supabase'))
     fd, zip_path = tempfile.mkstemp(suffix='.zip')
     os.close(fd)
@@ -301,8 +302,7 @@ def csv_to_supabase():
         elif action == 'select':
             full_dir = _session_export_dir()
             if not full_dir or not (Path(full_dir) / 'manifest.json').is_file():
-                error = ('There is no exported CSV set yet — run Step 1 '
-                         '(Export) first.')
+                error = _NO_EXPORT_MSG
             else:
                 try:
                     manifest = csv_migration.load_manifest(Path(full_dir))
@@ -345,9 +345,83 @@ def csv_to_supabase():
                     LOG.exception('Table selection failed')
                     error = ('The selection could not be prepared. Check the '
                              'server logs.')
+        elif action == 'push':
+            # One button: phrase gate -> build the chosen subset -> the
+            # library runs its read-only check first and only then imports
+            # in one transaction (check failures stop before any write).
+            mode = request.form.get('mode', 'append')
+            if mode not in _EXPECTED_PHRASE:
+                abort(400)
+            phrase = (request.form.get('confirmation') or '').strip()
+            if phrase != _EXPECTED_PHRASE[mode]:
+                error = (f'Type {_EXPECTED_PHRASE[mode]} exactly in the '
+                         f'confirmation box to run a {mode} import.')
+            else:
+                full_dir = _session_export_dir()
+                if not full_dir or not (Path(full_dir) / 'manifest.json').is_file():
+                    error = _NO_EXPORT_MSG
+                else:
+                    try:
+                        manifest = csv_migration.load_manifest(Path(full_dir))
+                        valid = {
+                            f'{label}:{name}'
+                            for label, entry in manifest['sources'].items()
+                            for name in entry['tables']
+                        }
+                        chosen = {key for key in request.form.getlist('tables')
+                                  if key in valid}
+                        if not chosen:
+                            error = 'Choose at least one table to push.'
+                        else:
+                            final = _with_fk_parents(manifest, chosen)
+                            sel_dir = _build_selection(
+                                Path(full_dir), manifest, final)
+                            added = len(final) - len(chosen)
+                            session['csv_selection'] = {
+                                'dir': str(sel_dir),
+                                'count': len(final),
+                                'total': len(valid),
+                                'added': added,
+                                'tables': sorted(final),
+                            }
+                            csv_dir = str(sel_dir)
+                            url = _database_url()
+                            if not url:
+                                error = _connection_error()
+                            else:
+                                try:
+                                    result = csv_migration.import_csv_to_supabase(
+                                        csv_dir, url, mode=mode, execute=True,
+                                        confirm_nonproduction=True)
+                                    report = {
+                                        'action': 'import',
+                                        'ok': bool(result.get('ok')),
+                                        'summary': (
+                                            f'Pushed {result.get("tables", 0)} '
+                                            f'table(s), {result.get("rows", 0)} '
+                                            f'row(s) ({mode}).'
+                                            if result.get('ok') else
+                                            'Push stopped before writing. Review '
+                                            'the report.'),
+                                        **result,
+                                    }
+                                except ValueError as exc:
+                                    error = f'Push stopped: {exc}'
+                                except Exception:  # noqa: BLE001
+                                    LOG.exception('CSV push failed')
+                                    error = (
+                                        'Push failed unexpectedly; the '
+                                        'transaction was rolled back. Check '
+                                        'the Supabase connection and server '
+                                        'logs.')
+                    except (ValueError, OSError) as exc:
+                        error = f'Push failed: {exc}'
+                    except Exception:  # noqa: BLE001
+                        LOG.exception('Table selection for push failed')
+                        error = ('The selection could not be prepared. Check '
+                                 'the server logs.')
         elif action in ('check', 'import') and not csv_dir:
-            error = ('There is no exported CSV set yet — run Step 1 '
-                     '(Export) first.')
+            error = _NO_EXPORT_MSG
         elif action == 'check':
             url = _database_url()
             if not url:
