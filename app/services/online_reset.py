@@ -45,7 +45,12 @@ def full_reset(connection):
     missing = tracking_names - public - tracking
     if missing:
         raise OnlineResetError('Tracking tables are missing: ' + _safe_names(missing) + '. No data was deleted.')
-    known_public = BUSINESS_TABLES | PRESERVED_TABLES | {'__ams_full_db_meta__'} | tracking_names
+    # The consolidation marker is known bookkeeping: it is recognized so the
+    # wipe is not blocked by it, and its row survives the wipe (reset-safe —
+    # a restored legacy archive must never be re-copied into public).
+    known_public = (BUSINESS_TABLES | PRESERVED_TABLES
+                    | {'__ams_full_db_meta__', 'ams_tracking_consolidation'}
+                    | tracking_names)
     unknown_public = public - known_public
     unknown_tracking = tracking - tracking_names
     if unknown_public or unknown_tracking:
@@ -55,7 +60,7 @@ def full_reset(connection):
         if unknown_tracking:
             details.append('tracking: ' + _safe_names(unknown_tracking))
         raise OnlineResetError('Unrecognized tables need review before reset (' + '; '.join(details) + '). No data was deleted.')
-    tables = [('public', name) for name in sorted(public - {'user'})]
+    tables = [('public', name) for name in sorted(public - {'user', 'ams_tracking_consolidation'})]
     tables += [('tracking', name) for name in sorted(tracking & tracking_names)]
     if 'client' not in public or 'user' not in public:
         raise OnlineResetError('The online database schema is incomplete. No data was deleted.')
