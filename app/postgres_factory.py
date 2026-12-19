@@ -99,6 +99,10 @@ def create_postgres_app(database_url, test_config=None):
     # schema into public (verified, archive kept) or pauses app use.
     from app.services.tracking_consolidation import register_tracking_consolidation
     register_tracking_consolidation(app)
+    # Every reload/fresh start re-confirms exactly one database whose public
+    # tables match this build; mismatches pause app use with the names listed.
+    from app.services.startup_database_check import register_startup_database_check
+    register_startup_database_check(app)
     from app.hooks import register_hooks
     register_hooks(app)
     return app

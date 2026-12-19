@@ -70,6 +70,38 @@ schema. See `SUPABASE_INVENTORY.md` (in this folder) for the discovery results.
 - `supabase_client.health_check()` queries `client.id` and propagates connection,
   proxy, authorization and schema errors; it is not used by Flask.
 
+## CSV round trip (SQLite → CSV → Supabase)
+
+Any SQLite AMS database (the main file and/or `ams_tracking.db`) can move through
+CSV files with a checksummed manifest:
+
+```bash
+# 1. Export (no DATABASE_URL needed; validates the source first)
+python migrate_sqlite_to_supabase.py /path/to/main.amsdb \
+  --tracking-database /path/to/ams_tracking.db --csv-export ./csv-export
+
+# 2. Dry-run against Supabase: compatibility report only, no writes
+DATABASE_URL=postgresql://... python migrate_sqlite_to_supabase.py \
+  --csv-import ./csv-export
+
+# 3. Execute (append stops and reports primary-key conflicts before writing)
+DATABASE_URL=postgresql://... python migrate_sqlite_to_supabase.py \
+  --csv-import ./csv-export --execute --confirm-nonproduction
+
+# Or replace: truncates only the manifest tables first (backup user accounts
+# replace online accounts; tables outside the CSV set are untouched)
+DATABASE_URL=postgresql://... python migrate_sqlite_to_supabase.py \
+  --csv-import ./csv-export --mode replace --execute --confirm-nonproduction
+```
+
+The import is one transaction behind an advisory lock: checksums are verified,
+per-table row counts must match the manifest or everything rolls back, and
+identity sequences are rebased. Known lossiness: NULL and the empty string both
+round-trip as an empty CSV field; binary values are refused at export (use the
+Storage migration). After any import or reload, the app re-verifies on every
+request that it runs on exactly one database whose `public` tables match the
+build — a mismatch pauses normal use and lists the offending names.
+
 The SQL file is derived from the bundled snapshot and has only been parsed, not
 executed against PostgreSQL. It has no business RPCs. It intentionally revokes
 client-role access and enables RLS; the server-side service role bypasses RLS,

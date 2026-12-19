@@ -156,6 +156,17 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
   adjustment lost ledger, 0015 loan party two-way, 0017 activity log, 0018 bag→open cement.
 - v44 SQL bundle is optional and **not in the repo** (`app/__init__.py:447` comment) —
   `UNVERIFIED:` whether production ships one.
+- **Reload verification (PostgreSQL, every request):**
+  `app/services/startup_database_check.py` re-confirms the app uses exactly one
+  database (both binds) and that `public` holds exactly the expected table set —
+  missing or unknown tables and unexpected schemas pause app use with the names
+  listed on the blocked page (fail-closed, read-only, nothing created or dropped).
+  Allowed extras: `ams_tracking_consolidation` marker and tables from applied
+  additive migrations. Legacy `tracking` schema tables are tolerated as archive.
+- **CSV migration path:** `migrate_sqlite_to_supabase.py --csv-export/--csv-import`
+  moves any SQLite database through per-table CSVs + checksummed manifest into
+  `public` (compatibility check first; append stops on PK conflicts; replace scoped
+  to the manifest tables; counts verified or rollback) — see §2.9 of technical design.
 
 ## 6. Data lifecycle
 
@@ -175,6 +186,7 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
 |------|--------|----|-------------------------|
 | 2026-12-10 | Initial data-model doc from metadata dump (98 tables), migration list, lifecycle study | AI agent (Arena) | CHG-0001 |
 | 2026-12-16 | Documented cancellation lot metadata and preserved active allocation history | AI agent (Arena) | CHG-0010 |
+| 2026-12-17 | Added reload single-database/table verification and CSV migration path notes | AI agent (Arena) | CHG-0059 |
 
 | 2026-12-17 | Supabase migration groundwork; SQLite remains active | AI agent (Arena) | CHG-0014 |
 

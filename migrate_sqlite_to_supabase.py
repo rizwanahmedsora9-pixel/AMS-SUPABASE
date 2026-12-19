@@ -389,17 +389,47 @@ def check_direct_target(primary, tracking, database_url):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('database', type=Path, help='frozen SQLite snapshot or database (not automatically both binds)')
+    parser.add_argument('database', type=Path, nargs='?',
+                        help='frozen SQLite snapshot or database (not automatically both binds); required unless --csv-import is used')
     parser.add_argument('--direct', action='store_true', help='copy via DATABASE_URL into the single public schema')
     parser.add_argument('--tracking-database', type=Path, help='frozen SQLite tracking database (required for --direct)')
     parser.add_argument('--execute', action='store_true', help='send batches to Supabase; default is dry-run')
     parser.add_argument('--check-target', action='store_true', help='read-only source and PostgreSQL compatibility preflight (requires --direct)')
     parser.add_argument('--confirm-nonproduction', action='store_true', help='confirm destination is a disposable, reviewed test project')
+    parser.add_argument('--csv-export', metavar='DIR', help='export the given SQLite database(s) to per-table CSV files plus manifest.json in DIR')
+    parser.add_argument('--csv-import', metavar='DIR', help='import the CSV files from DIR into the public schema of DATABASE_URL (dry-run without --execute)')
+    parser.add_argument('--mode', choices=('append', 'replace'), default='append',
+                        help='CSV import policy: append stops on primary-key conflicts; replace truncates only the manifest tables first')
     args = parser.parse_args(argv)
     if args.check_target and (not args.direct or args.execute):
         parser.error('--check-target requires --direct and cannot be combined with --execute')
     if args.execute and not args.confirm_nonproduction:
         parser.error('--execute requires --confirm-nonproduction')
+    if args.csv_export and args.csv_import:
+        parser.error('--csv-export and --csv-import cannot be combined')
+    if (args.csv_export or args.csv_import) and (args.direct or args.check_target):
+        parser.error('--csv-export/--csv-import cannot be combined with --direct/--check-target')
+    if args.csv_export:
+        if not args.database:
+            parser.error('--csv-export requires the SQLite database argument')
+        sources = {'main': args.database}
+        if args.tracking_database:
+            sources['tracking'] = args.tracking_database
+        from app.services.csv_migration import export_to_csv
+        manifest = export_to_csv(sources, args.csv_export)
+        total = sum(len(source['tables']) for source in manifest['sources'].values())
+        print(f'Exported {total} table(s) from {len(manifest["sources"])} database file(s) '
+              f'to {args.csv_export}')
+        return 0
+    if args.csv_import:
+        from app.services.csv_migration import import_csv_to_supabase
+        report = import_csv_to_supabase(
+            args.csv_import, os.environ.get('DATABASE_URL'), mode=args.mode,
+            execute=args.execute, confirm_nonproduction=args.confirm_nonproduction)
+        print(json.dumps(report, indent=2, sort_keys=True, default=str))
+        return 0 if report.get('ok') else 1
+    if not args.database:
+        parser.error('the database argument is required (or use --csv-import)')
     if args.direct:
         if not args.tracking_database:
             parser.error('--direct requires --tracking-database')

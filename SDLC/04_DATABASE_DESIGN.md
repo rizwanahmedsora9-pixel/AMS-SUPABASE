@@ -125,3 +125,4 @@ The draft PostgreSQL schema defines a normalized unique delivery-person name ind
 
 2026-12-17 · Stage delivery upsert and SQLite maintenance guards · Arena agent · SDLC/04_DATABASE_DESIGN.md
 2026-12-19 · Consolidate PostgreSQL tracking schema into public: one database one schema, verified copy with archive kept, reset/importer/preflight aligned, SQLite split unchanged · working branch · 03_ARCHITECTURE_DESIGN.md, 04_DATABASE_DESIGN.md
+2026-12-19 · CSV round-trip migration (SQLite to CSV to Supabase) and per-request single-database/table verification: append stops on PK conflicts before writing, replace scoped to manifest tables, counts verified or rollback; mismatch blocks with names · CHG-0059 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md
