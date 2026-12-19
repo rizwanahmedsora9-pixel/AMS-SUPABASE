@@ -534,6 +534,17 @@ SIDEBAR_LINKS: Tuple[NavLink, ...] = (
         description="Read-only SQLite backup preview for a future Supabase import.",
     ),
     NavLink(
+        key="csv_to_supabase",
+        label="CSV to Supabase",
+        icon="bi-box-arrow-in-down",
+        endpoint="import_export.csv_to_supabase",
+        fallback_url="/import_export/csv-to-supabase",
+        exact=("/import_export/csv-to-supabase",),
+        perm=lambda can, user: getattr(user, "role", None) in ("admin", "root"),
+        default_category="system",
+        description="Export any SQLite database to CSV files, check them against Supabase, then import (append stops on conflicts; replace needs the typed confirmation).",
+    ),
+    NavLink(
         key="legacy_migration",
         label="Legacy Data Migration",
         icon="bi-database-gear",

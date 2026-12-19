@@ -73,7 +73,14 @@ schema. See `SUPABASE_INVENTORY.md` (in this folder) for the discovery results.
 ## CSV round trip (SQLite → CSV → Supabase)
 
 Any SQLite AMS database (the main file and/or `ams_tracking.db`) can move through
-CSV files with a checksummed manifest:
+CSV files with a checksummed manifest.
+
+**In the app:** administrators get the same pipeline from the sidebar
+(System → **CSV to Supabase**) — Step 1 exports the SQLite file(s) to a
+timestamped folder under `instance/csv-exports/`, Step 2 runs the read-only
+check against Supabase, Step 3 imports after typing `IMPORT` (append) or
+`REPLACE` (replace). The command line below remains available for scripted
+runs and uses identical code:
 
 ```bash
 # 1. Export (no DATABASE_URL needed; validates the source first)
