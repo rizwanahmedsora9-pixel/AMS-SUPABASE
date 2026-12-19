@@ -98,6 +98,29 @@ def test_marker_archive_and_migration_tables_are_allowed(engine):
     assert report['ok'], report['issues']
 
 
+def test_supabase_platform_schemas_and_bookkeeping_are_allowed(engine):
+    """A real Supabase project: auth/storage/realtime/vault plus known
+    bookkeeping tables in public must pass the reload check."""
+    with engine.begin() as conn:
+        conn.exec_driver_sql('CREATE TABLE public.app_table (id integer PRIMARY KEY)')
+        # Supabase-managed platform schemas (never written by the app).
+        for schema, table in (('auth', 'audit_log_entries'),
+                              ('realtime', 'subscription'),
+                              ('storage', 'buckets'),
+                              ('vault', 'secrets'),
+                              ('extensions', 'pg_stat_statements'),
+                              ('graphql', 'catalog')):  # noqa: F401 - illustrative
+            conn.exec_driver_sql(f'CREATE SCHEMA {schema}')
+            conn.exec_driver_sql(f'CREATE TABLE {schema}.{table} (id integer PRIMARY KEY)')
+        # Known bookkeeping carried by real databases.
+        conn.exec_driver_sql('CREATE TABLE public.migration_history '
+                             '(id integer PRIMARY KEY)')
+        conn.exec_driver_sql('CREATE TABLE public."__ams_full_db_meta__" '
+                             '(id integer PRIMARY KEY)')
+    report = _verify(engine, expected={'app_table'})
+    assert report['ok'], report['issues']
+
+
 def test_unexpected_schema_with_tables_is_blocked(engine):
     with engine.begin() as conn:
         conn.exec_driver_sql('CREATE TABLE public.app_table (id integer PRIMARY KEY)')
