@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.43
+doc_version: 1.0.44
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -138,3 +138,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | CHG-0058 | One database one schema (PostgreSQL) | Plan, Build, Test | Tracking bind renders in public; legacy tracking schema consolidated on first request with archive kept; reset/importer/preflight aligned | Architecture, database design, technical design, data model | postgres config, consolidation service, online reset, importer, tests | Full suite green; 7 new PG consolidation tests; SQLite unchanged | AI agent (Arena) |
 
 | 2026-12-17 | CHG-0059 | CSV round-trip migration + reload single-database check | Plan, Build, Test | SQLite→CSV→Supabase pipeline with checksummed manifest and compatibility-first import (append stops on PK conflicts before writing, replace scoped to manifest tables, counts verified or rollback, sequences rebased); every request re-confirms one database and a matching public table set, listing offending names and pausing use until reviewed | Technical design, data model, migration steps, operations runbook | csv migration service, startup database check, postgres factory, importer CLI, 3 new test files | Full suite 484 passed/14 skipped/0 failed; 27 new tests; SQLite unchanged | AI agent (Arena) |
+
+| 2026-12-17 | CHG-0060 | Allow Supabase platform schemas in reload check | Build, Test | Live Supabase run blocked on auth/realtime/storage/vault (platform-managed, app never writes there) and on migration_history + __ams_full_db_meta__ bookkeeping; allow the 13 Supabase platform schemas and treat both tables as optional bookkeeping — missing tables and truly unknown public tables/schemas still block with names | Technical design, data model | startup database check, tests | Full suite 485 passed/0 failed; regression test reproduces the exact reported layout | AI agent (Arena) |

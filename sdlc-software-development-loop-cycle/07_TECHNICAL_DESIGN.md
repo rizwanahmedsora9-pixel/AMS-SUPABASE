@@ -170,9 +170,13 @@ writes gated by `--execute --confirm-nonproduction`.
 `app/services/startup_database_check.py` — registered last in the PostgreSQL factory
 (after the migration gate and the tracking-consolidation hook): every request confirms
 the default and tracking binds share exactly one database, only allowed schemas
-(`public`, `ams_migration`, dormant `tracking` archive) hold base tables, and the
-`public` table set matches the build (the consolidation marker and tables created by
-already-applied additive migrations are allowed). Any mismatch renders
+(`public`, `ams_migration`, dormant `tracking` archive, Supabase platform schemas)
+hold base tables, and the
+`public` table set matches the build (known bookkeeping — the consolidation marker,
+`migration_history`, `__ams_full_db_meta__` — and tables created by already-applied
+additive migrations are allowed). Supabase platform schemas (`auth`, `storage`,
+`realtime`, `vault`, `extensions`, `graphql`, …) are recognized as platform-managed
+and never flagged. Any mismatch renders
 `postgres_migration_blocked.html` listing the offending names and pauses normal use;
 the check is read-only and re-runs next request, so fixing the database unblocks the
 app without a restart.

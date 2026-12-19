@@ -5,9 +5,12 @@ migration gate and the tracking consolidation hook.  On each request it checks:
 
 1. the default and tracking binds point at the *same* database (one database);
 2. every schema that holds base tables is one of the allowed ones
-   (``public``, ``ams_migration``, and the dormant ``tracking`` archive);
+   (``public``, ``ams_migration``, the dormant ``tracking`` archive, and the
+   Supabase-managed platform schemas ``auth``/``storage``/``realtime``/
+   ``vault``/… which the application never writes);
 3. every table this version of the code expects exists in ``public``, and no
-   unknown table sits in ``public`` (the consolidation marker and tables
+   unknown table sits in ``public`` (known bookkeeping — the consolidation
+   marker, ``migration_history``, ``__ams_full_db_meta__`` — and tables
    created by already-applied additive migrations are allowed).
 
 Any mismatch renders the blocked page listing the offending names and pauses
@@ -26,10 +29,25 @@ from models import db
 
 LOG = logging.getLogger(__name__)
 
-#: Created on demand by the consolidation hook; presence or absence is fine.
-OPTIONAL_PUBLIC_TABLES = frozenset({'ams_tracking_consolidation'})
+#: Supabase platform namespaces managed by Supabase itself (Auth, Realtime,
+#: Storage, Vault, pg_graphql, extensions, pooler, pg_net/pg_cron, edge
+#: functions, supabase CLI history).  The application never writes here.
+SUPABASE_PLATFORM_SCHEMAS = frozenset({
+    'auth', 'storage', 'realtime', 'extensions', 'vault', 'graphql',
+    'graphql_public', 'pgbouncer', 'net', 'cron', 'supabase_functions',
+    'supabase_migrations', 'pgsodium',
+})
+#: Known bookkeeping tables whose presence is fine (never required):
+#: the consolidation marker (created on demand), SQLite auto-migrate history
+#: carried over by restored databases, and full_db_sync snapshot metadata.
+OPTIONAL_PUBLIC_TABLES = frozenset({
+    'ams_tracking_consolidation',
+    'migration_history',
+    '__ams_full_db_meta__',
+})
 #: Schemas allowed to hold base tables (plus system schemas, filtered out).
-ALLOWED_SCHEMAS = frozenset({'public', 'ams_migration', 'tracking'})
+ALLOWED_SCHEMAS = frozenset({'public', 'ams_migration', 'tracking'}) \
+    | SUPABASE_PLATFORM_SCHEMAS
 _MAX_NAMES = 15
 _CREATE_TABLE_RE = re.compile(
     r'\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?'

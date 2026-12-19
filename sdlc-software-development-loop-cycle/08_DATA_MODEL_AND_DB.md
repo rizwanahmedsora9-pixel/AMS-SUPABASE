@@ -161,8 +161,12 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
   database (both binds) and that `public` holds exactly the expected table set —
   missing or unknown tables and unexpected schemas pause app use with the names
   listed on the blocked page (fail-closed, read-only, nothing created or dropped).
-  Allowed extras: `ams_tracking_consolidation` marker and tables from applied
-  additive migrations. Legacy `tracking` schema tables are tolerated as archive.
+  Allowed extras in `public`: `ams_tracking_consolidation` marker,
+  `migration_history`, `__ams_full_db_meta__` and tables from applied additive
+  migrations. Allowed schemas: `public`, `ams_migration`, legacy `tracking`
+  (archive) and the Supabase-managed platform schemas (`auth`, `storage`,
+  `realtime`, `vault`, `extensions`, `graphql`, `graphql_public`, `pgbouncer`,
+  `net`, `cron`, `supabase_functions`, `supabase_migrations`, `pgsodium`).
 - **CSV migration path:** `migrate_sqlite_to_supabase.py --csv-export/--csv-import`
   moves any SQLite database through per-table CSVs + checksummed manifest into
   `public` (compatibility check first; append stops on PK conflicts; replace scoped

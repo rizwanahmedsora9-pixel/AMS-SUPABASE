@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.56
+doc_version: 1.0.57
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0060 — 2026-12-17 — fix
+
+- **Summary:** Reload verification now recognizes a real Supabase project. First live run against an existing data-bearing Supabase paused on false positives: the Supabase-managed platform schemas (`auth`, `storage`, `realtime`, `vault`, plus `extensions`, `graphql`, `graphql_public`, `pgbouncer`, `net`, `cron`, `supabase_functions`, `supabase_migrations`, `pgsodium`) were flagged as unexpected, and two known bookkeeping tables in `public` (`migration_history`, `__ams_full_db_meta__`) were flagged as unknown. The startup check now allows those platform schemas (the application never writes in them) and treats `migration_history` / `__ams_full_db_meta__` like the consolidation marker — optional bookkeeping, present or absent both fine. Genuine drift (missing expected tables, truly unknown public tables or schemas) still blocks with the names listed. New regression test builds the exact reported layout (auth/realtime/storage/vault/extensions/graphql + both bookkeeping tables) and asserts the check passes. Full suite 485 passed / 14 skipped / 0 failed.
+- **Files:** `app/services/startup_database_check.py`, `tests/test_startup_database_check.py`.
+- **Docs:** technical design, data model, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0059 — 2026-12-17 — feat
 
