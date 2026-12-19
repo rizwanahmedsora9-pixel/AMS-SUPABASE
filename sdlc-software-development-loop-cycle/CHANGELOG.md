@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.65
+doc_version: 1.0.66
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0069 — 2026-12-17 — fix
+
+- **Summary:** The fail-closed online-update gate now says **which** check failed instead of the catch-all *"Check the connection, permissions and migration files."* The blocked page classifies the failure: database busy, **login rejected** (check the user and password in `DATABASE_URL`), configured database missing, too many connections, **unreachable server** (network / host / port), missing permission, object already exists, missing table, or a specific migration-manifest review message — and unknown errors keep the generic sentence plus a pointer to the server console. The console log now carries the exact error **redacted**: URL userinfo and `password=`-style pairs are masked to `***`, so no credential can reach a page or a log line (the log previously recorded only the exception type). The blocked page also tells the operator the exact error is printed on the server console. Triggered by the live report *"The online database update check failed. Normal app use is paused. Check the connection, permissions and migration files."* — an unclassifiable DBAPI error (typically a refused/timed-out connection, DNS or TLS failure, or a rejected login) previously collapsed into that generic sentence. Tests: new gate-reason suite — login rejection, unreachable without SQLSTATE, connection refused, permission SQLSTATE, review-message passthrough, generic fallback, and credentials never reaching page or log. Full suite 501 passed / 9 skipped / 0 failed.
+- **Files:** `app/services/postgres_migration_gate.py`, `templates/postgres_migration_blocked.html`, `tests/test_postgres_migration_gate_reasons.py`.
+- **Docs:** API routes, UX/UI flows, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0068 — 2026-12-17 — feat
 
