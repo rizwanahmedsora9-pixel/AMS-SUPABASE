@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.54
+doc_version: 1.0.55
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0058 — 2026-12-17 — feat
+
+- **Summary:** One database, one schema for PostgreSQL: the tracking bind no longer schema-translates (Tasker / Payment Promises / Client Follow Up tables render in `public`); new first-request `tracking_consolidation` copies any legacy `tracking` schema into `public` in one transaction with count verification, a marker row (no resurrection after wipes) and fail-closed structural handling — the legacy schema is never dropped (dormant archive). Online full reset accepts both layouts and clears live public tables plus archive rows; the direct SQLite→PostgreSQL importer and the online preflight now target `public`. SQLite keeps its separate tracking file. Full suite 456+ passed / 0 failed; 7 new disposable-PostgreSQL consolidation tests.
+- **Files:** `app/services/postgres_config.py`, `app/services/tracking_consolidation.py` (new), `app/services/online_reset.py`, `app/services/sqlite_online_preflight.py`, `app/postgres_factory.py`, `migrate_sqlite_to_supabase.py`, tests.
+- **Docs:** architecture, database design, technical design, data model, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0057 — 2026-12-17 — test
 

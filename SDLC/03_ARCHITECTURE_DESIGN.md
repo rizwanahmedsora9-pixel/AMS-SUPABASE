@@ -73,8 +73,11 @@ browser ─► Flask route (blueprint / core handlers)
 ## 4. Data isolation by design
 
 * Tracking modules (Tasker, Payment Promises, Client Follow Up) use the
-  SQLAlchemy bind **`tracking`** → `ams_tracking.db`. No cross-bind foreign
-  keys; name snapshots instead of FKs to masters (see
+  SQLAlchemy bind **`tracking`** → `ams_tracking.db` on SQLite. On
+  PostgreSQL the same bind renders into the **single `public` schema** (one
+  database, one schema; a legacy `tracking` schema is consolidated on first
+  request by `app/services/tracking_consolidation.py`). No cross-bind
+  foreign keys; name snapshots instead of FKs to masters (see
   [04_DATABASE_DESIGN](04_DATABASE_DESIGN.md)).
 * Public QR pages read via signed URLs with a narrow, explicit surface.
 
@@ -105,7 +108,7 @@ browser ─► Flask route (blueprint / core handlers)
 
 - 2026-12-10 · Document created from recursive app study · arena/cad15de0-amsv6 · (initial)
 
-PostgreSQL dual-bind configuration is experimental and is not connected to the application factory. SQLAlchemy tracking schema translation does not cover raw SQL, and separate binds do not share an atomic transaction.
+PostgreSQL dual-bind configuration is connected to the application factory (`app/postgres_factory.py`); since 2026-12-17 it performs no schema translation (single `public` schema; legacy `tracking` schema consolidated on first request). Separate binds do not share an atomic transaction.
 
 2026-12-17 · PostgreSQL bind preparation and financial lock guard · Arena agent · SDLC/03_ARCHITECTURE_DESIGN.md
 
@@ -155,3 +158,4 @@ Online full reset locks users and compares complete user rows to a transaction-l
 The PostgreSQL request gate checks a checksummed ordered migration manifest, serializes pending updates with a transaction advisory lock, and records transactional history in ams_migration.history. The initial empty history does not prove an existing schema matches.
 
 2026-12-17 · Implement transactional PostgreSQL update gate and administrator approval · working branch · 02_SRS.md, 03_ARCHITECTURE_DESIGN.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-19 · Consolidate PostgreSQL tracking schema into public: one database one schema, verified copy with archive kept, reset/importer/preflight aligned, SQLite split unchanged · working branch · 03_ARCHITECTURE_DESIGN.md, 04_DATABASE_DESIGN.md

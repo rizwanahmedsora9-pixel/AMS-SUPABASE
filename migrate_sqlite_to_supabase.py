@@ -215,12 +215,15 @@ def direct_postgres_import(primary, tracking, database_url):
     tracking_names = set(TRACKING_TABLES)
     with ExitStack() as stack:
         sources = []
-        for path, schema in ((primary, 'public'), (tracking, 'tracking')):
+        # One database, one schema: both the main file and the tracking file
+        # import into public (the legacy tracking schema is not written).
+        for path, schema, is_tracking in ((primary, 'public', False),
+                                          (tracking, 'public', True)):
             path = path.resolve(strict=True)
             db = stack.enter_context(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True))
             db.execute('BEGIN')
             order, meta = inspect_source(db)
-            if schema == 'public':
+            if not is_tracking:
                 order = [name for name in order if name not in tracking_names]
             elif set(order) - tracking_names:
                 raise ValueError('tracking source has unexpected tables; review before import')
@@ -323,11 +326,13 @@ def check_direct_target(primary, tracking, database_url):
         target = stack.enter_context(connect(database_url, connect_timeout=10))
         target.set_session(readonly=True, autocommit=False)
         cur = stack.enter_context(target.cursor())
-        for path, schema in ((primary, 'public'), (tracking, 'tracking')):
+        # One database, one schema: validate both sources against public.
+        for path, is_tracking in ((primary, False), (tracking, True)):
+            schema = 'public'
             db = stack.enter_context(sqlite3.connect(path.resolve(strict=True).as_uri() + '?mode=ro', uri=True))
             db.execute('BEGIN')
             order, meta = inspect_source(db)
-            if schema == 'public':
+            if not is_tracking:
                 order = [name for name in order if name not in TRACKING_TABLES]
             elif set(order) - set(TRACKING_TABLES):
                 raise ValueError('tracking source has unexpected tables; review before import')
@@ -385,7 +390,7 @@ def check_direct_target(primary, tracking, database_url):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('database', type=Path, help='frozen SQLite snapshot or database (not automatically both binds)')
-    parser.add_argument('--direct', action='store_true', help='copy via DATABASE_URL to public and tracking schemas')
+    parser.add_argument('--direct', action='store_true', help='copy via DATABASE_URL into the single public schema')
     parser.add_argument('--tracking-database', type=Path, help='frozen SQLite tracking database (required for --direct)')
     parser.add_argument('--execute', action='store_true', help='send batches to Supabase; default is dry-run')
     parser.add_argument('--check-target', action='store_true', help='read-only source and PostgreSQL compatibility preflight (requires --direct)')

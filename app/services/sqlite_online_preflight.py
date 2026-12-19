@@ -19,16 +19,19 @@ def check_target(engine, main_path, tracking_path=None):
     issues = []
     with engine.connect() as target:
         target.exec_driver_sql('SET TRANSACTION READ ONLY')
-        for path, schema in ((main_path, 'public'), (tracking_path, 'tracking')):
+        # One database, one schema: both the main file and the separate
+        # tracking file are validated against the public schema.
+        for path, is_tracking in ((main_path, False), (tracking_path, True)):
             if path is None:
                 continue
+            schema = 'public'
             path = Path(path).resolve(strict=True)
             with closing(sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True)) as source:
                 source.execute('PRAGMA query_only=ON')
                 source.execute('BEGIN')
                 order, meta = inspect_source(source)
                 names = set(TRACKING_TABLES)
-                if schema == 'public':
+                if not is_tracking:
                     order = [table for table in order if table not in names]
                 elif set(order) - names:
                     raise ValueError('Tracking file contains non-tracking tables.')

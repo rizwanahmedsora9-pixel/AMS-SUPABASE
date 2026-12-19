@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.41
+doc_version: 1.0.42
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -134,3 +134,5 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 | 2026-12-17 | CHG-0056 | Portability + purge preview | Build | Portable page-view/presence SQL, duplicate-bucket advisory lock, purge-logs preview default | Known issues, plan, test results | capture, presence, maintenance, tests | Tests written but not run; no data/schema changes | AI agent (Arena) |
 
 | 2026-12-17 | CHG-0057 | Verification phase | Test | Full suite 448 passed/0 failed; PG-compat 3/3; self-check 25/25; test-side fixes + snapshot skip guards | Test results, known issues | tests, logs selfcheck | All local tests green; live Supabase still pending | AI agent (Arena) |
+
+| 2026-12-17 | CHG-0058 | One database one schema (PostgreSQL) | Plan, Build, Test | Tracking bind renders in public; legacy tracking schema consolidated on first request with archive kept; reset/importer/preflight aligned | Architecture, database design, technical design, data model | postgres config, consolidation service, online reset, importer, tests | Full suite green; 7 new PG consolidation tests; SQLite unchanged | AI agent (Arena) |

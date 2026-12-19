@@ -40,7 +40,20 @@ Timestamps: naive **Asia/Karachi** (`pk_model_now`).
 Owned by Tasker, Payment Promises and Client Follow Up
 (models carry `__bind_key__ = 'tracking'`; registry in
 `full_db_sync/tracking.py::TRACKING_TABLES`, pinned by
-`tests/test_tracking_db.py::test_registry_matches_models`):
+`tests/test_tracking_db.py::test_registry_matches_models`).
+
+**Storage by backend (owner decision 2026-12-17 — one database, one schema):**
+
+* **PostgreSQL / Supabase:** all 11 tables live in the **`public` schema of
+  the single database** — the `tracking` bind keeps its own engine (write
+  isolation) but performs no schema translation. On first request,
+  `app/services/tracking_consolidation.py` copies any legacy `tracking`
+  schema into `public` (single transaction, count-verified, marker row,
+  archive schema never dropped) and fails closed with table names if the
+  public structure cannot accept the copy. An explicit online full reset
+  clears both the live public tables and any dormant archive rows.
+* **SQLite (local/tests/backups):** separate `ams_tracking.db` file, merged
+  into single-file backups at export and split on restore.
 
 | Module | Tables |
 |---|---|
@@ -111,3 +124,4 @@ The draft PostgreSQL schema includes a partial unique cash-flow idempotency inde
 The draft PostgreSQL schema defines a normalized unique delivery-person name index. Import preflight catches SQLite-normalized duplicates; PostgreSQL collation differences need separate validation.
 
 2026-12-17 · Stage delivery upsert and SQLite maintenance guards · Arena agent · SDLC/04_DATABASE_DESIGN.md
+2026-12-19 · Consolidate PostgreSQL tracking schema into public: one database one schema, verified copy with archive kept, reset/importer/preflight aligned, SQLite split unchanged · working branch · 03_ARCHITECTURE_DESIGN.md, 04_DATABASE_DESIGN.md

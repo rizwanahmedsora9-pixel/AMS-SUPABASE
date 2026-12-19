@@ -41,6 +41,14 @@ Measured 2026-12-10: **98 tables** = 87 main + 11 tracking.
 | default | `instance/ahmed_cement_v44_fresh.db` | `APP_DB_PATH` (`app/__init__.py:48–56`, `wsgi.py:11`) | business + system (87 tables) |
 | `tracking` | `instance/ams_tracking.db` | `TRACKING_DB_PATH` (`app/__init__.py:78–82`) | Tasker, Payment Promises, Client Follow Up (11 tables) |
 
+> **PostgreSQL (Supabase): one database, one schema.** The `tracking` bind
+> shares the same URL with **no schema translation**, so all 11 tables live in
+> `public`. A legacy `tracking` schema is consolidated into `public` on first
+> request (`app/services/tracking_consolidation.py`): rows copied and
+> count-verified inside one transaction, marker row written, archive schema
+> kept untouched, structural mismatch fails closed. SQLite keeps the separate
+> file.
+
 - Journal: WAL by default; `DELETE` forced on PythonAnywhere (`wsgi.py:41–49`), overridable via `SQLITE_JOURNAL_MODE`.
 - Every connection: `PRAGMA foreign_keys=ON`, `busy_timeout=15000` (`app/__init__.py:275–290`).
 - Retired files never opened: `ahmed_cement.db`, `ahmed_cement_v44.db` (`app/__init__.py:50–54`).
