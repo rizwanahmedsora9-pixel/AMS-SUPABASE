@@ -37,6 +37,15 @@
         </ul>
     </details>
     {% endif %}
+    {% if report.action == 'export' and report.ok %}
+    <form method="GET" class="mt-2">
+        <input type="hidden" name="action" value="download">
+        <input type="hidden" name="csv_dir" value="{{ report.out_dir }}">
+        <button class="btn btn-success btn-sm fw-bold" type="submit">
+            <i class="bi bi-file-earmark-zip me-1"></i> Download CSV set (.zip)
+        </button>
+    </form>
+    {% endif %}
     <details class="mt-1"><summary>Full report (JSON)</summary>
         <pre class="mb-0 small">{{ report_json }}</pre>
     </details>
@@ -62,9 +71,9 @@
                 <h6 class="fw-bold text-white mb-0"><i class="bi bi-file-earmark-arrow-down me-2 text-warning"></i>Step 1 — Export SQLite &rarr; CSV</h6>
             </div>
             <div class="card-body p-3">
-                <p class="small text-white-50">Pick the database file(s) from this device (or type a server
-                    path) — read-only — and get <code>manifest.json</code> plus one CSV per table.
-                    No network connection is used during export.</p>
+                <p class="small text-white-50">Pick the database file(s) from this device — read-only —
+                    and get <code>manifest.json</code> plus one CSV per table, ready to download,
+                    check and import. No network connection is used during export.</p>
                 <form method="POST" action="{{ url_for('import_export.csv_to_supabase') }}"
                       enctype="multipart/form-data">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
@@ -83,24 +92,29 @@
                                type="file" name="tracking_file" accept=".db,.sqlite,.sqlite3,.amsdb">
                         <div class="form-text text-white-50">Only <code>ams_tracking.db</code> if you have one.</div>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-white-50">…or server path (files already on this machine)</label>
-                        <input class="form-control form-control-sm bg-black text-white border-secondary"
-                               type="text" name="main_path" value="{{ form.main_path }}"
-                               placeholder="Main SQLite file path">
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-white-50">Tracking path (optional)</label>
-                        <input class="form-control form-control-sm bg-black text-white border-secondary"
-                               type="text" name="tracking_path" value="{{ form.tracking_path }}">
-                        <div class="form-text text-white-50">A picked file wins over the path for the same slot.</div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-white-50">Output folder</label>
-                        <input class="form-control form-control-sm bg-black text-white border-secondary"
-                               type="text" name="out_dir" value="{{ form.out_dir }}" required>
-                        <div class="form-text text-white-50">Must be empty of an existing <code>manifest.json</code>.</div>
-                    </div>
+                    <details class="mb-2">
+                        <summary class="small fw-bold text-white-50" style="cursor: pointer;">
+                            Advanced — use file(s) already on this server (no upload)
+                        </summary>
+                        <div class="mb-2 mt-2">
+                            <label class="form-label small fw-bold text-white-50">Main SQLite path</label>
+                            <input class="form-control form-control-sm bg-black text-white border-secondary"
+                                   type="text" name="main_path" value="{{ form.main_path }}"
+                                   placeholder="Main SQLite file path">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold text-white-50">Tracking path (optional)</label>
+                            <input class="form-control form-control-sm bg-black text-white border-secondary"
+                                   type="text" name="tracking_path" value="{{ form.tracking_path }}">
+                            <div class="form-text text-white-50">A picked file wins over the path for the same slot.</div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold text-white-50">Output folder</label>
+                            <input class="form-control form-control-sm bg-black text-white border-secondary"
+                                   type="text" name="out_dir" value="{{ form.out_dir }}">
+                            <div class="form-text text-white-50">A fresh timestamped folder is used by default.</div>
+                        </div>
+                    </details>
                     <button class="btn btn-warning btn-sm fw-bold w-100" type="submit">
                         <i class="bi bi-download me-1"></i> Export
                     </button>
@@ -121,14 +135,22 @@
                 <form method="POST" action="{{ url_for('import_export.csv_to_supabase') }}">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
                     <input type="hidden" name="action" value="check">
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-white-50">CSV folder</label>
-                        <input class="form-control form-control-sm bg-black text-white border-secondary"
-                               type="text" name="csv_dir" value="{{ csv_dir or form.out_dir }}" required>
+                    <input type="hidden" name="csv_dir" value="{{ csv_dir }}">
+                    {% if csv_dir %}
+                    <div class="alert alert-secondary py-2 px-3 small mb-2">
+                        <i class="bi bi-check2-circle me-1 text-success"></i>
+                        Using the CSV set from Step 1{% if export_info %}
+                        — {{ export_info.tables }} table(s), exported {{ export_info.at }}{% endif %}
                     </div>
                     <button class="btn btn-info btn-sm fw-bold w-100 text-dark" type="submit">
                         <i class="bi bi-search me-1"></i> Run check (no changes)
                     </button>
+                    {% else %}
+                    <div class="alert alert-warning py-2 px-3 small mb-0">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        No export yet — run Step 1 first.
+                    </div>
+                    {% endif %}
                 </form>
             </div>
         </div>
@@ -147,11 +169,13 @@
                       onsubmit="return confirm('Run the import now? A primary-key conflict (append) or the confirmation phrase (replace) is still enforced server-side.');">
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
                     <input type="hidden" name="action" value="import">
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-white-50">CSV folder</label>
-                        <input class="form-control form-control-sm bg-black text-white border-secondary"
-                               type="text" name="csv_dir" value="{{ csv_dir or form.out_dir }}" required>
+                    <input type="hidden" name="csv_dir" value="{{ csv_dir }}">
+                    {% if not csv_dir %}
+                    <div class="alert alert-warning py-2 px-3 small mb-2">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        No export yet — run Step 1 first.
                     </div>
+                    {% endif %}
                     <div class="mb-2">
                         <label class="form-label small fw-bold text-white-50">Mode</label>
                         <div class="form-check">
@@ -174,7 +198,8 @@
                         <input class="form-control form-control-sm bg-black text-white border-secondary"
                                type="text" name="confirmation" placeholder="IMPORT / REPLACE" autocomplete="off">
                     </div>
-                    <button class="btn btn-danger btn-sm fw-bold w-100" type="submit">
+                    <button class="btn btn-danger btn-sm fw-bold w-100" type="submit"
+                            {{ 'disabled' if not csv_dir else '' }}>
                         <i class="bi bi-upload me-1"></i> Run import
                     </button>
                 </form>

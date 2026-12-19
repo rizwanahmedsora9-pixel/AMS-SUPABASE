@@ -76,13 +76,14 @@ Any SQLite AMS database (the main file and/or `ams_tracking.db`) can move throug
 CSV files with a checksummed manifest.
 
 **In the app:** administrators get the same pipeline from the sidebar
-(System → **CSV to Supabase**) — Step 1 **picks the SQLite file(s) from your
-own device** (file picker, uploads up to `MAX_UPLOAD_MB`, default 64 MB; or
-type a server path for files already on the machine) and exports them to a
-timestamped folder under `instance/csv-exports/`, Step 2 runs the read-only
-check against Supabase, Step 3 imports after typing `IMPORT` (append) or
-`REPLACE` (replace). The command line below remains available for scripted
-runs and uses identical code:
+(System → **CSV to Supabase**) with **no path typing** — Step 1 picks the
+SQLite file(s) from your device (uploads up to `MAX_UPLOAD_MB`, default
+64 MB; server paths live under the collapsed *Advanced* section) and
+exports them, the export is remembered automatically for Step 2's read-only
+check and Step 3's import (typed `IMPORT`/`REPLACE` confirmation), and the
+export report offers **Download CSV set (.zip)** to keep a copy on your
+machine. The command line below remains available for scripted runs and
+uses identical code:
 
 ```bash
 # 1. Export (no DATABASE_URL needed; validates the source first)
