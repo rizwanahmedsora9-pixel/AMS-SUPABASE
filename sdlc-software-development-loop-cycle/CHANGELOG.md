@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.57
+doc_version: 1.0.58
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0061 — 2026-12-17 — fix
+
+- **Summary:** Online full reset no longer blocks on the consolidation marker. A live wipe attempt failed with `Unrecognized tables need review before reset (public: ams_tracking_consolidation). No data was deleted.` — the marker table introduced by the one-database/one-schema consolidation was missing from the reset's known-table set. The marker is now recognized as bookkeeping, and its row **survives the wipe** (reset-safe by design: a restored legacy archive must never be re-copied into `public` after a reset — the marker keeps `ensure_consolidated` quiet). Everything else about the guard is unchanged: genuinely unknown tables still abort the reset before any delete, and all app data plus the legacy archive still clear in the same transaction (only `user` rows and the marker row are left standing). Regression test reproduces the exact failure and asserts data wiped + marker preserved. Full suite 486 passed / 14 skipped / 0 failed.
+- **Files:** `app/services/online_reset.py`, `tests/test_online_reset_postgres.py`.
+- **Docs:** SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0060 — 2026-12-17 — fix
 

@@ -89,6 +89,33 @@ def test_full_reset_clears_consolidated_public_and_legacy_archive(engine):
         assert set(inspect(c).get_table_names(schema='tracking')) == set(TRACKING_TABLES)
 
 
+def test_full_reset_recognizes_and_preserves_consolidation_marker(engine):
+    """The one-schema consolidation marker must not block the wipe, and its
+    row must survive it (reset-safe: a restored legacy archive is never
+    re-copied into public after a reset)."""
+    with engine.begin() as c:
+        c.exec_driver_sql(
+            'CREATE TABLE public.ams_tracking_consolidation ('
+            ' id smallint PRIMARY KEY'
+            ", status text NOT NULL"
+            ', detail text'
+            ', completed_at timestamptz NOT NULL DEFAULT now())')
+        c.exec_driver_sql(
+            "INSERT INTO public.ams_tracking_consolidation (id, status) "
+            "VALUES (1, 'consolidated')")
+        # Previously raised: Unrecognized tables need review before reset
+        # (public: ams_tracking_consolidation). No data was deleted.
+        full_reset(c)
+    with engine.connect() as c:
+        # All app data wiped as usual; the marker row still guards the wipe.
+        assert counts(c) == (1, 0, 0, 0, 0)
+        assert c.execute(text(
+            "SELECT status FROM public.ams_tracking_consolidation WHERE id = 1"
+        )).scalar_one() == 'consolidated'
+        assert 'ams_tracking_consolidation' in set(
+            inspect(c).get_table_names(schema='public'))
+
+
 def test_unclassified_reference_blocks_reset(engine):
     with engine.begin() as c:
         c.exec_driver_sql('CREATE TABLE public.unclassified (id integer, client_id integer REFERENCES public.client(id) ON DELETE CASCADE)')
