@@ -65,7 +65,7 @@
 
 <div class="row g-3">
     {# ------------------------------------------------------------------ #}
-    <div class="col-lg-4">
+    <div class="col-lg-6">
         <div class="card border-secondary bg-dark shadow-sm h-100" style="border-radius: 12px;">
             <div class="card-header bg-transparent border-secondary py-2">
                 <h6 class="fw-bold text-white mb-0"><i class="bi bi-file-earmark-arrow-down me-2 text-warning"></i>Step 1 — Export SQLite &rarr; CSV</h6>
@@ -124,7 +124,56 @@
     </div>
 
     {# ------------------------------------------------------------------ #}
-    <div class="col-lg-4">
+    <div class="col-lg-6">
+        <div class="card border-secondary bg-dark shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-header bg-transparent border-secondary py-2">
+                <h6 class="fw-bold text-white mb-0"><i class="bi bi-list-check me-2 text-success"></i>Choose tables to push</h6>
+            </div>
+            <div class="card-body p-3">
+                <p class="small text-white-50">Every table in your export with its data volume —
+                    tick the ones to push to Supabase. Required parent tables are added
+                    automatically so the import stays consistent.</p>
+                {% if tables_list %}
+                <form method="POST" action="{{ url_for('import_export.csv_to_supabase') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="select">
+                    <div class="mb-2" style="max-height: 250px; overflow-y: auto;">
+                        {% for t in tables_list %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="tables"
+                                   value="{{ t.key }}" id="tbl{{ loop.index }}"
+                                   {{ 'checked' if t.checked else '' }}>
+                            <label class="form-check-label small text-white" for="tbl{{ loop.index }}">
+                                <code>{{ t.name }}</code>
+                                <span class="text-white-50">&mdash; {{ t.rows }} row(s),
+                                    {{ t.cols }} column(s) &middot; {{ t.source }}</span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if selection %}
+                    <div class="alert alert-secondary py-2 px-3 small mb-2">
+                        <i class="bi bi-check2-circle me-1 text-success"></i>
+                        {{ selection.count }} of {{ selection.total }} table(s) ready to push{% if selection.added %}
+                        &mdash; {{ selection.added }} required parent table(s) added{% endif %}
+                    </div>
+                    {% endif %}
+                    <button class="btn btn-success btn-sm fw-bold w-100" type="submit">
+                        <i class="bi bi-check2-square me-1"></i> Use selected tables
+                    </button>
+                </form>
+                {% else %}
+                <div class="alert alert-warning py-2 px-3 small mb-0">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    No export yet — run Step 1 first.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ------------------------------------------------------------------ #}
+    <div class="col-lg-6">
         <div class="card border-secondary bg-dark shadow-sm h-100" style="border-radius: 12px;">
             <div class="card-header bg-transparent border-secondary py-2">
                 <h6 class="fw-bold text-white mb-0"><i class="bi bi-clipboard-check me-2 text-info"></i>Step 2 — Check CSV &rarr; Supabase</h6>
@@ -139,8 +188,13 @@
                     {% if csv_dir %}
                     <div class="alert alert-secondary py-2 px-3 small mb-2">
                         <i class="bi bi-check2-circle me-1 text-success"></i>
+                        {% if selection %}
+                        Using {{ selection.count }} chosen table(s){% if selection.added %}
+                        ({{ selection.added }} required parent table(s) included){% endif %}
+                        {% else %}
                         Using the CSV set from Step 1{% if export_info %}
                         — {{ export_info.tables }} table(s), exported {{ export_info.at }}{% endif %}
+                        {% endif %}
                     </div>
                     <button class="btn btn-info btn-sm fw-bold w-100 text-dark" type="submit">
                         <i class="bi bi-search me-1"></i> Run check (no changes)
@@ -157,7 +211,7 @@
     </div>
 
     {# ------------------------------------------------------------------ #}
-    <div class="col-lg-4">
+    <div class="col-lg-6">
         <div class="card border-secondary bg-dark shadow-sm h-100" style="border-radius: 12px;">
             <div class="card-header bg-transparent border-secondary py-2">
                 <h6 class="fw-bold text-white mb-0"><i class="bi bi-database-check me-2 text-danger"></i>Step 3 — Import into Supabase</h6>

@@ -10,6 +10,7 @@ transaction (and must roll back because the CSV intentionally omits a
 NOT NULL column).
 """
 import io
+import json
 import re
 import sqlite3
 from pathlib import Path
@@ -177,10 +178,50 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
     assert b'Import stopped' in blocked.data
     assert b'append conflicts stop the import' in blocked.data
 
+    # Single-flow chooser: the page lists every exported table with its data
+    # volume and the operator ticks the ones to push.
+    listed = client.get('/import_export/csv-to-supabase')
+    assert b'Choose tables to push' in listed.data
+    assert b'name="tables"' in listed.data
+    assert b'value="main:client"' in listed.data
+    assert b'value="tracking:tasker_task"' in listed.data
+
+    # Choosing a subset materialises <export>-selected with a manifest that
+    # contains only the chosen tables (plus copies of their CSVs). The
+    # active export is the LAST successful one — the upload export above
+    # (up_out) replaced csv-out in the session.
+    selected = client.post('/import_export/csv-to-supabase', data={
+        'action': 'select', 'tables': ['main:client']})
+    assert selected.status_code == 200
+    assert b'1 of 2 table(s) ready to push' in selected.data
+    sel_manifest_path = up_out.parent / (up_out.name + '-selected') / 'manifest.json'
+    assert sel_manifest_path.is_file()
+    sel_manifest = json.loads(sel_manifest_path.read_text(encoding='utf-8'))
+    assert 'client' in sel_manifest['sources']['main']['tables']
+    assert 'tracking' not in sel_manifest['sources']
+
+    # With no csv_dir posted, check now runs against the chosen subset.
+    used_dirs = []
+    monkeypatch.setattr(
+        csv_page.csv_migration, 'check_csv_target',
+        lambda directory, url: (used_dirs.append(str(directory)),
+                                {'ok': True, 'issues': [], 'warnings': [],
+                                 'tables': 1})[1])
+    checked_sel = client.post('/import_export/csv-to-supabase',
+                              data={'action': 'check'})
+    assert b'Check passed' in checked_sel.data
+    assert used_dirs and used_dirs[-1].endswith('-selected')
+
+    # Selecting nothing is refused.
+    empty_sel = client.post('/import_export/csv-to-supabase',
+                            data={'action': 'select'})
+    assert b'Choose at least one table' in empty_sel.data
+
     # With no export in the session, Steps 2/3 refuse with a clear message
     # and the download offers nothing (redirects back with a warning).
     with client.session_transaction() as sess:
         sess.pop('csv_export', None)
+        sess.pop('csv_selection', None)
     no_export = client.post('/import_export/csv-to-supabase', data={'action': 'check'})
     assert b'run Step 1' in no_export.data
     no_zip = client.get('/import_export/csv-to-supabase?action=download')

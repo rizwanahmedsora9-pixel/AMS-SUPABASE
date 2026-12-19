@@ -95,6 +95,78 @@ def _session_export_dir() -> str:
     return str((session.get('csv_export') or {}).get('dir') or '').strip()
 
 
+def _active_csv_dir(posted: str) -> str:
+    """Folder check/import run against: explicit value, then the chosen
+    table subset, then the whole last export."""
+    posted = (posted or '').strip()
+    if posted:
+        return posted
+    selected = str((session.get('csv_selection') or {}).get('dir') or '').strip()
+    if selected:
+        return selected
+    return _session_export_dir()
+
+
+def _with_fk_parents(manifest, chosen: set) -> set:
+    """Close the selection over foreign-key parents.
+
+    The importer orders tables parent-first and refuses a child whose parent
+    is not in the set, so ticking a table must pull in its ancestors too.
+    """
+    parents = {}
+    for label, entry in manifest['sources'].items():
+        for name, table in entry['tables'].items():
+            key = f'{label}:{name}'
+            parents[key] = {
+                f'{label}:{fk["table"]}'
+                for fk in (table.get('fks') or [])
+                if fk.get('table') and fk['table'] != name
+            }
+    result = set(chosen)
+    changed = True
+    while changed:
+        changed = False
+        for key in list(result):
+            for parent in parents.get(key, ()):
+                if parent in parents and parent not in result:
+                    result.add(parent)
+                    changed = True
+    return result
+
+
+def _build_selection(out_dir: Path, manifest, chosen: set) -> Path:
+    """Materialise the chosen subset as ``<out_dir>-selected``.
+
+    Contains a manifest with only the chosen tables plus copies of just
+    their CSVs, so the unchanged library (load/check/import) runs against
+    it exactly like a full export. Re-selecting rebuilds the folder.
+    """
+    filtered_sources = {}
+    for label, entry in manifest['sources'].items():
+        tables = {
+            name: table for name, table in entry['tables'].items()
+            if f'{label}:{name}' in chosen
+        }
+        if tables:
+            filtered_sources[label] = dict(entry, tables=tables)
+    if not filtered_sources:
+        raise ValueError('none of the chosen tables exist in this export')
+    filtered = dict(manifest, sources=filtered_sources)
+    sel_dir = Path(str(out_dir) + '-selected')
+    if sel_dir.exists():
+        shutil.rmtree(sel_dir)
+    sel_dir.mkdir(parents=True)
+    (sel_dir / 'manifest.json').write_text(
+        json.dumps(filtered, indent=2, sort_keys=True), encoding='utf-8')
+    for label, entry in filtered_sources.items():
+        for table in entry['tables'].values():
+            relative = Path(table['file'])
+            destination = sel_dir / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(out_dir / relative, destination)
+    return sel_dir
+
+
 def _remember_export(out_dir: str, tables: int, file_count: int) -> None:
     session['csv_export'] = {
         'dir': str(out_dir),
@@ -149,7 +221,7 @@ def csv_to_supabase():
         return _download_zip(request.args.get('csv_dir', ''))
     report = None
     error = None
-    csv_dir = _session_export_dir()
+    csv_dir = ''
     form_values = {
         'main_path': _default_main_path(),
         'tracking_path': _default_tracking_path(),
@@ -158,9 +230,10 @@ def csv_to_supabase():
     if request.method == 'POST':
         action = request.form.get('action')
         csv_dir = (request.form.get('csv_dir') or '').strip()
-        if action in ('check', 'import') and not csv_dir:
-            # No visible path box: fall back to the last successful export.
-            csv_dir = _session_export_dir()
+        if action in ('check', 'import'):
+            # No visible path box: the chosen table subset (if any), else
+            # the whole last export.
+            csv_dir = _active_csv_dir(csv_dir)
         form_values['main_path'] = (request.form.get('main_path') or '').strip()
         form_values['tracking_path'] = (request.form.get('tracking_path') or '').strip()
         form_values['out_dir'] = (request.form.get('out_dir') or '').strip()
@@ -199,13 +272,62 @@ def csv_to_supabase():
                     'files': files,
                 }
                 # Steps 2 and 3 pick this export up automatically (session).
+                # A new export invalidates any previous table selection.
                 csv_dir = form_values['out_dir']
                 _remember_export(form_values['out_dir'], tables, len(files))
+                session.pop('csv_selection', None)
             except (ValueError, OSError, sqlite3.Error) as exc:
                 error = f'Export failed: {exc}'
             except Exception:  # noqa: BLE001 - never leak internals
                 LOG.exception('CSV export failed')
                 error = 'Export failed unexpectedly. Check the file paths and server logs.'
+        elif action == 'select':
+            full_dir = _session_export_dir()
+            if not full_dir or not (Path(full_dir) / 'manifest.json').is_file():
+                error = ('There is no exported CSV set yet — run Step 1 '
+                         '(Export) first.')
+            else:
+                try:
+                    manifest = csv_migration.load_manifest(Path(full_dir))
+                    valid = {
+                        f'{label}:{name}'
+                        for label, entry in manifest['sources'].items()
+                        for name in entry['tables']
+                    }
+                    chosen = {key for key in request.form.getlist('tables')
+                              if key in valid}
+                    if not chosen:
+                        error = 'Choose at least one table to push.'
+                    else:
+                        final = _with_fk_parents(manifest, chosen)
+                        sel_dir = _build_selection(
+                            Path(full_dir), manifest, final)
+                        added = len(final) - len(chosen)
+                        session['csv_selection'] = {
+                            'dir': str(sel_dir),
+                            'count': len(final),
+                            'total': len(valid),
+                            'added': added,
+                            'tables': sorted(final),
+                        }
+                        csv_dir = str(sel_dir)
+                        report = {
+                            'action': 'select',
+                            'ok': True,
+                            'summary': (
+                                f'{len(final)} of {len(valid)} table(s) ready '
+                                'to push'
+                                + (f' — {added} required parent table(s) added'
+                                   if added else '')),
+                            'selected': sorted(chosen),
+                            'count': len(final),
+                        }
+                except (ValueError, OSError) as exc:
+                    error = f'Selection failed: {exc}'
+                except Exception:  # noqa: BLE001
+                    LOG.exception('Table selection failed')
+                    error = ('The selection could not be prepared. Check the '
+                             'server logs.')
         elif action in ('check', 'import') and not csv_dir:
             error = ('There is no exported CSV set yet — run Step 1 '
                      '(Export) first.')
@@ -268,13 +390,45 @@ def csv_to_supabase():
         else:
             abort(400)
     report_json = json.dumps(report, indent=2, sort_keys=True, default=str) if report else ''
+    selection = session.get('csv_selection')
+    tables_list = _tables_for_chooser()
     return render_template(
         'csv_to_supabase.html',
         report=report,
         report_json=report_json,
         error=error,
-        csv_dir=csv_dir or _session_export_dir(),
+        csv_dir=_active_csv_dir(csv_dir),
         export_info=session.get('csv_export'),
+        selection=selection,
+        tables_list=tables_list,
         form=form_values,
         is_postgresql=db.engine.dialect.name == 'postgresql',
     )
+
+
+def _tables_for_chooser():
+    """Every table of the last export with its data volume, for the chooser."""
+    full_dir = _session_export_dir()
+    if not full_dir or not (Path(full_dir) / 'manifest.json').is_file():
+        return []
+    try:
+        manifest = csv_migration.load_manifest(Path(full_dir))
+    except Exception:  # noqa: BLE001 - a broken manifest just hides the list
+        LOG.exception('Could not list tables for the chooser')
+        return []
+    checked_keys = (session.get('csv_selection') or {}).get('tables')
+    checked_keys = set(checked_keys) if checked_keys else None
+    rows = []
+    for label, entry in manifest['sources'].items():
+        for name, table in entry['tables'].items():
+            key = f'{label}:{name}'
+            rows.append({
+                'key': key,
+                'name': name,
+                'source': label,
+                'rows': table.get('rows', 0),
+                'cols': len(table.get('columns') or []),
+                'checked': (key in checked_keys) if checked_keys is not None else True,
+            })
+    rows.sort(key=lambda item: (item['source'], item['name']))
+    return rows
