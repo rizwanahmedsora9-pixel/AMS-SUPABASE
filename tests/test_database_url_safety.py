@@ -20,7 +20,9 @@ def test_database_url_uses_postgres_without_creating_local_files(tmp_path, monke
         assert db.engine.dialect.name == 'postgresql'
         assert isinstance(db.engine.pool, NullPool)
         assert isinstance(db.engines['tracking'].pool, NullPool)
-        assert db.engines['tracking'].get_execution_options()['schema_translate_map'] == {None: 'tracking'}
+        # One database, one schema: the tracking engine renders in the
+        # default (public) schema — no schema translation.
+        assert 'schema_translate_map' not in db.engines['tracking'].get_execution_options()
     assert not instance.exists()
 
 

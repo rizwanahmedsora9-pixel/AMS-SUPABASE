@@ -17,13 +17,14 @@ def test_normalized_dual_bind_options_for_serverless():
     tracking = config['SQLALCHEMY_BINDS']['tracking']
     assert tracking['url'] == config['SQLALCHEMY_DATABASE_URI']
     assert tracking['poolclass'] is NullPool
-    assert tracking['execution_options']['schema_translate_map'] == {None: 'tracking'}
-    # Check what SQLAlchemy actually renders for a tracking table expression.
+    # One database, one schema: no schema translation — the tracking bind
+    # renders bare table names in the default (public) schema.
+    assert 'execution_options' not in tracking or \
+        'schema_translate_map' not in (tracking.get('execution_options') or {})
     table = Table('tasker_task', MetaData(), Column('id', Integer, primary_key=True))
-    sql = str(insert(table).compile(dialect=postgresql.dialect(),
-        schema_translate_map=tracking['execution_options']['schema_translate_map'],
-        render_schema_translate=True))
-    assert 'tracking.tasker_task' in sql
+    sql = str(insert(table).compile(dialect=postgresql.dialect()))
+    assert 'tracking.' not in sql
+    assert 'tasker_task' in sql
 
 
 def test_non_vercel_does_not_force_null_pool():

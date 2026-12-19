@@ -1,18 +1,23 @@
-"""Experimental PostgreSQL bind configuration, not yet used by create_app.
+"""PostgreSQL bind configuration for the single-database, single-schema layout.
 
-The runtime guard remains in force. Schema translation covers SQLAlchemy table
-expressions, not raw SQL; this alone does not make tracking safe to run.
+Owner decision 2026-12-17: the conversation-tracking tables (Tasker,
+Payment Promises, Client Follow Up) live in the same database and the same
+``public`` schema as every other table. The separate engine (and its own
+transaction) is kept as a write-isolation boundary, but no schema translation
+is applied anymore — the legacy ``tracking`` schema is only read by the
+one-shot consolidation in ``app.services.tracking_consolidation``.
 """
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
 
 def prepare_postgres_bind_config(database_url, *, vercel=False):
-    """Build isolated bind options without connecting or creating any schema.
+    """Build bind options without connecting or creating any schema.
 
-    Both engines have separate transactions. `tracking` must already exist and
-    must be created/migrated explicitly. Schema translation doesn't rewrite text
-    SQL or stored procedures and should not be treated as an access boundary.
+    Both engines have separate transactions (a write-isolation boundary, not
+    an access boundary). Tables of both binds live in the same ``public``
+    schema; a legacy ``tracking`` schema, if present, is consolidated into
+    ``public`` on first request by ``app.services.tracking_consolidation``.
     """
     if not isinstance(database_url, str) or not database_url.strip():
         raise ValueError('A PostgreSQL DATABASE_URL is required')
@@ -33,7 +38,9 @@ def prepare_postgres_bind_config(database_url, *, vercel=False):
     if vercel:
         common['poolclass'] = NullPool
     tracking = dict(common)
-    tracking.update(url=url, execution_options={'schema_translate_map': {None: 'tracking'}})
+    # One database, one schema: the tracking bind shares the URL and renders
+    # tables in the default (public) schema. No schema_translate_map.
+    tracking.update(url=url)
     return {
         'SQLALCHEMY_DATABASE_URI': url,
         'SQLALCHEMY_ENGINE_OPTIONS': common,

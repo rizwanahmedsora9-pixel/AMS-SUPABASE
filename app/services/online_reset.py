@@ -1,4 +1,4 @@
-"""PostgreSQL full reset; public and tracking are cleared on one connection.
+"""PostgreSQL full reset; public (incl. consolidated tracking tables) and any legacy tracking archive are cleared on one connection.
 
 This deliberately never uses CASCADE or resets sequences. Database constraints
 remain authoritative, and any unlisted table that references the reset tables
@@ -33,18 +33,21 @@ def full_reset(connection):
     connection.exec_driver_sql(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT_MS}ms'")
     connection.exec_driver_sql("SELECT pg_advisory_xact_lock(hashtext('ams_financial_write'))")
     inspector = inspect(connection)
-    if 'tracking' not in inspector.get_schema_names():
-        raise OnlineResetError('The tracking schema is missing. No data was deleted.')
+    schemas = set(inspector.get_schema_names())
     public = set(inspector.get_table_names(schema='public'))
-    tracking = set(inspector.get_table_names(schema='tracking'))
-    if public & set(TRACKING_TABLES):
-        raise OnlineResetError('Tracking tables also exist in public: ' + _safe_names(public & set(TRACKING_TABLES)) + '. No data was deleted.')
-    missing = set(TRACKING_TABLES) - tracking
+    # Two valid layouts: consolidated (tracking tables in public — the
+    # one-database/one-schema target) and legacy split (tracking tables in
+    # the tracking schema). A legacy schema still holding the dormant
+    # archive is cleared too — reset wipes all data, structures stay.
+    tracking = (set(inspector.get_table_names(schema='tracking'))
+                if 'tracking' in schemas else set())
+    tracking_names = set(TRACKING_TABLES)
+    missing = tracking_names - public - tracking
     if missing:
         raise OnlineResetError('Tracking tables are missing: ' + _safe_names(missing) + '. No data was deleted.')
-    known_public = BUSINESS_TABLES | PRESERVED_TABLES | {'__ams_full_db_meta__'}
+    known_public = BUSINESS_TABLES | PRESERVED_TABLES | {'__ams_full_db_meta__'} | tracking_names
     unknown_public = public - known_public
-    unknown_tracking = tracking - set(TRACKING_TABLES)
+    unknown_tracking = tracking - tracking_names
     if unknown_public or unknown_tracking:
         details = []
         if unknown_public:
@@ -53,7 +56,7 @@ def full_reset(connection):
             details.append('tracking: ' + _safe_names(unknown_tracking))
         raise OnlineResetError('Unrecognized tables need review before reset (' + '; '.join(details) + '). No data was deleted.')
     tables = [('public', name) for name in sorted(public - {'user'})]
-    tables += [('tracking', name) for name in sorted(TRACKING_TABLES)]
+    tables += [('tracking', name) for name in sorted(tracking & tracking_names)]
     if 'client' not in public or 'user' not in public:
         raise OnlineResetError('The online database schema is incomplete. No data was deleted.')
     # Lock all app-schema tables, including users. Brief polling queries can
@@ -62,7 +65,8 @@ def full_reset(connection):
     quote = connection.dialect.identifier_preparer.quote
     def qualified(pair):
         return '.'.join(quote(part) for part in pair)
-    all_tables = [('public', n) for n in sorted(public)] + [('tracking', n) for n in sorted(tracking)]
+    all_tables = ([('public', n) for n in sorted(public)]
+                  + ([('tracking', n) for n in sorted(tracking)] if tracking else []))
     connection.exec_driver_sql('LOCK TABLE ' + ', '.join(map(qualified, all_tables)) + ' IN ACCESS EXCLUSIVE MODE')
     # User-defined TRUNCATE triggers could mutate preserved data or call outside
     # services; do not run them without a separate review.

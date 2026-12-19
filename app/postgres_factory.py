@@ -95,6 +95,10 @@ def create_postgres_app(database_url, test_config=None):
     app.register_blueprint(migration_review_bp)
     from app.services.postgres_migration_gate import register_migration_gate
     register_migration_gate(app)
+    # One database, one schema: first request copies any legacy tracking
+    # schema into public (verified, archive kept) or pauses app use.
+    from app.services.tracking_consolidation import register_tracking_consolidation
+    register_tracking_consolidation(app)
     from app.hooks import register_hooks
     register_hooks(app)
     return app

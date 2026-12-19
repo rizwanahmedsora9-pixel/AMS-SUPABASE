@@ -32,7 +32,7 @@ sequences and module internals. All `VERIFIED` unless tagged.
 > Draft PostgreSQL bill counters now declare unique namespace; the allocator uses upsert and row locks on PostgreSQL, and SQLite uses maximum legacy duplicate count. PostgreSQL execution remains untested.
 
 
-> Experimental PostgreSQL dual-bind options use tracking schema translation and Vercel NullPool but are not wired into the factory. Raw SQL, cross-engine atomicity, schema creation and transaction locking are not solved.
+> PostgreSQL dual-bind options are wired into the factory (Vercel NullPool optional). Since the one-database/one-schema decision (2026-12-17) the tracking bind uses **no schema translation**: Tasker / Payment Promises / Client Follow Up tables live in `public` like every other table. A legacy `tracking` schema is copied into `public` on first request by `app/services/tracking_consolidation.py` (verified counts, archive kept, fail-closed on structural mismatch). Raw SQL, cross-engine atomicity, schema creation and transaction locking remain unsolved.
 
 
 > Financial write helper supports a transaction-scoped PostgreSQL advisory lock and direct-sale creation invokes it. Other financial writers must cooperate before this provides system-wide serialization.

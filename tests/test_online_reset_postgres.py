@@ -55,6 +55,40 @@ def test_full_reset_preserves_identity_and_is_atomic(engine):
         assert counts(c) == (1, 0, 0, 0, 0)
 
 
+def test_full_reset_handles_consolidated_layout(engine):
+    """One-schema world: tracking tables live in public, no tracking schema."""
+    with engine.begin() as c:
+        c.exec_driver_sql('DROP SCHEMA tracking CASCADE')
+        for name in TRACKING_TABLES:
+            c.exec_driver_sql(f'CREATE TABLE public."{name}" (id integer primary key)')
+            c.exec_driver_sql(f'INSERT INTO public."{name}" VALUES (7)')
+        full_reset(c)
+    with engine.connect() as c:
+        for name in TRACKING_TABLES:
+            assert c.execute(text(f'SELECT count(*) FROM public."{name}"')).scalar_one() == 0
+        assert c.execute(text('SELECT count(*) FROM public."user"')).scalar_one() == 1
+        assert c.execute(text('SELECT count(*) FROM public.client')).scalar_one() == 0
+        # The reset must not recreate or require a tracking schema.
+        assert 'tracking' not in set(inspect(c).get_schema_names())
+
+
+def test_full_reset_clears_consolidated_public_and_legacy_archive(engine):
+    """Both layouts present: live public tables and the dormant archive clear."""
+    with engine.begin() as c:
+        # archive already holds rows from the fixture; make public live too
+        for name in TRACKING_TABLES:
+            c.exec_driver_sql(f'CREATE TABLE public."{name}" (id integer primary key)')
+            c.exec_driver_sql(f'INSERT INTO public."{name}" VALUES (3)')
+        full_reset(c)
+    with engine.connect() as c:
+        for name in TRACKING_TABLES:
+            assert c.execute(text(f'SELECT count(*) FROM public."{name}"')).scalar_one() == 0
+            assert c.execute(text(f'SELECT count(*) FROM tracking."{name}"')).scalar_one() == 0
+        # Structures (tables) survive in both locations.
+        assert set(inspect(c).get_table_names(schema='public')) >= set(TRACKING_TABLES)
+        assert set(inspect(c).get_table_names(schema='tracking')) == set(TRACKING_TABLES)
+
+
 def test_unclassified_reference_blocks_reset(engine):
     with engine.begin() as c:
         c.exec_driver_sql('CREATE TABLE public.unclassified (id integer, client_id integer REFERENCES public.client(id) ON DELETE CASCADE)')

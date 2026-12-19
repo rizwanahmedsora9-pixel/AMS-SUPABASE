@@ -37,7 +37,7 @@ def test_schema_issues_are_reported_without_writes(setup):
     original = main.read_bytes()
     issues = check_target(engine, main, tracking)
     assert any('public.missing' in item for item in issues)
-    assert any('tracking.tasker_task' in item for item in issues)
+    assert any('public.tasker_task' in item for item in issues)
     assert any('public.client.note' in item for item in issues)
     assert any('public.client.extra' in item for item in issues)
     assert any('public.client.name' in item and 'too long' in item for item in issues)
