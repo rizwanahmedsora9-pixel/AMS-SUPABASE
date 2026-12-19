@@ -93,11 +93,26 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
         'out_dir': str(out_dir)})
     assert b'already contains a manifest' in again.data
 
-    # Unreadable source paths fail with the pipeline's own message.
+    # A missing MAIN file fails with a clear message, not a raw WinError.
     missing = client.post('/import_export/csv-to-supabase', data={
         'action': 'export', 'main_path': str(tmp_path / 'nope.db'),
         'tracking_path': '', 'out_dir': str(tmp_path / 'other-out')})
     assert b'Export failed' in missing.data
+    assert b'Main database file not found' in missing.data
+
+    # A stale tracking path (file not on this machine) must not break the
+    # export: it is skipped with a note and only the main source is written.
+    skip_out = tmp_path / 'csv-skip-out'
+    skipped = client.post('/import_export/csv-to-supabase', data={
+        'action': 'export', 'main_path': str(main),
+        'tracking_path': str(tmp_path / 'no-such-tracking.db'),
+        'out_dir': str(skip_out)})
+    assert skipped.status_code == 200
+    assert b'tracking file not found, skipped' in skipped.data
+    skip_manifest = json.loads(
+        (skip_out / 'manifest.json').read_text(encoding='utf-8'))
+    assert set(skip_manifest['sources']) == {'main'}
+    assert not (skip_out / 'tracking').exists()
 
     # File picker flow: files picked from the device are uploaded and used
     # instead of the path boxes (paths left empty here on purpose).
