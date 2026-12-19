@@ -99,3 +99,4 @@ A pending approval pauses normal app use; an administrator signs in, reviews the
 2026-12-18 · Fix Settings audit timestamps returned as text · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
 2026-12-19 · Sidebar anchors carry data-no-file-intercept so labels containing CSV/PDF/Excel keywords can no longer be hijacked into the Download/Export modal instead of navigating · CHG-0064 · 06_UX_UI_FLOWS.md
 2026-12-19 · CSV to Supabase page is path-free: export remembered in session for check/import, server paths behind collapsed Advanced section, Download CSV set (.zip) attachment added; no-export states disable the steps · CHG-0065 · 05_API_ROUTES.md, 06_UX_UI_FLOWS.md
+2026-12-19 · CSV to Supabase one-flow redesign: Choose-tables card lists every exported table with data volumes and checkboxes; selection materialises a filtered export folder (FK-parent closure) that check/import run against · CHG-0066 · 05_API_ROUTES.md, 06_UX_UI_FLOWS.md

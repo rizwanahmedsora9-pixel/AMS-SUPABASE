@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.62
+doc_version: 1.0.63
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0066 — 2026-12-17 — feat
+
+- **Summary:** One single linear flow, as requested: *pick the database file → CSV is generated automatically → the page lists every table with its data volume → tick the tables to push → Supabase*. A full-width **Choose tables to push** card now sits between Step 1 and Step 2 (layout reflows to two columns per row): after an export it lists every table — name, row count, column count, source (`main`/`tracking`) — with checkboxes (all ticked by default, re-ticked from the current selection on later renders). **Use selected tables** (POST `action=select`) materialises the choice as `<export>-selected/` — a manifest containing only the chosen tables plus copies of just their CSVs — so the **unchanged** library (`load_manifest`/`check_csv_target`/`import_csv_to_supabase`) runs against it exactly like a full export. Because the importer orders tables parent-first and refuses a child whose parent is absent, the selection is **closed over foreign-key parents** automatically (summary reports "N required parent table(s) added"). Check and import now resolve their folder as: explicit `csv_dir` → chosen subset (session `csv_selection`) → whole last export; the Step 2 status line shows "Using N chosen table(s)…" or the full-set line, and a new export clears any previous selection. Empty selection is refused ("Choose at least one table to push"). Page gains `action=select`, `_active_csv_dir`, `_with_fk_parents`, `_build_selection`, `_tables_for_chooser`. Tests: chooser renders every table with `value="label:name"` checkboxes, a subset selection writes `<export>-selected` with only the chosen source/tables, a csv_dir-less check runs against the chosen subset (ends with `-selected`), empty selection refused, and the no-export state clears both session keys. Full suite 489 passed / 14 skipped / 0 failed.
+- **Files:** `blueprints/import_export/csv_to_supabase.py`, `templates/csv_to_supabase.html`, `tests/test_csv_to_supabase_page.py`, `docs/migration/MIGRATION_STEPS.md`.
+- **Docs:** migration guide, API routes, UX/UI flows, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0065 — 2026-12-17 — feat
 
