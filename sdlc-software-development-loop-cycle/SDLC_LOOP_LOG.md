@@ -1,6 +1,6 @@
 ---
 title: SDLC Loop Log (append-only)
-doc_version: 1.0.46
+doc_version: 1.0.47
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -141,5 +141,6 @@ Append-only, newest on top. Every change mapped to the phases it traversed.
 
 | 2026-12-17 | CHG-0060 | Allow Supabase platform schemas in reload check | Build, Test | Live Supabase run blocked on auth/realtime/storage/vault (platform-managed, app never writes there) and on migration_history + __ams_full_db_meta__ bookkeeping; allow the 13 Supabase platform schemas and treat both tables as optional bookkeeping — missing tables and truly unknown public tables/schemas still block with names | Technical design, data model | startup database check, tests | Full suite 485 passed/0 failed; regression test reproduces the exact reported layout | AI agent (Arena) |
 
+| 2026-12-17 | CHG-0063 | CSV to Supabase accepts device file uploads | Build, Test | Users want to pick the database file from their own storage instead of typing server paths; Step 1 gained browser file inputs (per-source file wins over path, private temp names deleted after export, MAX_UPLOAD_MB documented) with the same export/check/import pipeline and guards unchanged | Migration guide, SDLC logs | csv page route, template, page tests (upload success, junk refusal, empty-input error) | Full suite 489 passed/0 failed; check_docs PASS | AI agent (Arena) |
 | 2026-12-17 | CHG-0062 | CSV to Supabase sidebar page | Build, Test | The tested CSV round trip (export → dry-run check → confirmed import) existed only on the command line; administrators asked for it in the app, so a new admin/root sidebar entry wraps the same `csv_migration` library in a three-step page with typed confirmation (`IMPORT`/`REPLACE`) and no changes to CLI or library behaviour | Migration guide, SDLC logs | import_export csv page, sidebar link, template, page tests (incl. factory-PostgreSQL end-to-end with rollback proof) | Full suite 489 passed/0 failed; check_docs PASS | AI agent (Arena) |
 | 2026-12-17 | CHG-0061 | Online reset recognizes consolidation marker | Build, Test | Live wipe blocked with Unrecognized tables (public: ams_tracking_consolidation); marker added to the known-table set and its row preserved through the wipe (reset-safe: restored archive can never re-copy), all other data and the legacy archive still clear in the same transaction; unknown tables still abort before any delete | SDLC logs | online reset, reset tests | Full suite 486 passed/0 failed; regression test reproduces the exact failure | AI agent (Arena) |

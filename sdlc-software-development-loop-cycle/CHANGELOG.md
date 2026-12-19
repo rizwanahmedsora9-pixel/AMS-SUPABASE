@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.59
+doc_version: 1.0.60
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0063 — 2026-12-17 — feat
+
+- **Summary:** The **CSV to Supabase** sidebar page now accepts the database file **picked from the operator's own device** (browser file picker), not just server-side paths — answering "any file in my storage, we pick it and the function pushes it to Supabase". Step 1 gained `main_file` / `tracking_file` upload inputs (accepting `.amsdb`/`.db`/`.sqlite`); per source a picked file wins over the path box, so uploads, paths, and mixed combinations all work. Uploads are written under private temp names in a `TemporaryDirectory` (client filenames are never trusted or persisted) and deleted the moment the export finishes — only the CSV folder in `instance/csv-exports/` remains, which Steps 2–3 already consume. No-source submissions get a clear usage error instead of a crash. Upload size is bounded by the existing `MAX_UPLOAD_MB` (default 64 MB, enforced app-wide as `MAX_CONTENT_LENGTH`); the panel documents raising it or using the server-path box for larger files. Non-database uploads fail cleanly through the pipeline's own validation (no manifest written). Tests extend the page suite with: multipart upload export producing manifest + CSVs, junk-file upload refused with no manifest, and the empty-input usage error — path-based export, glue, guards, sidebar permissions and the factory-PostgreSQL end-to-end stay green. Full suite 489 passed / 14 skipped / 0 failed.
+- **Files:** `blueprints/import_export/csv_to_supabase.py`, `templates/csv_to_supabase.html`, `tests/test_csv_to_supabase_page.py`.
+- **Docs:** migration guide, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0062 — 2026-12-17 — feat
 

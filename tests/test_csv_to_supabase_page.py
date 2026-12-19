@@ -1,5 +1,6 @@
 """Admin sidebar page wrapping the CSV round-trip (SQLite -> CSV -> Supabase).
 
+
 Covers the route guards, the export panel against real SQLite files, the
 confirmation-phrase gate, the glue that hands work to
 ``app.services.csv_migration`` (checked with the service stubbed on the
@@ -8,6 +9,7 @@ the check really runs against ``public`` and the import really attempts a
 transaction (and must roll back because the CSV intentionally omits a
 NOT NULL column).
 """
+import io
 import sqlite3
 from pathlib import Path
 
@@ -79,6 +81,37 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
         'action': 'export', 'main_path': str(tmp_path / 'nope.db'),
         'tracking_path': '', 'out_dir': str(tmp_path / 'other-out')})
     assert b'Export failed' in missing.data
+
+    # File picker flow: files picked from the device are uploaded and used
+    # instead of the path boxes (paths left empty here on purpose).
+    up_out = tmp_path / 'csv-upload-out'
+    with main.open('rb') as f_main, tracking.open('rb') as f_tracking:
+        uploaded = client.post('/import_export/csv-to-supabase', data={
+            'action': 'export', 'main_path': '', 'tracking_path': '',
+            'out_dir': str(up_out),
+            'main_file': (f_main, 'main.amsdb'),
+            'tracking_file': (f_tracking, 'tracking.db'),
+        }, content_type='multipart/form-data')
+    assert uploaded.status_code == 200
+    assert b'Exported 2 table(s)' in uploaded.data
+    assert (up_out / 'manifest.json').is_file()
+    assert (up_out / 'main' / 'client.csv').is_file()
+
+    # An uploaded non-database fails cleanly and writes no manifest.
+    junk_out = tmp_path / 'csv-junk-out'
+    junk = client.post('/import_export/csv-to-supabase', data={
+        'action': 'export', 'main_path': '', 'tracking_path': '',
+        'out_dir': str(junk_out),
+        'main_file': (io.BytesIO(b'this is not a sqlite database'), 'junk.db'),
+    }, content_type='multipart/form-data')
+    assert b'Export failed' in junk.data
+    assert not (junk_out / 'manifest.json').is_file()
+
+    # Neither a picked file nor a path is a clear usage error, not a crash.
+    nothing = client.post('/import_export/csv-to-supabase', data={
+        'action': 'export', 'main_path': '', 'tracking_path': '',
+        'out_dir': str(tmp_path / 'csv-empty-out')})
+    assert b'Pick a SQLite file' in nothing.data
 
     # Without a Supabase connection the check refuses instead of guessing.
     no_url = client.post('/import_export/csv-to-supabase', data={
