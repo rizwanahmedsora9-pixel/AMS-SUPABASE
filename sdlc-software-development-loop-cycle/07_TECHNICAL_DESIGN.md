@@ -153,6 +153,30 @@ Progress polled by `/import_export/jobs/<id>/progress`.
 tracking tables merged at export and split at restore (`tracking.py::TRACKING_TABLES`);
 checksums via `hash_io.py`.
 
+### 2.9 CSV round-trip and reload verification
+`app/services/csv_migration.py` — export any SQLite bind to per-table UTF-8 CSVs plus
+`manifest.json` (columns, declared types, PKs, FKs, row counts, sha256), validated first
+with the direct importer's source checks (FK violations, duplicate business keys,
+unkeyed tables, missing parents, binary values refused). Import into `public` runs a
+read-only compatibility check, then one transaction behind
+`pg_advisory_xact_lock(hashtext('ams_csv_import'))`: `append` scans PK conflicts under
+the lock and stops with a report before writing anything; `replace` TRUNCATEs only the
+tables named by the manifest in one statement (no CASCADE — backup user accounts replace
+online accounts, out-of-scope tables untouched); per-table counts must match the
+manifest or the transaction rolls back; identity sequences are rebased afterwards.
+CLI: `--csv-export DIR`, `--csv-import DIR` (dry-run by default), `--mode append|replace`,
+writes gated by `--execute --confirm-nonproduction`.
+
+`app/services/startup_database_check.py` — registered last in the PostgreSQL factory
+(after the migration gate and the tracking-consolidation hook): every request confirms
+the default and tracking binds share exactly one database, only allowed schemas
+(`public`, `ams_migration`, dormant `tracking` archive) hold base tables, and the
+`public` table set matches the build (the consolidation marker and tables created by
+already-applied additive migrations are allowed). Any mismatch renders
+`postgres_migration_blocked.html` listing the offending names and pauses normal use;
+the check is read-only and re-runs next request, so fixing the database unblocks the
+app without a restart.
+
 ## 3. Frontend design
 
 - Single `templates/layout.html` shell; data-driven sidebar (`sidebar_nav.py` seed list,
@@ -194,6 +218,7 @@ wrapper → service transaction → audit/activity capture → response stamping
 | 2026-12-10 | Technical design from service/route study | AI agent (Arena) | CHG-0001 |
 | 2026-12-16 | Documented allocation-aware cancellation, legacy reconciliation and exact revert | AI agent (Arena) | CHG-0010 |
 | 2026-12-16 | Added `resolve_edited_posted_datetime` edit-timestamp preservation contract | AI agent (Arena) | CHG-0011 |
+| 2026-12-17 | Documented CSV round-trip migration (§2.9) and per-request single-database/table reload verification | AI agent (Arena) | CHG-0059 |
 | 2026-12-16 | `entry_seq.py` tracks per-table high-water marks in `session.info` per flush (cleared on flush/commit/rollback) to prevent duplicate numbers in batched inserts; `client_movement_rows()` aligned to `ASC` + `id ASC` | AI agent (Arena) | CHG-0013 |
 
 | 2026-12-17 | Sale/GRN RPC parity trace and SQLite reference tests | AI agent (Arena) | CHG-0017 |

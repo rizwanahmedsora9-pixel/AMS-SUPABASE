@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.55
+doc_version: 1.0.56
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0059 — 2026-12-17 — feat
+
+- **Summary:** Full CSV migration path plus reload-time single-database verification. New `app/services/csv_migration.py` exports any SQLite AMS database(s) to per-table UTF-8 CSVs with a checksummed manifest (source validated with the direct importer's compatibility checks: FK violations, duplicate business keys, primary keys, parents), then imports into the single `public` schema — read-only compatibility check first, one transaction behind an advisory lock; `append` stops and reports primary-key conflicts before writing anything, `replace` TRUNCATEs only the manifest tables (backup user accounts replace online accounts), per-table row counts must match the manifest or the transaction rolls back, sequences are rebased. CLI gains `--csv-export`, `--csv-import` and `--mode append|replace` (dry-run by default; writes require `--execute --confirm-nonproduction`). New `app/services/startup_database_check.py` is registered in the PostgreSQL factory after the migration gate and tracking consolidation: every request confirms both binds share exactly one database, only allowed schemas (`public`, `ams_migration`, dormant `tracking` archive) hold base tables, and the `public` table set matches the build (consolidation marker and tables from applied additive migrations allowed); any mismatch renders the blocked page listing the offending names and pauses normal use — fixing the database unblocks on the next reload without a restart. SQLite behavior unchanged.
+- **Files:** `app/services/csv_migration.py` (new), `app/services/startup_database_check.py` (new), `app/postgres_factory.py`, `migrate_sqlite_to_supabase.py`, `tests/test_csv_migration.py` (new), `tests/test_csv_migration_import_postgres.py` (new), `tests/test_startup_database_check.py` (new).
+- **Docs:** technical design, data model, migration steps, operations runbook, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0058 — 2026-12-17 — feat
 
