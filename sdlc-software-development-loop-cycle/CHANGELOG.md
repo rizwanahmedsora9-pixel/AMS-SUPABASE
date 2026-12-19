@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.58
+doc_version: 1.0.59
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0062 — 2026-12-17 — feat
+
+- **Summary:** The CSV round trip is now reachable from the app sidebar. Administrators (and root) get a new **CSV to Supabase** entry under System that wraps the tested `app.services.csv_migration` pipeline in one three-step page: **Step 1 Export** reads the local SQLite file(s) (paths default from `APP_DB_PATH`/`TRACKING_DB_PATH`) into a timestamped folder under `instance/csv-exports/` with a checksummed manifest — no network involved; **Step 2 Check** runs the read-only compatibility report against the live Supabase `public` schema; **Step 3 Import** executes the one-transaction import only after the operator types the confirmation phrase (`IMPORT` for append, `REPLACE` for replace) — the in-app equivalent of the CLI's `--confirm-nonproduction`. Append still stops and reports primary-key conflicts before writing, replace still truncates only the CSV-set tables, and count-verify-or-rollback is unchanged because the page calls the same library the CLI uses (CLI and `csv_migration.py` behaviour untouched). Connection failures render as a generic message (details stay in the server log); `ValueError`s from the pipeline (our own messages) render verbatim. New sidebar `NavLink` auto-appears on customized layouts per the existing effective-layout rule. Tests: route guards (anonymous, non-admin even with import/export permission), real export to temp files, manifest-overwrite refusal, missing-`DATABASE_URL` refusal, phrase gate, service glue rendering, admin/root/user sidebar permissions, plus a full end-to-end on a factory PostgreSQL app — export, real read-only check against `public`, phrase gate, real import attempt that must fail on an omitted NOT NULL column and leave the target table empty (rollback proven). Full suite 489 passed / 14 skipped / 0 failed.
+- **Files:** `blueprints/import_export/csv_to_supabase.py`, `blueprints/import_export/__init__.py`, `app/services/sidebar_nav.py`, `templates/csv_to_supabase.html`, `tests/test_csv_to_supabase_page.py`, `docs/migration/MIGRATION_STEPS.md`.
+- **Docs:** migration guide, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0061 — 2026-12-17 — fix
 

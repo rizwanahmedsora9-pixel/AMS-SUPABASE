@@ -1,0 +1,174 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h2 class="fw-bold text-warning mb-0"><i class="bi bi-box-arrow-in-down me-2"></i>CSV to Supabase</h2>
+        <p class="text-white-50 small mb-0">
+            Round-trip pipeline: local SQLite database file &rarr; CSV files &rarr; compatibility check &rarr; Supabase import.
+            Run the steps in order. The check is read-only; nothing is written until you confirm the import.
+        </p>
+    </div>
+    <a href="{{ url_for('import_export.import_export_page') }}" class="btn btn-outline-light btn-sm fw-bold">
+        <i class="bi bi-arrow-left me-1"></i> Back to Import / Export
+    </a>
+</div>
+
+{% if error %}
+<div class="alert alert-danger py-2 px-3 small mb-3"><i class="bi bi-exclamation-triangle me-1"></i>{{ error }}</div>
+{% endif %}
+
+{% if report %}
+<div class="alert {% if report.ok %}alert-success{% else %}alert-warning{% endif %} py-2 px-3 small mb-3">
+    <div class="fw-bold">{{ report.summary }}</div>
+    {% if report.action == 'check' and report.get('issues') %}
+    <ul class="mb-1 mt-1">
+        {% for issue in report.issues %}<li>{{ issue }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if report.action == 'check' and report.get('warnings') %}
+    <details class="mt-1"><summary class="fw-bold">Warnings ({{ report.warnings | length }})</summary>
+        <ul class="mb-0">{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if report.action == 'export' and report.get('files') %}
+    <details class="mt-1"><summary class="fw-bold">Files written ({{ report.files | length }})</summary>
+        <ul class="mb-0">{% for f in report.files[:50] %}<li><code>{{ f }}</code></li>{% endfor %}
+            {% if report.files | length > 50 %}<li>… and {{ report.files | length - 50 }} more</li>{% endif %}
+        </ul>
+    </details>
+    {% endif %}
+    <details class="mt-1"><summary>Full report (JSON)</summary>
+        <pre class="mb-0 small">{{ report_json }}</pre>
+    </details>
+</div>
+{% endif %}
+
+<div class="alert alert-secondary py-2 px-3 small mb-3">
+    <i class="bi bi-shield-check me-1 text-warning"></i>
+    <strong>Safety:</strong> the source file is never modified. Append stops and reports primary-key
+    conflicts <em>before</em> any row is written. Replace truncates only the tables in the CSV set —
+    for a live migration, keep a Supabase backup first. Every import runs in a single transaction:
+    if any table's row count differs from the manifest, everything rolls back.
+    {% if not is_postgresql %}
+    <br><span class="text-warning">This app is not connected to PostgreSQL right now — export works, but check and import need the Supabase deployment (<code>DATABASE_URL</code>).</span>
+    {% endif %}
+</div>
+
+<div class="row g-3">
+    {# ------------------------------------------------------------------ #}
+    <div class="col-lg-4">
+        <div class="card border-secondary bg-dark shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-header bg-transparent border-secondary py-2">
+                <h6 class="fw-bold text-white mb-0"><i class="bi bi-file-earmark-arrow-down me-2 text-warning"></i>Step 1 — Export SQLite &rarr; CSV</h6>
+            </div>
+            <div class="card-body p-3">
+                <p class="small text-white-50">Reads the database files on this server (read-only) and writes
+                    <code>manifest.json</code> plus one CSV per table. No network connection is used.</p>
+                <form method="POST" action="{{ url_for('import_export.csv_to_supabase') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="export">
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-white-50">Main SQLite file</label>
+                        <input class="form-control form-control-sm bg-black text-white border-secondary"
+                               type="text" name="main_path" value="{{ form.main_path }}" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-white-50">Tracking SQLite file (optional)</label>
+                        <input class="form-control form-control-sm bg-black text-white border-secondary"
+                               type="text" name="tracking_path" value="{{ form.tracking_path }}">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-white-50">Output folder</label>
+                        <input class="form-control form-control-sm bg-black text-white border-secondary"
+                               type="text" name="out_dir" value="{{ form.out_dir }}" required>
+                        <div class="form-text text-white-50">Must be empty of an existing <code>manifest.json</code>.</div>
+                    </div>
+                    <button class="btn btn-warning btn-sm fw-bold w-100" type="submit">
+                        <i class="bi bi-download me-1"></i> Export
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {# ------------------------------------------------------------------ #}
+    <div class="col-lg-4">
+        <div class="card border-secondary bg-dark shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-header bg-transparent border-secondary py-2">
+                <h6 class="fw-bold text-white mb-0"><i class="bi bi-clipboard-check me-2 text-info"></i>Step 2 — Check CSV &rarr; Supabase</h6>
+            </div>
+            <div class="card-body p-3">
+                <p class="small text-white-50">Dry run against the live database, read-only: tables/columns/types
+                    compared, primary-key conflicts counted, counts verified. <strong>Always run this before importing.</strong></p>
+                <form method="POST" action="{{ url_for('import_export.csv_to_supabase') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="check">
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-white-50">CSV folder</label>
+                        <input class="form-control form-control-sm bg-black text-white border-secondary"
+                               type="text" name="csv_dir" value="{{ csv_dir or form.out_dir }}" required>
+                    </div>
+                    <button class="btn btn-info btn-sm fw-bold w-100 text-dark" type="submit">
+                        <i class="bi bi-search me-1"></i> Run check (no changes)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {# ------------------------------------------------------------------ #}
+    <div class="col-lg-4">
+        <div class="card border-secondary bg-dark shadow-sm h-100" style="border-radius: 12px;">
+            <div class="card-header bg-transparent border-secondary py-2">
+                <h6 class="fw-bold text-white mb-0"><i class="bi bi-database-check me-2 text-danger"></i>Step 3 — Import into Supabase</h6>
+            </div>
+            <div class="card-body p-3">
+                <p class="small text-white-50">Writes to the app's own database in one transaction.
+                    The app may pause briefly while the import holds its locks — run it when few users are active.</p>
+                <form method="POST" action="{{ url_for('import_export.csv_to_supabase') }}"
+                      onsubmit="return confirm('Run the import now? A primary-key conflict (append) or the confirmation phrase (replace) is still enforced server-side.');">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="action" value="import">
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-white-50">CSV folder</label>
+                        <input class="form-control form-control-sm bg-black text-white border-secondary"
+                               type="text" name="csv_dir" value="{{ csv_dir or form.out_dir }}" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-white-50">Mode</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="mode" value="append" id="modeAppend" checked>
+                            <label class="form-check-label small text-white" for="modeAppend">
+                                Append — add only missing rows; stops and reports any primary-key conflict before writing
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="mode" value="replace" id="modeReplace">
+                            <label class="form-check-label small text-white" for="modeReplace">
+                                Replace — truncate only the CSV-set tables and load the CSVs (backup replaces online)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-white-50">
+                            Type <code>IMPORT</code> (append) or <code>REPLACE</code> (replace) to confirm
+                        </label>
+                        <input class="form-control form-control-sm bg-black text-white border-secondary"
+                               type="text" name="confirmation" placeholder="IMPORT / REPLACE" autocomplete="off">
+                    </div>
+                    <button class="btn btn-danger btn-sm fw-bold w-100" type="submit">
+                        <i class="bi bi-upload me-1"></i> Run import
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-secondary py-2 px-3 small mt-3 mb-0">
+    <i class="bi bi-info-circle me-1"></i>
+    The same pipeline exists on the command line for scripted runs:
+    <code>python migrate_sqlite_to_supabase.py &lt;main.db&gt; --tracking-database &lt;tracking.db&gt; --csv-export &lt;dir&gt;</code>,
+    then <code>--csv-import &lt;dir&gt;</code> to check and <code>--execute --confirm-nonproduction</code> to import.
+</div>
+{% endblock %}
