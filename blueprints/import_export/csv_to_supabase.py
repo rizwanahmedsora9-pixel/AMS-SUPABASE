@@ -247,6 +247,7 @@ def csv_to_supabase():
                 # as soon as the export finishes.
                 with TemporaryDirectory(prefix='ams-csv-upload-') as tmp:
                     sources = {}
+                    skipped = []
                     for label in ('main', 'tracking'):
                         slot = request.files.get(f'{label}_file')
                         if slot and slot.filename:
@@ -254,7 +255,18 @@ def csv_to_supabase():
                             slot.save(dest)
                             sources[label] = dest
                         elif form_values[f'{label}_path']:
-                            sources[label] = Path(form_values[f'{label}_path'])
+                            candidate = Path(form_values[f'{label}_path'])
+                            if candidate.is_file():
+                                sources[label] = candidate
+                            elif label == 'main':
+                                raise ValueError(
+                                    f'Main database file not found: {candidate} '
+                                    '— pick the file above, or fix the path '
+                                    'under Advanced.')
+                            else:
+                                # Tracking is optional: a stale default path
+                                # must not break the export.
+                                skipped.append(str(candidate))
                     if not sources:
                         raise ValueError(
                             'Pick a SQLite file to upload, or enter a main database path.')
@@ -266,11 +278,16 @@ def csv_to_supabase():
                 report = {
                     'action': 'export',
                     'ok': True,
-                    'summary': f'Exported {tables} table(s) to {form_values["out_dir"]}',
+                    'summary': (
+                        f'Exported {tables} table(s) to {form_values["out_dir"]}'
+                        + (f' — tracking file not found, skipped: '
+                           f'{", ".join(skipped)}' if skipped else '')),
                     'out_dir': form_values['out_dir'],
                     'tables': tables,
                     'files': files,
                 }
+                if skipped:
+                    report['skipped'] = skipped
                 # Steps 2 and 3 pick this export up automatically (session).
                 # A new export invalidates any previous table selection.
                 csv_dir = form_values['out_dir']

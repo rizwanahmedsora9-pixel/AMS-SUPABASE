@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.63
+doc_version: 1.0.64
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0067 — 2026-12-17 — fix
+
+- **Summary:** Export no longer fails when the optional tracking database is absent. Live report: `Export failed: [WinError 2] The system cannot find the file specified: 'D:\tmp\ams-instance\ams_tracking.db'` — the tracking path box is prefilled from `TRACKING_DB_PATH`/the instance folder, and on machines without `ams_tracking.db` the stale path was passed to the exporter's strict resolve, aborting the whole export even though the main file was fine. Path sources are now checked with `is_file()` before use: a missing **tracking** file is skipped with a visible note in the report summary (`… — tracking file not found, skipped: <path>`, also in the JSON report as `skipped`), so a main-only export proceeds; a missing **main** file is a hard, human-readable error (`Main database file not found: <path> — pick the file above, or fix the path under Advanced.`) instead of a raw `WinError`. Picked uploads are unaffected (they win over paths as before). Tests: missing main asserts the clear message, and a main-valid/tracking-missing export succeeds with the skip note, a main-only manifest, and no `tracking/` folder. Full suite 489 passed / 14 skipped / 0 failed.
+- **Files:** `blueprints/import_export/csv_to_supabase.py`, `tests/test_csv_to_supabase_page.py`.
+- **Docs:** UX/UI flows, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0066 — 2026-12-17 — feat
 
