@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.61
+doc_version: 1.0.62
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0065 — 2026-12-17 — feat
+
+- **Summary:** The **CSV to Supabase** page is now path-free for the normal flow (operator feedback: local folder paths are "faulty and not workable — there should be picks for upload/download"). **Step 1** shows only the two file pickers; the server-path boxes and the output-folder box moved into a collapsed *Advanced — use file(s) already on this server* section (defaults still prefilled, an empty output folder falls back to the timestamped default). A successful export is remembered in the **session**, so **Steps 2 and 3 use it automatically**: the visible "CSV folder" text boxes are gone, replaced by a status line ("Using the CSV set from Step 1 — N table(s), exported …") and, when no export exists, a "No export yet — run Step 1 first" warning with the buttons disabled. The export report now offers **Download CSV set (.zip)** — a GET `action=download` that zips the exported folder and streams it as an attachment (`csv-export-<timestamp>.zip`), working both natively and through the app's file-action handler; the temp archive is deleted when the response closes. Check/import posted without a `csv_dir` fall back to the session's export; with nothing exported they refuse with "There is no exported CSV set yet — run Step 1 (Export) first." Explicit `csv_dir` posts still win (CLI-style/tests), and the route, service and CLI are otherwise unchanged. Tests: zip download (attachment header + `PK` magic), session hand-off check without a `csv_dir` field, and the no-export refusal + download redirect after clearing the session. Full suite 489 passed / 14 skipped / 0 failed.
+- **Files:** `blueprints/import_export/csv_to_supabase.py`, `templates/csv_to_supabase.html`, `tests/test_csv_to_supabase_page.py`, `docs/migration/MIGRATION_STEPS.md`.
+- **Docs:** migration guide, UX/UI flows, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0064 — 2026-12-17 — fix
 

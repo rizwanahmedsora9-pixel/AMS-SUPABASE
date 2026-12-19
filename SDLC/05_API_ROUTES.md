@@ -82,3 +82,4 @@ GET/POST /import_export/sqlite-supabase is admin-only and requires the normal CS
 
 2026-12-17 · Add read-only SQLite backup preview · Arena agent · 05_API_ROUTES.md
 2026-12-18 · Support text-backed PostgreSQL due reminder timestamps · working branch · 05_API_ROUTES.md, 07_TESTING_QA.md
+2026-12-19 · CSV to Supabase page is path-free: export remembered in session for check/import, server paths behind collapsed Advanced section, Download CSV set (.zip) attachment added; no-export states disable the steps · CHG-0065 · 05_API_ROUTES.md, 06_UX_UI_FLOWS.md

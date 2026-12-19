@@ -24,12 +24,15 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 import sqlite3
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from flask import abort, current_app, render_template, request
+from flask import (abort, current_app, flash, redirect, render_template,
+                   request, send_file, session, url_for)
 from flask_login import current_user, login_required
 
 from app.services import csv_migration
@@ -83,13 +86,70 @@ def _connection_error() -> str:
             'reload this page.')
 
 
+def _session_export_dir() -> str:
+    """The CSV folder from this operator's last successful export.
+
+    Steps 2 and 3 read it from the session so the page never asks the
+    operator to type (or read) a server path.
+    """
+    return str((session.get('csv_export') or {}).get('dir') or '').strip()
+
+
+def _remember_export(out_dir: str, tables: int, file_count: int) -> None:
+    session['csv_export'] = {
+        'dir': str(out_dir),
+        'tables': int(tables),
+        'files': int(file_count),
+        'at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+    }
+
+
+def _unlink_quiet(path: str) -> None:
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _download_zip(csv_dir_arg: str):
+    """Send the exported CSV set as a .zip attachment (GET ``action=download``).
+
+    Works with or without JavaScript: the browser navigates to an attachment
+    and saves it, while the app's file-action handler fetches the same URL as
+    a blob. The temp archive is deleted when the response closes.
+    """
+    raw = (csv_dir_arg or '').strip() or _session_export_dir()
+    base = Path(raw) if raw else None
+    if base is None or not (base / 'manifest.json').is_file():
+        flash('There is no exported CSV set yet — run Step 1 (Export) first.',
+              'warning')
+        return redirect(url_for('import_export.csv_to_supabase'))
+    fd, zip_path = tempfile.mkstemp(suffix='.zip')
+    os.close(fd)
+    os.remove(zip_path)
+    try:
+        shutil.make_archive(zip_path[:-4], 'zip', str(base))
+    except OSError:
+        LOG.exception('Could not package CSV set at %s', base)
+        flash('The CSV set could not be packaged for download. Check the '
+              'server logs.', 'danger')
+        return redirect(url_for('import_export.csv_to_supabase'))
+    response = send_file(
+        zip_path, as_attachment=True,
+        download_name=f'csv-export-{datetime.now().strftime("%Y%m%d-%H%M%S")}.zip')
+    response.call_on_close(lambda: _unlink_quiet(zip_path))
+    return response
+
+
 @import_export_bp.route('/csv-to-supabase', methods=['GET', 'POST'])
 @login_required
 def csv_to_supabase():
     _admin_guard()
+    if request.method == 'GET' and request.args.get('action') == 'download':
+        return _download_zip(request.args.get('csv_dir', ''))
     report = None
     error = None
-    csv_dir = ''
+    csv_dir = _session_export_dir()
     form_values = {
         'main_path': _default_main_path(),
         'tracking_path': _default_tracking_path(),
@@ -98,9 +158,14 @@ def csv_to_supabase():
     if request.method == 'POST':
         action = request.form.get('action')
         csv_dir = (request.form.get('csv_dir') or '').strip()
+        if action in ('check', 'import') and not csv_dir:
+            # No visible path box: fall back to the last successful export.
+            csv_dir = _session_export_dir()
         form_values['main_path'] = (request.form.get('main_path') or '').strip()
         form_values['tracking_path'] = (request.form.get('tracking_path') or '').strip()
         form_values['out_dir'] = (request.form.get('out_dir') or '').strip()
+        if not form_values['out_dir']:
+            form_values['out_dir'] = _default_out_dir()
         if action == 'export':
             try:
                 # Per source: a file picked in the browser wins over the
@@ -133,13 +198,17 @@ def csv_to_supabase():
                     'tables': tables,
                     'files': files,
                 }
-                # Prefill the check/import panels with the directory just written.
+                # Steps 2 and 3 pick this export up automatically (session).
                 csv_dir = form_values['out_dir']
+                _remember_export(form_values['out_dir'], tables, len(files))
             except (ValueError, OSError, sqlite3.Error) as exc:
                 error = f'Export failed: {exc}'
             except Exception:  # noqa: BLE001 - never leak internals
                 LOG.exception('CSV export failed')
                 error = 'Export failed unexpectedly. Check the file paths and server logs.'
+        elif action in ('check', 'import') and not csv_dir:
+            error = ('There is no exported CSV set yet — run Step 1 '
+                     '(Export) first.')
         elif action == 'check':
             url = _database_url()
             if not url:
@@ -204,7 +273,8 @@ def csv_to_supabase():
         report=report,
         report_json=report_json,
         error=error,
-        csv_dir=csv_dir,
+        csv_dir=csv_dir or _session_export_dir(),
+        export_info=session.get('csv_export'),
         form=form_values,
         is_postgresql=db.engine.dialect.name == 'postgresql',
     )

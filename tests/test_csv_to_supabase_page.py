@@ -78,6 +78,14 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
     assert (out_dir / 'main' / 'client.csv').is_file()
     assert (out_dir / 'tracking' / 'tasker_task.csv').is_file()
 
+    # The export report offers the CSV set as a zip download (no path typing:
+    # the button carries the folder in a hidden field).
+    assert b'Download CSV set (.zip)' in exported.data
+    zip_resp = client.get('/import_export/csv-to-supabase?action=download')
+    assert zip_resp.status_code == 200
+    assert 'attachment' in zip_resp.headers.get('Content-Disposition', '')
+    assert zip_resp.data[:2] == b'PK', 'response must be a zip archive'
+
     # A second export into the same directory is refused (no silent overwrite).
     again = client.post('/import_export/csv-to-supabase', data={
         'action': 'export', 'main_path': str(main), 'tracking_path': '',
@@ -146,6 +154,9 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
     checked = client.post('/import_export/csv-to-supabase', data={
         'action': 'check', 'csv_dir': str(out_dir)})
     assert b'Check passed' in checked.data
+    # Without a csv_dir field, Steps 2/3 fall back to the session's export.
+    checked2 = client.post('/import_export/csv-to-supabase', data={'action': 'check'})
+    assert b'Check passed' in checked2.data
 
     monkeypatch.setattr(csv_page.csv_migration, 'import_csv_to_supabase',
                         lambda directory, url, **kwargs: {
@@ -165,6 +176,15 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
         'confirmation': 'IMPORT'})
     assert b'Import stopped' in blocked.data
     assert b'append conflicts stop the import' in blocked.data
+
+    # With no export in the session, Steps 2/3 refuse with a clear message
+    # and the download offers nothing (redirects back with a warning).
+    with client.session_transaction() as sess:
+        sess.pop('csv_export', None)
+    no_export = client.post('/import_export/csv-to-supabase', data={'action': 'check'})
+    assert b'run Step 1' in no_export.data
+    no_zip = client.get('/import_export/csv-to-supabase?action=download')
+    assert no_zip.status_code == 302
 
     # A signed-in non-admin (even with import/export permission) is refused.
     from models import db, User
