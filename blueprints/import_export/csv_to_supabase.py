@@ -27,6 +27,7 @@ import os
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from flask import abort, current_app, render_template, request
 from flask_login import current_user, login_required
@@ -101,11 +102,25 @@ def csv_to_supabase():
         form_values['tracking_path'] = (request.form.get('tracking_path') or '').strip()
         form_values['out_dir'] = (request.form.get('out_dir') or '').strip()
         if action == 'export':
-            sources = {'main': Path(form_values['main_path'])}
-            if form_values['tracking_path']:
-                sources['tracking'] = Path(form_values['tracking_path'])
             try:
-                manifest = csv_migration.export_to_csv(sources, form_values['out_dir'])
+                # Per source: a file picked in the browser wins over the
+                # server-side path box; the upload is written under a private
+                # temp name (client filenames are never trusted) and deleted
+                # as soon as the export finishes.
+                with TemporaryDirectory(prefix='ams-csv-upload-') as tmp:
+                    sources = {}
+                    for label in ('main', 'tracking'):
+                        slot = request.files.get(f'{label}_file')
+                        if slot and slot.filename:
+                            dest = Path(tmp) / f'{label}.sqlite'
+                            slot.save(dest)
+                            sources[label] = dest
+                        elif form_values[f'{label}_path']:
+                            sources[label] = Path(form_values[f'{label}_path'])
+                    if not sources:
+                        raise ValueError(
+                            'Pick a SQLite file to upload, or enter a main database path.')
+                    manifest = csv_migration.export_to_csv(sources, form_values['out_dir'])
                 files = sorted(
                     str(p.relative_to(form_values['out_dir']))
                     for p in Path(form_values['out_dir']).rglob('*.csv'))
