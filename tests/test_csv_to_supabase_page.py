@@ -10,6 +10,7 @@ transaction (and must roll back because the CSV intentionally omits a
 NOT NULL column).
 """
 import io
+import re
 import sqlite3
 from pathlib import Path
 
@@ -59,6 +60,13 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
     for marker in (b'CSV to Supabase', b'Step 1', b'Step 2', b'Step 3',
                    b'Type <code>IMPORT</code>'):
         assert marker in page.data, marker
+    # The sidebar anchor must opt out of the global file-intent click
+    # hijack: the label contains "CSV", so without this attribute the
+    # Download/Export modal swallows the click and navigation never
+    # happens (the exact bug reported from the live app).
+    assert re.search(
+        rb'<a href="/import_export/csv-to-supabase"[^>]*data-no-file-intercept="1"',
+        page.data), 'sidebar link must carry data-no-file-intercept="1"'
 
     # Step 1: a real export writes the manifest and per-table CSVs.
     exported = client.post('/import_export/csv-to-supabase', data={
