@@ -579,7 +579,10 @@
                        Permissions are still enforced in the service: a manager
                        never sees a link they cannot open. --- #}
                 {% for lnk in nav.root_items %}
-                <a href="{{ lnk.href }}" class="nav-link {{ 'active' if lnk.active }}" onclick="closeSidebar()">
+                {# Sidebar entries are always pages: never let the file-intent
+                   keyword match (csv/pdf/excel/download in a label) hijack the
+                   click into the Download/Export modal. #}
+                <a href="{{ lnk.href }}" class="nav-link {{ 'active' if lnk.active }}" data-no-file-intercept="1" onclick="closeSidebar()">
                     <i class="bi {{ lnk.icon }}"></i> {{ lnk.label }}
                 </a>
                 {% endfor %}
@@ -604,7 +607,7 @@
                     <div id="{{ cat.dom_id }}" class="nav-submenu {{ 'show' if cat.open }}">
                         <div class="nav-submenu-inner">
                             {% for item in cat['items'] %}
-                            <a href="{{ item.href }}" class="nav-link {{ 'active' if item.active }}" onclick="closeSidebar()">
+                            <a href="{{ item.href }}" class="nav-link {{ 'active' if item.active }}" data-no-file-intercept="1" onclick="closeSidebar()">
                                 <i class="bi {{ item.icon }}"></i> {{ item.label }}
                             </a>
                             {% endfor %}

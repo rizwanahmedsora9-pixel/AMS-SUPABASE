@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.60
+doc_version: 1.0.61
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0064 — 2026-12-17 — fix
+
+- **Summary:** Clicking the **CSV to Supabase** sidebar entry opened the global *"Download / Export — Fetching data…"* progress modal and never navigated (reported from the live app with a screenshot of the stuck modal over the dashboard). Root cause: `layout.html`'s global nav click handler classifies links whose text matches `/(download|excel|csv|pdf|template)/` as file actions (`isFileActionLinkElement` → `hasFileIntentText`) and hijacks the click into `runFileAction()` (fetch → blob → forced download) — and the new entry's label contains **"CSV"**. Fix: both sidebar anchor emissions in `layout.html` (root items and category items) now carry the existing, supported opt-out **`data-no-file-intercept="1"`** (same mechanism `tenants.html` already uses): sidebar entries are pages by design — file downloads are triggered by buttons inside pages, and a genuine file URL still downloads natively on plain navigation. The page, route, service and CLI are untouched. Regression test asserts the rendered sidebar anchor for `/import_export/csv-to-supabase` carries the attribute. Full suite 489 passed / 14 skipped / 0 failed.
+- **Files:** `templates/layout.html`, `tests/test_csv_to_supabase_page.py`.
+- **Docs:** UX/UI flows, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0063 — 2026-12-17 — feat
 
