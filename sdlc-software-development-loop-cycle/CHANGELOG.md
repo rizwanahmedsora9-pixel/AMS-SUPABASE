@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.64
+doc_version: 1.0.65
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0068 — 2026-12-17 — feat
+
+- **Summary:** The CSV-to-Supabase page is reduced to the single flow the operator asked for — *"a single box, file picker from device storage only, select and it parses and shows the tables, select on the list and it goes to push"* — removing the three-card/step layout they called complicated. New layout (one centered column, two cards): **"Choose your database file"** has exactly **one visible input** — a file picker that auto-parses on selection (`onchange` submits the form; a **Show tables** button remains for no-JS) — with the tracking file picker, server paths and output folder tucked into the collapsed *Advanced* section. **"Choose tables to push"** holds the tick-list (rows/columns/source, All/None shortcuts, parent-table note) together with the Mode radios, the typed `IMPORT`/`REPLACE` confirmation and a single **Push to Supabase** button (disabled until tables exist). The separate Step-2 "Run check" and Step-3 "Run import" cards and the intermediate "Use selected tables" button are gone from the UI; the new `action=push` does phrase gate → builds the chosen subset (FK-parent closure) → runs the library, whose import path performs the read-only compatibility check first and only writes when it passes — so check-before-write safety is unchanged and automatic. Route keeps `check`/`import`/`select` actions (tests and scripted callers still use them); no-export copy unified to *"choose your database file first"*. Tests: new markers (`Choose your database file`, `Show tables`, `Push to Supabase`), Push happy path (`Pushed 2 table(s), 2 row(s) (append).`) and phrase-gate-on-push, updated no-export/denied assertions. Full suite 489 passed / 14 skipped / 0 failed.
+- **Files:** `templates/csv_to_supabase.html`, `blueprints/import_export/csv_to_supabase.py`, `tests/test_csv_to_supabase_page.py`, `docs/migration/MIGRATION_STEPS.md`.
+- **Docs:** migration guide, API routes, UX/UI flows, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0067 — 2026-12-17 — fix
 

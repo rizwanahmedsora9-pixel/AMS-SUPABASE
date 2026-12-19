@@ -58,8 +58,9 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
     app, client = _login_app(tmp_path, monkeypatch)
     page = client.get('/import_export/csv-to-supabase')
     assert page.status_code == 200
-    for marker in (b'CSV to Supabase', b'Step 1', b'Step 2', b'Step 3',
-                   b'Type <code>IMPORT</code>'):
+    for marker in (b'CSV to Supabase', b'Choose your database file',
+                   b'Show tables', b'Choose tables to push',
+                   b'Push to Supabase', b'Type <code>IMPORT</code>'):
         assert marker in page.data, marker
     # The sidebar anchor must opt out of the global file-intent click
     # hijack: the label contains "CSV", so without this attribute the
@@ -184,6 +185,21 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
         'confirmation': 'IMPORT'})
     assert b'Import committed' in imported.data
 
+    # The single Push button runs selection + phrase gate + import in one
+    # submission (the library still checks compatibility before writing).
+    pushed = client.post('/import_export/csv-to-supabase', data={
+        'action': 'push',
+        'tables': ['main:client', 'tracking:tasker_task'],
+        'mode': 'append', 'confirmation': 'IMPORT'})
+    assert pushed.status_code == 200
+    assert b'Pushed 2 table(s), 2 row(s) (append).' in pushed.data
+
+    # The phrase gate applies to Push exactly as it did to Import.
+    push_bad = client.post('/import_export/csv-to-supabase', data={
+        'action': 'push', 'tables': ['main:client'],
+        'mode': 'append', 'confirmation': 'nope'})
+    assert b'Type IMPORT exactly' in push_bad.data
+
     def _conflict(directory, url, **kwargs):
         raise ValueError('append conflicts stop the import: client (1 conflicting row(s))')
     monkeypatch.setattr(csv_page.csv_migration, 'import_csv_to_supabase', _conflict)
@@ -238,7 +254,7 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
         sess.pop('csv_export', None)
         sess.pop('csv_selection', None)
     no_export = client.post('/import_export/csv-to-supabase', data={'action': 'check'})
-    assert b'run Step 1' in no_export.data
+    assert b'choose your database file first' in no_export.data
     no_zip = client.get('/import_export/csv-to-supabase?action=download')
     assert no_zip.status_code == 302
 
@@ -254,7 +270,7 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
         'username': 'csv-regular', 'password': 'regular-password'}).status_code == 302
     denied = regular.get('/import_export/csv-to-supabase')
     assert denied.status_code in (302, 403)
-    assert b'Step 1' not in denied.data
+    assert b'Push to Supabase' not in denied.data
 
 
 def test_sidebar_entry_is_admin_and_root_only():
