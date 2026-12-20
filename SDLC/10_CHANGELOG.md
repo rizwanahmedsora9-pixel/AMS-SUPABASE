@@ -126,3 +126,4 @@
 2026-12-20 · repair_schema_types.py standalone run fixed: restore repository root on sys.path (python tools/… put tools/ on the path, not the root) · CHG-0072 · 09_OPERATIONS_RUNBOOK.md
 2026-12-20 · repair_schema_types.py streams per-column progress live (flushed) instead of one silent batch on large scans · CHG-0073 · 09_OPERATIONS_RUNBOOK.md
 2026-12-20 · Repair converter survives live sessions: per-column SET LOCAL statement/lock timeouts, lock-timeout failure mode with redacted detail, one retry on connection loss, main() warns when other sessions are connected to the database · CHG-0074 · 09_OPERATIONS_RUNBOOK.md
+2026-12-20 · Startup check auto-creates missing tables: one-transaction create_all(checkfirst) from ORM metadata, secured like migration tables (RLS, anon/authenticated revoked), re-verify and run normally; unknown tables/extra schemas/two databases still block for review; duplicate-table race re-checks · CHG-0075 · 09_OPERATIONS_RUNBOOK.md

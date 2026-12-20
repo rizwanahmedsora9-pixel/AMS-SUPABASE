@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.71
+doc_version: 1.0.72
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,17 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0075 — 2026-12-20 — feat
+
+### Changed
+
+- **app/services/startup_database_check.py** — the reload check now *completes* a database that is merely missing tables instead of pausing for review: when the only mismatch is tables this build knows how to build (fresh Supabase project, older copy, dropped table), `_create_missing_tables()` builds exactly those tables from the ORM metadata in **one transaction** — `create_all(checkfirst=True)` never touches what exists — and secures each one through the migration gate's shared `secure_table()` (row-level security, `anon`/`authenticated` and sequence grants revoked), then re-verifies and serves the request normally (no restart). Any *other* mismatch — unknown tables, unexpected schemas, two configured databases — still renders the blocked page with the names, and a failed creation fails closed with a redacted console detail. Concurrent first requests are covered: a duplicate-table race (SQLSTATE 42P07) falls through to re-verification instead of blocking. `verify_startup_database()` reports gain a `missing` key; the check itself stays read-only.
+- **app/services/postgres_migration_review.py** — extracted the new-table hardening into public `secure_table(connection, schema, name)` (behavior identical; `_secure_new_table()` now delegates to it) so the startup check creates tables with the same privacy posture as migration-created ones.
+
+### Tests
+
+- **tests/test_startup_database_check.py** — hook creates a missing known model table and the request runs (404 routing, table present, RLS on, no `anon` privilege); missing **plus** unknown tables still block 503 with **nothing written**; full factory: dropped `settings` is rebuilt on the next `/login` (200, secured) while a stray table still pauses with its name and clears on removal.
 
 ## CHG-0074 — 2026-12-20 — fix
 

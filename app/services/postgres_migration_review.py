@@ -179,8 +179,13 @@ def review_history(connection, migrations):
     return {'state': 'recorded', 'migrations': migrations, 'pending': migrations[len(applied):]}
 
 
-def _secure_new_table(connection, relation):
-    schema, name = _schema_relation(relation)
+def secure_table(connection, schema, name):
+    """Make a freshly created table private: RLS on, no Supabase-role access.
+
+    Shared by the migration gate and the startup check's automatic creation
+    of missing tables — a new table must never be readable by ``anon`` or
+    ``authenticated`` before an administrator reviews it.
+    """
     quote = connection.dialect.identifier_preparer.quote
     table = f'{quote(schema)}.{quote(name)}'
     connection.exec_driver_sql(f'ALTER TABLE {table} ENABLE ROW LEVEL SECURITY')
@@ -203,6 +208,12 @@ def _secure_new_table(connection, relation):
         connection.exec_driver_sql(f'REVOKE ALL ON SEQUENCE {sequence} FROM PUBLIC')
         for role in roles:
             connection.exec_driver_sql(f'REVOKE ALL ON SEQUENCE {sequence} FROM {quote(role)}')
+
+
+def _secure_new_table(connection, relation):
+    """Secure a table referenced by a migration's AST relation node."""
+    schema, name = _schema_relation(relation)
+    secure_table(connection, schema, name)
 
 
 def apply_pending(engine, *, approval=None):
