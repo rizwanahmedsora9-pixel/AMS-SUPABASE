@@ -290,22 +290,33 @@ def test_full_factory_reload_check_autocreates_missing_and_blocks_unknown(engine
     first = client.get('/login')
     assert first.status_code == 200, first.data[:500]
 
-    # Drop an application table: the next reload rebuilds it and the app
-    # runs normally — no blocked page, no restart.
+    # Drop tables from both binds (main + tracking): the next reload
+    # rebuilds them — child-first for the FK — and the app runs normally,
+    # no blocked page, no restart.
     with engine.begin() as conn:
         conn.exec_driver_sql('DROP TABLE public.settings')
+        conn.exec_driver_sql('DROP TABLE public.payment_promise_event')
+        conn.exec_driver_sql('DROP TABLE public.payment_promise')
     recovered = client.get('/login')
     assert recovered.status_code == 200, recovered.data[:500]
     with engine.begin() as conn:
+        for table in ('settings', 'payment_promise', 'payment_promise_event'):
+            assert conn.exec_driver_sql(
+                f"SELECT to_regclass('public.{table}')").scalar_one() is not None, \
+                table
+        # The FK between the rebuilt tracking tables came back too.
         assert conn.exec_driver_sql(
-            "SELECT to_regclass('public.settings')").scalar_one() is not None
+            "SELECT count(*) FROM pg_constraint "
+            "WHERE conrelid = 'payment_promise_event'::regclass "
+            "AND contype = 'f'").scalar_one() >= 1
         # Built like every new table: private (RLS on, no anon access).
-        assert conn.exec_driver_sql(
-            "SELECT relrowsecurity FROM pg_class "
-            "WHERE oid = 'public.settings'::regclass").scalar_one()
-        assert not conn.exec_driver_sql(
-            "SELECT has_table_privilege('anon', 'public.settings', 'SELECT')"
-        ).scalar_one()
+        for table in ('settings', 'payment_promise'):
+            assert conn.exec_driver_sql(
+                "SELECT relrowsecurity FROM pg_class "
+                f"WHERE oid = 'public.{table}'::regclass").scalar_one(), table
+            assert not conn.exec_driver_sql(
+                f"SELECT has_table_privilege('anon', 'public.{table}', 'SELECT')"
+            ).scalar_one(), table
 
     # A table the app does not know still pauses the app with its name.
     with engine.begin() as conn:
