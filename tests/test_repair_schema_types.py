@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 from sqlalchemy import create_engine, text
 
-from tools.repair_schema_types import collect, expected_pg_type, repair
+from tools.repair_schema_types import _is_connection_loss, collect, \
+    expected_pg_type, repair
 
 
 @pytest.fixture
@@ -192,6 +193,79 @@ def desk(tmp_path, monkeypatch):
     assert web.post('/login', data={'username': 'RepairTypesAdmin',
                                     'password': 'repair-types-test-pw'}).status_code == 302
     yield app, web
+
+
+def test_repair_raises_the_session_timeouts_for_its_own_transaction(engine):
+    """A low session statement_timeout cancelled the operator's ALTERs.
+
+    Every conversion transaction must open with SET LOCAL lock/statement
+    timeouts (the effective lock override is proven end-to-end by the stuck-
+    lock test below).
+    """
+    from sqlalchemy import event
+    with engine.begin() as conn:
+        conn.execute(text(PROMISE_DDL))
+    seen = []
+
+    def _capture(conn, cursor, statement, parameters, context, executemany):
+        if statement.startswith('SET LOCAL'):
+            seen.append(statement)
+
+    event.listen(engine, 'before_cursor_execute', _capture)
+    try:
+        repair(engine, collect(engine), apply=False)
+    finally:
+        event.remove(engine, 'before_cursor_execute', _capture)
+    assert any('statement_timeout' in s for s in seen), seen
+    assert any('lock_timeout' in s for s in seen), seen
+    # SET LOCAL applies to the transaction that contains the ALTER itself.
+    assert all('600s' in s or '120s' in s for s in seen), seen
+
+
+def test_stuck_lock_fails_fast_with_a_clear_message(engine, monkeypatch):
+    """A table locked by another session must fail with 'lock timeout'."""
+    import tools.repair_schema_types as tool
+    monkeypatch.setattr(tool, 'LOCK_TIMEOUT', '1s')
+    with engine.begin() as conn:
+        conn.execute(text(PROMISE_DDL))
+    holder = engine.connect()
+    holder_trans = holder.begin()
+    holder.execute(text('LOCK TABLE payment_promise IN ACCESS SHARE MODE'))
+    try:
+        report = repair(engine, collect(engine), apply=True)
+        by_col = {e['column']: e for e in report}
+        assert by_col['due_at']['status'] == 'failed'
+        assert 'lock timeout' in (by_col['due_at']['detail'] or '').lower()
+        assert by_col['created_at']['status'] == 'failed'  # same table, same lock
+    finally:
+        holder_trans.rollback()
+        holder.close()
+
+
+def test_connection_loss_classifier():
+    class Fake:
+        def __init__(self, message, code=None):
+            self.message = message
+            if code:
+                self.pgcode = code
+
+        def __str__(self):
+            return self.message
+
+    class Wrap(Exception):
+        def __init__(self, original):
+            self.original = original
+            super().__init__(str(original))
+
+        @property
+        def orig(self):
+            return self.original
+
+    drop = Wrap(Fake('server closed the connection unexpectedly'))
+    assert _is_connection_loss(drop)
+    assert _is_connection_loss(Wrap(Fake('no response', code='08006')))
+    bad_data = Wrap(Fake('invalid input syntax for type timestamp: "x"'))
+    assert not _is_connection_loss(bad_data)
 
 
 def test_progress_streams_every_entry_as_it_finishes(engine):

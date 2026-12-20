@@ -57,6 +57,33 @@ _REDACTIONS = (
     (re.compile(r'(?i)\b(password|passwd|pwd)\s*[=:]\s*\S+'), r'\1=***'),
 )
 
+#: Per-column budget inside each conversion transaction. The session may
+#: carry a low statement_timeout (the operator's live run was cancelled by
+#: one); maintenance work gets a generous but bounded window instead, and a
+#: lock held by the running app fails fast with a distinguishable message
+#: rather than hanging the scan.
+STATEMENT_TIMEOUT = '600s'
+LOCK_TIMEOUT = '120s'
+
+_CONNECTION_LOSS_MARKERS = (
+    'server closed the connection',
+    'connection refused',
+    'connection reset',
+    'terminating connection',
+    'broken pipe',
+    'could not connect',
+)
+
+
+def _is_connection_loss(exc) -> bool:
+    """True when the server/pool dropped us — worth exactly one retry."""
+    original = getattr(exc, 'orig', exc)
+    code = getattr(original, 'pgcode', None) or getattr(original, 'sqlstate', None)
+    if code in ('08000', '08001', '08003', '08004', '08006', '08007'):
+        return True
+    message = str(original).lower()
+    return any(marker in message for marker in _CONNECTION_LOSS_MARKERS)
+
 
 def _redact(message: str) -> str:
     for pattern, replacement in _REDACTIONS:
@@ -190,21 +217,31 @@ def repair(engine, entries, apply=False, progress=None):
                    f"USING NULLIF({_quote(entry['column'])}::text, '')::{cast}")
             # One transaction per column: convert (apply) or validate-and-
             # rollback (dry run). A bad value rolls back this column only.
-            with engine.connect() as conn:
-                trans = conn.begin()
-                try:
-                    conn.execute(text(sql))
-                except Exception as exc:  # noqa: BLE001 - one bad column must not stop the rest
-                    trans.rollback()
-                    entry['status'] = 'failed'
-                    entry['detail'] = _redact(str(getattr(exc, 'orig', exc)))[:300]
-                else:
-                    if apply:
-                        trans.commit()
-                        entry['status'] = 'fixed'
-                    else:
+            # Session timeouts are overridden for the transaction, and a
+            # dropped connection is retried exactly once.
+            for attempt in (1, 2):
+                with engine.connect() as conn:
+                    trans = conn.begin()
+                    try:
+                        conn.execute(text(
+                            f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'"))
+                        conn.execute(text(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'"))
+                        conn.execute(text(sql))
+                    except Exception as exc:  # noqa: BLE001 - one bad column must not stop the rest
                         trans.rollback()
-                        entry['status'] = 'validated'
+                        if attempt == 1 and _is_connection_loss(exc):
+                            continue  # transient drop — one retry
+                        entry['status'] = 'failed'
+                        entry['detail'] = _redact(str(getattr(exc, 'orig', exc)))[:300]
+                        break
+                    else:
+                        if apply:
+                            trans.commit()
+                            entry['status'] = 'fixed'
+                        else:
+                            trans.rollback()
+                            entry['status'] = 'validated'
+                        break
         if progress is not None:
             progress(entry)
     return entries
@@ -243,9 +280,18 @@ def main(argv=None) -> int:
         engine = create_engine(url)
         with engine.connect() as conn:
             conn.execute(text('SELECT 1'))
+            others = conn.execute(text(
+                "SELECT count(*) FROM pg_stat_activity "
+                "WHERE datname = current_database() AND pid <> pg_backend_pid()"
+            )).scalar_one()
     except Exception as exc:  # noqa: BLE001
         print('Cannot reach the database:', _redact(str(getattr(exc, 'orig', exc)))[:300])
         return 2
+    if others:
+        # A running app can hold table locks that stall a conversion; say so
+        # up front instead of letting columns time out one by one.
+        print(f'Note: {others} other session(s) are connected to this database — '
+              'stop the app for the cleanest run.', flush=True)
 
     only = [t.strip() for t in args.only.split(',') if t.strip()] if args.only else None
     entries = collect(engine, only=only)
