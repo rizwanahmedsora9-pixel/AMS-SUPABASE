@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.73
+doc_version: 1.0.74
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,12 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0077 — 2026-12-20 — chore
+
+### Added
+
+- **.vercelignore** — keeps development, documentation and local-only files out of the Vercel function bundle: virtualenvs, git/pr metadata, `.env` (defense in depth — it is already untracked), `tests/`, `docs/`, `SDLC/`, `sdlc-software-development-loop-cycle/`, `tools/`, caches and `*.md`. Nothing excluded is imported by `wsgi.py` at runtime (`app/`, `models/`, `utils/`, `templates/`, `static/`, `app/migrations/*.sql` + `manifest.json` all stay in the bundle). Windows/local deployment is unaffected — the file only read by Vercel's builder.
 
 ## CHG-0076 — 2026-12-20 — fix
 
