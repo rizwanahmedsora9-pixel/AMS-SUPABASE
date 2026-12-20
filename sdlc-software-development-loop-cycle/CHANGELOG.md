@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.70
+doc_version: 1.0.71
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,12 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0074 — 2026-12-20 — fix
+
+### Changed
+
+- **tools/repair_schema_types.py** — hardened the converter against live-database session conditions after the operator's first real dry run failed three `stock_adjustment` columns with `server closed the connection unexpectedly` / `statement timeout` (the other 182 columns validated): every conversion transaction now opens with `SET LOCAL statement_timeout = '600s'` and `SET LOCAL lock_timeout = '120s'` (module constants `STATEMENT_TIMEOUT` / `LOCK_TIMEOUT`), a connection-drop error (SQLSTATE 08xxx or known "server closed the connection" phrasing, classifier `_is_connection_loss`) retries that column exactly once, and `main()` counts other sessions via `pg_stat_activity` and prints a "stop the app for the cleanest run" note up front instead of letting columns time out one by one. Failures stay isolated per column with redacted details. Tests: SET LOCAL statements captured on the wire, a table held in `ACCESS SHARE` fails in ~1 s with `lock timeout` in the detail, connection-loss classifier units.
 
 ## CHG-0073 — 2026-12-20 — feat
 
