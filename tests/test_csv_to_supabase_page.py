@@ -62,13 +62,16 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
                    b'Show tables', b'Choose tables to push',
                    b'Push to Supabase', b'Type <code>IMPORT</code>'):
         assert marker in page.data, marker
-    # The sidebar anchor must opt out of the global file-intent click
-    # hijack: the label contains "CSV", so without this attribute the
-    # Download/Export modal swallows the click and navigation never
-    # happens (the exact bug reported from the live app).
+    # CHG-0070: the sidebar entry was delisted (System menu keeps only
+    # Settings), so no anchor to this page may appear in the nav — and the
+    # PR #23 protection stays on every sidebar anchor: a future label that
+    # contains "CSV" must never be swallowed by the Download/Export modal.
+    assert not re.search(
+        rb'<a href="/import_export/csv-to-supabase"',
+        page.data), 'delisted CSV link must not appear in the sidebar'
     assert re.search(
-        rb'<a href="/import_export/csv-to-supabase"[^>]*data-no-file-intercept="1"',
-        page.data), 'sidebar link must carry data-no-file-intercept="1"'
+        rb'<a href="[^"]+"[^>]*data-no-file-intercept="1"',
+        page.data), 'sidebar anchors must carry data-no-file-intercept="1"'
 
     # Step 1: a real export writes the manifest and per-table CSVs.
     exported = client.post('/import_export/csv-to-supabase', data={
@@ -273,15 +276,12 @@ def test_page_guards_export_and_pipeline_glue(tmp_path, monkeypatch):
     assert b'Push to Supabase' not in denied.data
 
 
-def test_sidebar_entry_is_admin_and_root_only():
-    from types import SimpleNamespace
-
+def test_sidebar_entry_removed_from_system_menu():
+    """Operator 2026-12-20: System menu keeps only Settings; the page stays."""
     from app.services.sidebar_nav import LINK_BY_KEY
-    item = LINK_BY_KEY['csv_to_supabase']
-    assert item.label == 'CSV to Supabase'
-    assert item.allowed(lambda permission: True, SimpleNamespace(role='admin'))
-    assert item.allowed(lambda permission: True, SimpleNamespace(role='root'))
-    assert not item.allowed(lambda permission: True, SimpleNamespace(role='user'))
+
+    assert 'csv_to_supabase' not in LINK_BY_KEY
+    assert 'settings' in LINK_BY_KEY
 
 
 def test_full_page_flow_on_postgresql(tmp_path, monkeypatch):

@@ -80,10 +80,9 @@ def test_tracking_only_backup_and_failed_preview_do_not_write(tmp_path):
         assert db.execute('SELECT COUNT(*) FROM tasker_task').fetchone()[0] == 1
 
 
-def test_sidebar_entry_is_restricted_to_admin():
+def test_sidebar_entry_removed_from_system_menu():
+    """Operator 2026-12-20: System menu keeps only Settings; the page stays."""
     from app.services.sidebar_nav import LINK_BY_KEY
-    from types import SimpleNamespace
-    item = LINK_BY_KEY['sqlite_supabase_preview']
-    assert item.label == 'SQLite to Online'
-    assert item.allowed(lambda permission: True, SimpleNamespace(role='admin'))
-    assert not item.allowed(lambda permission: True, SimpleNamespace(role='user'))
+
+    assert 'sqlite_supabase_preview' not in LINK_BY_KEY
+    assert 'settings' in LINK_BY_KEY
