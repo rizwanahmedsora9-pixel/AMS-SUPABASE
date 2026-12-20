@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.66
+doc_version: 1.0.67
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0070 — 2026-12-20 — feat
+
+- **Summary:** The **System** sidebar submenu now contains **Settings only**, per the operator: *"remove all except Settings because we will write them again — rip them off completely."* The five entries — **Import & Export**, **SQLite to Online**, **CSV to Supabase**, **Legacy Data Migration**, **Logs & Activity** — are removed from the sidebar registry (`SIDEBAR_LINKS` in `app/services/sidebar_nav.py`). Because the menu is registry-driven, one edit cleans **every** view at once: the default layout, already-saved custom layouts (stale rows are skipped by key in `effective_layout()`), and the Sidebar Settings option list (`available_links()` is built from the registry). Routes and pages remain reachable by direct URL for now — the Settings page's backup card and its XLSX download keep working, and the features' code stays until they are rewritten. Tests: the two registry-asserting feature tests flipped to assert removal, plus a new contract test pinning the System category to exactly `['settings']`. Full suite 504 passed / 9 skipped / 0 failed.
+- **Files:** `app/services/sidebar_nav.py`, `tests/test_system_sidebar_menu.py`, `tests/test_csv_to_supabase_page.py`, `tests/test_sqlite_supabase_preview.py`.
+- **Docs:** UX/UI flows, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0069 — 2026-12-17 — fix
 
