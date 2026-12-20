@@ -49,6 +49,11 @@ assert b'server logs' in body
 '''
     proc = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
+    # The reason reaches the server logs — redacted — so the operator can act
+    # on it; the browser body above must stay generic.
+    assert 'AMS failed to start: RuntimeError' in proc.stderr, proc.stderr
+    assert 'SECRET_KEY is required' in proc.stderr, proc.stderr
+    assert 'fake-secret' not in proc.stderr, proc.stderr
 
 
 def test_wsgi_exposes_toplevel_entrypoint_for_serverless_hosts():

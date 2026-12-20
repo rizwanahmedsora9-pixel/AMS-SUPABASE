@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.75
+doc_version: 1.0.76
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,16 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0079 — 2026-12-21 — fix
+
+### Changed
+
+- **wsgi.py** — the fallback path now logs **why** startup failed, so "AMS failed to start. Check the server logs." actually leads somewhere: the `except` logs `AMS failed to start: <ExceptionType>: <message>` with `exc_info=True` (traceback included) through a standalone `_redact()` that strips `user:password@`, bare `user@host` userinfo and `password=`-style secrets before anything reaches the logs. The browser response stays the generic one-line 500 (unchanged). Redaction lives in `wsgi.py` itself — the app may be the very thing that failed to import. Prompted by the operator's Vercel runtime logs, which showed only the generic line: with no blueprint-registration INFO lines preceding it, the failure is at configuration stage (missing/invalid `DATABASE_URL` or `SECRET_KEY`), and the new log line will name the exact error on the next redeploy.
+
+### Tests
+
+- **tests/test_database_url_safety.py** — the fallback test now also asserts stderr carries `AMS failed to start: RuntimeError` + `SECRET_KEY is required` while `fake-secret` (the sentinel in `DATABASE_URL`) never appears in the logs.
 
 ## CHG-0078 — 2026-12-20 — fix
 

@@ -1,6 +1,22 @@
 import os
 import logging
+import re
 import sys
+
+#: Startup errors may quote connection URLs; strip credentials before the
+#: text reaches the server logs.  Standalone on purpose: the app itself may
+#: be the thing that failed to import.
+_REDACTIONS = (
+    (re.compile(r'://[^:/@\s]+:[^@\s]*@'), r'://***@'),   # user:password@
+    (re.compile(r'://[^:/@\s]+@'), r'://***@'),           # user@host (bare)
+    (re.compile(r'(?i)\b(password|passwd|pwd)\s*[=:]\s*\S+'), r'\1=***'),
+)
+
+
+def _redact(text):
+    for pattern, replacement in _REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # PythonAnywhere may not put the project directory on sys.path when it loads
@@ -39,9 +55,13 @@ def _build_application():
             "(AMS_ENABLE_BACKGROUND_WORKERS unset); backups run from the scheduled task."
         )
         return application_obj
-    except Exception:  # pragma: no cover - startup diagnostics only
+    except Exception as exc:  # pragma: no cover - startup diagnostics only
+        # The browser only ever sees the generic line below; the reason —
+        # redacted, because driver messages can quote connection URLs — goes
+        # to the server logs, so "check the server logs" leads somewhere.
         logging.getLogger("wsgi").critical(
-            "AMS failed to start. Check DATABASE_URL and the PostgreSQL configuration."
+            "AMS failed to start: %s: %s",
+            type(exc).__name__, _redact(str(exc)), exc_info=True,
         )
 
         def fallback(environ, start_response):  # type: ignore[misc]
