@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.67
+doc_version: 1.0.68
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0071 — 2026-12-20 — fix
+
+- **Summary:** Live report against the operator's Supabase database: `/payment-promises/api/alarm_state` 500s with `operator does not exist: text < timestamp without time zone` and `/direct_sales` 500s with `'str' object has no attribute 'strftime'` — **one root cause**: datetime/numeric columns stored as `text` (the models declare `DateTime`/`Numeric`, so psycopg2 returns raw strings and PostgreSQL refuses typed comparisons). Ships **`tools/repair_schema_types.py`**: diffs the live `public` schema against the SQLAlchemy models and converts text/varchar **data** columns to the required type — one transaction per column (an uncastable value rolls back only that column and is reported), primary keys reported but never auto-changed (identity/sequence risk), missing tables ignored, text-model columns untouched; **dry run by default** (validates each conversion, then rolls back), `--apply` to keep, `--only table` to scope; the database URL is never printed (errors redacted). Companion fix: the Direct Sales date-range filter used `func.substr(date_posted, 1, 10)`, which has **no timestamp overload on PostgreSQL** and would break the moment columns are repaired — wrapped in `CAST(… AS TEXT)` so the identical string-date filter runs on SQLite text, PostgreSQL text (pre-repair) and PostgreSQL timestamp (post-repair). Verified empirically against a live PostgreSQL probe (`date()` works on both types; bare `substr(timestamp,…)` raises `UndefinedFunction`). Tests: 7 new — model type mapping, collect scope (missing tables ignored, String columns skipped), apply converts but never the primary key, per-column rollback on a bad value, dry run changes nothing, PG proof that the old expression breaks on timestamps while the casted one runs on both column states, and an end-to-end Direct Sales date-range filter test. Full suite 511 passed / 9 skipped / 0 failed.
+- **Files:** `tools/repair_schema_types.py`, `tests/test_repair_schema_types.py`, `app/blueprints/sales/_direct_sales_direct_sales_page.py`, `docs/migration/MIGRATION_STEPS.md`.
+- **Docs:** operations runbook, migration guide, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0070 — 2026-12-20 — feat
 

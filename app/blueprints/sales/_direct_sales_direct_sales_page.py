@@ -1,5 +1,6 @@
 """direct_sales — split from sales.py."""
 from ._common import *  # noqa
+from sqlalchemy import Text, cast
 
 
 def _parse_filter_date(value):
@@ -197,9 +198,12 @@ def direct_sales_page():
         # Do not silently show unfiltered sales for an invalid range.
         sales_q = sales_q.filter(False)
     else:
-        # SQLite stores the local posted timestamp as ISO text. Use its date
-        # part directly so late-night fractional seconds never round up.
-        posted_date = func.substr(DirectSale.date_posted, 1, 10)
+        # Use the date part directly so late-night fractional seconds never
+        # round up. CAST to text first: SQLite stores the posted timestamp as
+        # ISO text, PostgreSQL as a real timestamp — substr() has no timestamp
+        # overload there, so the cast keeps this filter working on both (and
+        # after tools/repair_schema_types.py converts text columns).
+        posted_date = func.substr(cast(DirectSale.date_posted, Text), 1, 10)
         if start_date:
             sales_q = sales_q.filter(posted_date >= start_date.isoformat())
         if end_date:
