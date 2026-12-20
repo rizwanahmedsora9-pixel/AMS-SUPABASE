@@ -40,6 +40,14 @@ import argparse
 import os
 import re
 import sys
+from pathlib import Path
+
+# Running ``python tools/repair_schema_types.py`` puts ``tools/`` — not the
+# repository root — on sys.path, so ``models`` would not import. Restore the
+# root (cwd-independent; the operator may run this from any directory).
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, Integer, \
     Numeric, SmallInteger, Time, create_engine, text

@@ -194,6 +194,29 @@ def desk(tmp_path, monkeypatch):
     yield app, web
 
 
+def test_script_runs_standalone_the_way_the_operator_invokes_it(engine, tmp_path):
+    """``python tools/repair_schema_types.py`` must import models without pytest.
+
+    Running a script puts its own directory (``tools/``) on sys.path — not the
+    repository root — which once crashed with ModuleNotFoundError on the
+    operator's machine. Run it from a foreign cwd, exactly like they do.
+    """
+    import os
+    import subprocess
+    import sys
+    repo_root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ)
+    env['DATABASE_URL'] = str(engine.url)
+    proc = subprocess.run(
+        [sys.executable, str(repo_root / 'tools' / 'repair_schema_types.py')],
+        capture_output=True, text=True, cwd=str(tmp_path),
+        env=env, timeout=300)
+    assert 'ModuleNotFoundError' not in proc.stderr, proc.stderr
+    assert proc.returncode == 0, (proc.stdout, proc.stderr)
+    # Fresh database: no model tables exist, so nothing to repair.
+    assert 'No text-typed model columns found' in proc.stdout
+
+
 def test_direct_sales_date_range_filter_end_to_end(desk):
     """The cast-based date filter still shows only the rows inside the range."""
     from datetime import datetime

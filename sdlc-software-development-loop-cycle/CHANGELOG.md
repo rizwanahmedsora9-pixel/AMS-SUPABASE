@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.68
+doc_version: 1.0.69
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0072 — 2026-12-20 — fix
+
+- **Summary:** `tools/repair_schema_types.py` crashed on the operator's machine with `ModuleNotFoundError: No module named 'models'`: invoking a script as `python tools/repair_schema_types.py` puts the script's own directory (`tools/`), **not the repository root**, on `sys.path` — pytest always ran from the root, which is why the test suite never saw it. The tool now restores the repository root (derived from `__file__`, so it works from any working directory) before any project import. Regression test: the script is executed as a real subprocess from a **foreign cwd** against a live disposable PostgreSQL and must import `models`, reach the scan, and exit cleanly (`No text-typed model columns found`), with no `ModuleNotFoundError` in stderr. Full suite 512 passed / 9 skipped / 0 failed.
+- **Files:** `tools/repair_schema_types.py`, `tests/test_repair_schema_types.py`.
+- **Docs:** operations runbook, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0071 — 2026-12-20 — fix
 
