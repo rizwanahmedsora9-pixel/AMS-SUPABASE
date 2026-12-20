@@ -13,10 +13,16 @@ migration gate and the tracking consolidation hook.  On each request it checks:
    marker, ``migration_history``, ``__ams_full_db_meta__`` — and tables
    created by already-applied additive migrations are allowed).
 
-Any mismatch renders the blocked page listing the offending names and pauses
-normal app use until an administrator reviews the database — nothing is ever
-created, dropped or rewritten here.  The check is read-only and runs again on
-the next request, so fixing the database unblocks the app without a restart.
+A database that is merely *missing* tables this build knows how to build (a
+fresh Supabase project or an older copy) is completed automatically: the
+missing tables are created in one transaction, secured exactly like
+migration-created tables (row-level security, no ``anon``/``authenticated``
+access), and the request proceeds normally.  Any *other* mismatch — unknown
+tables, unexpected schemas, two configured databases — still renders the
+blocked page listing the offending names and pauses normal app use until an
+administrator reviews the database; nothing existing is ever dropped or
+rewritten.  The verification itself is read-only and runs again on the next
+request, so fixing the database unblocks the app without a restart.
 """
 from __future__ import annotations
 
@@ -122,7 +128,47 @@ def verify_startup_database(engine, tracking_engine=None, *, expected=None,
         if extra:
             issues.append(f'unknown table(s) in public schema: {_names(extra)}')
     return {'ok': not issues, 'database': current, 'expected_tables': len(expected),
-            'public_tables': len(public_tables), 'issues': issues}
+            'public_tables': len(public_tables), 'issues': issues,
+            'missing': sorted(missing)}
+
+
+_REDACTIONS = (
+    (re.compile(r'://([^:/@\s]+):[^@\s]*@'), r'://\1:***@'),
+    (re.compile(r'(?i)\b(password|passwd|pwd)\s*[=:]\s*\S+'), r'\1=***'),
+)
+
+
+def _redact(text):
+    """Strip credentials from an error string before it is logged."""
+    for pattern, replacement in _REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def _sqlstate(exc):
+    original = getattr(exc, 'orig', exc)
+    return getattr(original, 'pgcode', None) or getattr(original, 'sqlstate', None)
+
+
+def _create_missing_tables(missing):
+    """Create exactly the named tables this build knows how to build.
+
+    One transaction: either every missing table exists — secured like every
+    newly created table (row-level security, no ``anon``/``authenticated``
+    access) — or nothing changed.  Names the ORM metadata does not know are
+    left to the review path.  Returns the names created.
+    """
+    metadata = db.Model.metadata
+    tables = [metadata.tables[name] for name in sorted(missing)
+              if name in metadata.tables]
+    if not tables:
+        return []
+    from app.services.postgres_migration_review import secure_table
+    with db.engine.begin() as connection:
+        metadata.create_all(bind=connection, tables=tables, checkfirst=True)
+        for table in tables:
+            secure_table(connection, table.schema or 'public', table.name)
+    return [table.name for table in tables]
 
 
 def register_startup_database_check(app) -> None:
@@ -145,6 +191,32 @@ def register_startup_database_check(app) -> None:
                         'connection strings.'), 503
         if report['ok']:
             return None
+        if report['missing'] and len(report['issues']) == 1:
+            # Only tables this build knows are missing (fresh or older
+            # database): build them and carry on.  Any other mismatch —
+            # unknown tables, extra schemas, two databases — still pauses
+            # for review without writing anything.
+            try:
+                created = _create_missing_tables(report['missing'])
+            except Exception as exc:  # noqa: BLE001 - fail closed, never guess
+                if _sqlstate(exc) == '42P07':
+                    created = []  # a concurrent request created it; re-check
+                else:
+                    LOG.warning('Automatic table creation failed (%s): %s',
+                                type(exc).__name__, _redact(str(exc))[:300])
+                    return render_template(
+                        'postgres_migration_blocked.html',
+                        message='Some tables this app needs are missing and '
+                                'could not be created automatically. Normal '
+                                'app use is paused. Check the database '
+                                'permissions on the server console. Never '
+                                'share passwords or connection strings.'), 503
+            if created:
+                LOG.warning('Created missing table(s): %s', ', '.join(created))
+            report = verify_startup_database(db.engine,
+                                             db.engines.get('tracking'))
+            if report['ok']:
+                return None
         LOG.error('Startup database check blocked the app: %s', report['issues'])
         return render_template(
             'postgres_migration_blocked.html',
