@@ -194,6 +194,17 @@ def desk(tmp_path, monkeypatch):
     yield app, web
 
 
+def test_progress_streams_every_entry_as_it_finishes(engine):
+    """A long scan must print each column's outcome immediately, not at the end."""
+    with engine.begin() as conn:
+        conn.execute(text(PROMISE_DDL))
+    entries = collect(engine)
+    seen = []
+    repair(engine, entries, apply=False, progress=seen.append)
+    assert seen == entries  # every column (incl. the manual PK), in scan order
+    assert [e['status'] for e in seen].count('validated') >= 1
+
+
 def test_script_runs_standalone_the_way_the_operator_invokes_it(engine, tmp_path):
     """``python tools/repair_schema_types.py`` must import models without pytest.
 
