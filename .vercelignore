@@ -1,0 +1,26 @@
+# Vercel deployment exclusions — development, documentation and local-only
+# files.  Nothing listed here is imported by wsgi.py at runtime, so keeping
+# it out of the bundle only shrinks the deployment (the app itself is served
+# from wsgi.py + app/ + models/ + utils/ + templates/ + static/).
+#
+# Defense in depth: .env is already untracked in git; this also keeps it out
+# of any CLI-driven deploy from a working copy.
+.venv/
+venv/
+.git/
+.pr/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+tests/
+docs/
+SDLC/
+sdlc-software-development-loop-cycle/
+tools/
+*.md
