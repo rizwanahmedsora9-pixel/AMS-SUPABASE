@@ -2,6 +2,7 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -48,6 +49,27 @@ assert b'server logs' in body
 '''
     proc = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
+
+
+def test_wsgi_exposes_toplevel_entrypoint_for_serverless_hosts():
+    """Vercel's Python runtime finds the entrypoint by a STATIC module-level
+    scan for app/application/handler — names nested inside try/except are
+    invisible to it and fail the build with PYTHON_ENTRYPOINT_NOT_FOUND.
+    """
+    import ast
+    source = (Path(__file__).resolve().parents[1] / 'wsgi.py').read_text(
+        encoding='utf-8')
+    tree = ast.parse(source)
+    found = set()
+    for node in tree.body:  # direct children of the module only
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    found.add(target.id)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            found.add(node.name)
+    assert found & {'app', 'application', 'handler'}, (
+        'wsgi.py must define app/application/handler at the top level')
 
 
 @pytest.mark.parametrize('override', [

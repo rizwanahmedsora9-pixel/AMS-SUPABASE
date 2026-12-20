@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.74
+doc_version: 1.0.75
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,16 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0078 — 2026-12-20 — fix
+
+### Changed
+
+- **wsgi.py** — fixed Vercel's `PYTHON_ENTRYPOINT_NOT_FOUND`: the platform locates the entrypoint with a **static scan of module-level names**, and every `app`/`application` definition previously lived *inside* the `try`/`except` blocks (indented → invisible to the scan). Startup is now wrapped in `_build_application()` and the two names are assigned at the **top level** (`application = _build_application()` / `app = application`). Behavior is unchanged: a startup failure still returns the plain `500 AMS failed to start. Check the server logs.` handler — no traceback, no credentials — and a healthy start still yields the Flask app with background workers disabled. The `Build and Development Settings will not apply` warning from the CLI is expected and harmless (the `builds` array in `vercel.json` intentionally drives the build).
+
+### Tests
+
+- **tests/test_database_url_safety.py** — `test_wsgi_exposes_toplevel_entrypoint_for_serverless_hosts` parses `wsgi.py` and asserts `app`/`application`/`handler` appear among direct children of the module (mirrors the platform's scan); the existing fallback test still proves the safe-500 contract.
 
 ## CHG-0077 — 2026-12-20 — chore
 
