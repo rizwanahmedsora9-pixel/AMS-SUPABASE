@@ -122,3 +122,4 @@
 2026-12-19 · CSV to Supabase reduced to a single flow: one auto-parsing file picker, one table checklist, one Push to Supabase button (action=push gates on the typed phrase, builds the chosen subset, and relies on the library's built-in pre-write compatibility check) · CHG-0068 · 05_API_ROUTES.md, 06_UX_UI_FLOWS.md
 2026-12-19 · Update gate classifies the failing check (connection/login/permissions/migrations) with redacted console logging · CHG-0069 · 05_API_ROUTES.md, 06_UX_UI_FLOWS.md
 2026-12-20 · System submenu reduced to Settings only: Import & Export, SQLite to Online, CSV to Supabase, Legacy Data Migration and Logs & Activity delisted from the sidebar registry (routes stay) · CHG-0070 · 06_UX_UI_FLOWS.md
+2026-12-20 · Schema type repair tool (text columns -> model types, per-column transactions, dry-run default) and PG-portable Direct Sales date filter (CAST to text before substr) · CHG-0071 · 09_OPERATIONS_RUNBOOK.md

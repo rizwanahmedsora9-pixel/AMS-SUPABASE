@@ -127,3 +127,27 @@ import. Stop all target writers before applying them; PostgreSQL sequence change
 are not rolled back with a failed SQL transaction. The importer is not atomic: a
 failed first or second pass leaves a partial target, possibly with NULL links.
 Clear and re-import a disposable destination after any failure.
+
+## Schema type repair (text columns)
+
+If pages fail with `operator does not exist: text < timestamp without time
+zone` (e.g. the payment-promises alarm poll) or `'str' object has no attribute
+'strftime'` (dates coming back as strings), the live database stores
+datetime/number/boolean columns as `text`. `tools/repair_schema_types.py`
+diffs the live `public` schema against the SQLAlchemy models and converts
+them — one transaction per column, dry run by default:
+
+```bash
+# Dry run: lists every mismatch, validates each conversion, changes nothing
+python -m dotenv -f .env run -- python tools/repair_schema_types.py
+
+# Convert (primary keys are reported but never changed automatically)
+python -m dotenv -f .env run -- python tools/repair_schema_types.py --apply
+
+# Optional scope: --only payment_promise,direct_sale
+```
+
+Restart the app afterwards. A value that cannot be cast (for example
+`not-a-date`) rolls back only that column and is reported for manual
+cleanup; every other column still converts. The tool never prints the
+database URL.
