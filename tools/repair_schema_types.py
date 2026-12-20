@@ -173,34 +173,54 @@ def collect(engine, only=None):
     return report
 
 
-def repair(engine, entries, apply=False):
-    """Convert every data entry; validate-and-rollback unless ``apply``."""
+def repair(engine, entries, apply=False, progress=None):
+    """Convert every data entry; validate-and-rollback unless ``apply``.
+
+    ``progress(entry)`` is invoked the moment each column's outcome is known,
+    so a long scan streams its results instead of going silent until the end.
+    """
     for entry in entries:
         if entry['kind'] == 'primary_key':
-            continue  # reported, never auto-changed
-        expected = entry['expected']
-        cast = _cast_token(expected)
-        sql = (f"ALTER TABLE public.{_quote(entry['table'])} "
-               f"ALTER COLUMN {_quote(entry['column'])} TYPE {expected} "
-               f"USING NULLIF({_quote(entry['column'])}::text, '')::{cast}")
-        # One transaction per column: convert (apply) or validate-and-rollback
-        # (dry run). A bad value rolls back this column only.
-        with engine.connect() as conn:
-            trans = conn.begin()
-            try:
-                conn.execute(text(sql))
-            except Exception as exc:  # noqa: BLE001 - one bad column must not stop the rest
-                trans.rollback()
-                entry['status'] = 'failed'
-                entry['detail'] = _redact(str(getattr(exc, 'orig', exc)))[:300]
-                continue
-            if apply:
-                trans.commit()
-                entry['status'] = 'fixed'
-            else:
-                trans.rollback()
-                entry['status'] = 'validated'
+            pass  # reported, never auto-changed
+        else:
+            expected = entry['expected']
+            cast = _cast_token(expected)
+            sql = (f"ALTER TABLE public.{_quote(entry['table'])} "
+                   f"ALTER COLUMN {_quote(entry['column'])} TYPE {expected} "
+                   f"USING NULLIF({_quote(entry['column'])}::text, '')::{cast}")
+            # One transaction per column: convert (apply) or validate-and-
+            # rollback (dry run). A bad value rolls back this column only.
+            with engine.connect() as conn:
+                trans = conn.begin()
+                try:
+                    conn.execute(text(sql))
+                except Exception as exc:  # noqa: BLE001 - one bad column must not stop the rest
+                    trans.rollback()
+                    entry['status'] = 'failed'
+                    entry['detail'] = _redact(str(getattr(exc, 'orig', exc)))[:300]
+                else:
+                    if apply:
+                        trans.commit()
+                        entry['status'] = 'fixed'
+                    else:
+                        trans.rollback()
+                        entry['status'] = 'validated'
+        if progress is not None:
+            progress(entry)
     return entries
+
+
+def _format_line(entry) -> str:
+    where = f"{entry['table']}.{entry['column']}"
+    if entry['status'] == 'manual':
+        return (f"  MANUAL   {where}: {entry['current']} -> {entry['expected']}  "
+                f"(primary key — not changed; may need identity/sequence repair)")
+    if entry['status'] == 'failed':
+        return (f"  FAILED   {where}: {entry['current']} -> {entry['expected']}  "
+                f"({entry['detail']})")
+    if entry['status'] == 'fixed':
+        return f"  FIXED    {where}: {entry['current']} -> {entry['expected']}"
+    return f"  OK       {where}: {entry['current']} -> {entry['expected']} (would convert)"
 
 
 def main(argv=None) -> int:
@@ -235,23 +255,17 @@ def main(argv=None) -> int:
         return 0
 
     mode = 'APPLY' if args.apply else 'DRY RUN (validates, then rolls back)'
-    print(f'Schema type repair — {len(entries)} column(s) to check  [{mode}]')
-    repair(engine, entries, apply=args.apply)
+    print(f'Schema type repair — {len(entries)} column(s) to check  [{mode}]',
+          flush=True)
 
-    failures = 0
-    for e in entries:
-        where = f"{e['table']}.{e['column']}"
-        if e['status'] == 'manual':
-            print(f"  MANUAL   {where}: {e['current']} -> {e['expected']}  "
-                  f"(primary key — not changed; may need identity/sequence repair)")
-        elif e['status'] == 'failed':
-            failures += 1
-            print(f"  FAILED   {where}: {e['current']} -> {e['expected']}  ({e['detail']})")
-        elif e['status'] == 'fixed':
-            print(f"  FIXED    {where}: {e['current']} -> {e['expected']}")
-        else:
-            print(f"  OK       {where}: {e['current']} -> {e['expected']} (would convert)")
+    def _stream(entry):
+        # One line per column, the moment its outcome is known — a long scan
+        # must never look frozen.
+        print(_format_line(entry), flush=True)
 
+    repair(engine, entries, apply=args.apply, progress=_stream)
+
+    failures = sum(1 for e in entries if e['status'] == 'failed')
     fixed = sum(1 for e in entries if e['status'] == 'fixed')
     manual = sum(1 for e in entries if e['status'] == 'manual')
     if args.apply:

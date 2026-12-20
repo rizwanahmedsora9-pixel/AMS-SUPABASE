@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.69
+doc_version: 1.0.70
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,13 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0073 — 2026-12-20 — feat
+
+- **Summary:** The repair tool now **streams one line per column the moment its outcome is known** (flushed), instead of going silent until every column finished — the operator's first dry run found **185 columns** and printed only the header, which looks frozen on a large scan. `repair()` gained an optional `progress(entry)` callback invoked for every entry (including manual primary keys) in scan order; `main()` prints `OK`/`FIXED`/`FAILED`/`MANUAL` lines live and keeps the summary at the end. Behaviour, SQL and safety rules unchanged. Tests: new progress test asserts every entry streams in order on a live PostgreSQL. Full suite 513 passed / 9 skipped / 0 failed.
+- **Files:** `tools/repair_schema_types.py`, `tests/test_repair_schema_types.py`.
+- **Docs:** operations runbook, SDLC logs.
+- **Author:** AI agent (Arena)
 
 ## CHG-0072 — 2026-12-20 — fix
 

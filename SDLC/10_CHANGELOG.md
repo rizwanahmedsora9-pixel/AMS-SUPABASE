@@ -124,3 +124,4 @@
 2026-12-20 · System submenu reduced to Settings only: Import & Export, SQLite to Online, CSV to Supabase, Legacy Data Migration and Logs & Activity delisted from the sidebar registry (routes stay) · CHG-0070 · 06_UX_UI_FLOWS.md
 2026-12-20 · Schema type repair tool (text columns -> model types, per-column transactions, dry-run default) and PG-portable Direct Sales date filter (CAST to text before substr) · CHG-0071 · 09_OPERATIONS_RUNBOOK.md
 2026-12-20 · repair_schema_types.py standalone run fixed: restore repository root on sys.path (python tools/… put tools/ on the path, not the root) · CHG-0072 · 09_OPERATIONS_RUNBOOK.md
+2026-12-20 · repair_schema_types.py streams per-column progress live (flushed) instead of one silent batch on large scans · CHG-0073 · 09_OPERATIONS_RUNBOOK.md

@@ -191,3 +191,4 @@ Any SQLite AMS database can be moved to Supabase through CSV: export with `pytho
 2026-12-19 · CSV to Supabase Step 1 now uploads the SQLite file picked from the operator's device (private temp names, cleaned after export) alongside the server-path option, bounded by MAX_UPLOAD_MB · CHG-0063 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-20 · Schema type repair tool (text columns -> model types, per-column transactions, dry-run default) and PG-portable Direct Sales date filter (CAST to text before substr) · CHG-0071 · 09_OPERATIONS_RUNBOOK.md
 2026-12-20 · repair_schema_types.py standalone run fixed: restore repository root on sys.path (python tools/… put tools/ on the path, not the root) · CHG-0072 · 09_OPERATIONS_RUNBOOK.md
+2026-12-20 · repair_schema_types.py streams per-column progress live (flushed) instead of one silent batch on large scans · CHG-0073 · 09_OPERATIONS_RUNBOOK.md
