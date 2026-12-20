@@ -153,22 +153,35 @@ def _sqlstate(exc):
 def _create_missing_tables(missing):
     """Create exactly the named tables this build knows how to build.
 
-    One transaction: either every missing table exists — secured like every
-    newly created table (row-level security, no ``anon``/``authenticated``
-    access) — or nothing changed.  Names the ORM metadata does not know are
-    left to the review path.  Returns the names created.
+    Tables are gathered from the model registry (not just the default
+    metadata): Flask-SQLAlchemy keeps one MetaData per bind key, so the
+    ``tracking``-bind family (payment promises, tasker, client follow-up)
+    lives in its own metadata and must be created with it.  Each metadata's
+    batch runs in the same transaction — either every missing table exists
+    (secured like every newly created table: row-level security, no
+    ``anon``/``authenticated`` access) or nothing changed.  Names without a
+    model are left to the review path.  Returns the names created.
     """
-    metadata = db.Model.metadata
-    tables = [metadata.tables[name] for name in sorted(missing)
-              if name in metadata.tables]
-    if not tables:
+    wanted = set(missing)
+    groups = {}
+    for mapper in db.Model.registry.mappers:
+        table = mapper.local_table
+        if table.name in wanted:
+            group = groups.setdefault(id(table.metadata),
+                                     (table.metadata, {}))
+            group[1][table.name] = table
+    if not groups:
         return []
     from app.services.postgres_migration_review import secure_table
+    created = []
     with db.engine.begin() as connection:
-        metadata.create_all(bind=connection, tables=tables, checkfirst=True)
-        for table in tables:
-            secure_table(connection, table.schema or 'public', table.name)
-    return [table.name for table in tables]
+        for metadata, tables in groups.values():
+            batch = list(tables.values())
+            metadata.create_all(bind=connection, tables=batch, checkfirst=True)
+            for table in batch:
+                secure_table(connection, table.schema or 'public', table.name)
+                created.append(table.name)
+    return sorted(created)
 
 
 def register_startup_database_check(app) -> None:

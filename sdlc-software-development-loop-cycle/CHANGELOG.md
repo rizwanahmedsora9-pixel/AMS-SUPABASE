@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.72
+doc_version: 1.0.73
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,16 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0076 — 2026-12-20 — fix
+
+### Changed
+
+- **app/services/startup_database_check.py** — `_create_missing_tables()` now gathers tables from the **model registry grouped by each table's own MetaData** instead of only `db.Model.metadata`. Flask-SQLAlchemy 3.1 keeps one MetaData per bind key (`db.metadatas`: `None` → 87 tables, `'tracking'` → 11), so the previous default-metadata lookup silently no-opped for the whole tracking family — `payment_promise`(+`_event`), `tasker_*`, `client_followup_*` — and a fresh database missing those would have kept blocking instead of auto-creating. Each metadata's batch is created with `create_all(checkfirst=True)` inside the same transaction (FK order preserved within the batch), secured via `secure_table()`, and returned for the console log. Names without a model still fall through to the review path unchanged.
+
+### Tests
+
+- **tests/test_startup_database_check.py** — the factory test now drops `settings` (main bind) **and** `payment_promise_event` + `payment_promise` (tracking bind, child-first) in one go: a single reload rebuilds all three, restores the FK between the tracking tables, secures both families (RLS on, no `anon` privilege), and serves `/login` 200.
 
 ## CHG-0075 — 2026-12-20 — feat
 
