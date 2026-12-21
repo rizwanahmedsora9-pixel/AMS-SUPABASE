@@ -70,6 +70,13 @@ def login():
 
             stored_hash = (getattr(u, 'password_hash', None) or '').strip()
             stored_plain = (getattr(u, 'password_plain', None) or '').strip()
+            # Manual inserts sometimes store the literal strings 'null' or
+            # 'none' instead of an empty value — treat those as "no password
+            # set", never as a credential that can match typed input.
+            if stored_hash.lower() in ('null', 'none'):
+                stored_hash = ''
+            if stored_plain.lower() in ('null', 'none'):
+                stored_plain = ''
 
             # 1) Normal Werkzeug hash verification.
             if stored_hash:
@@ -122,8 +129,12 @@ def login():
                     pass
                 flash('Account suspended', 'danger')
                 return render_template('login.html')
-            # Remember by default so LAN HTTP sessions survive the post-login redirect.
-            login_user(user, remember=True)
+            # Start every sign-in from a clean session: keys left behind by a
+            # previous login on this browser (role, custom data) must never
+            # leak into the new identity.  Honour the remember-me checkbox
+            # instead of forcing it on for everyone.
+            session.clear()
+            login_user(user, remember=remember)
             session.permanent = True
             session['role'] = user.role
             # Session bookkeeping is best-effort: a failure here must never
@@ -268,10 +279,33 @@ def root_recovery_codes():
 @bp.route('/logout', methods=['POST'])
 @login_required
 def logout():
-    from utils.sessions import close_login_session
-    close_login_session(current_user)
-    logout_user()
-    session.pop('role', None)
+    # Bookkeeping must never block the logout itself: if closing the
+    # tracked session fails, the user still has to end up signed out —
+    # a half-done logout is how a shared browser keeps showing the
+    # previous user.
+    try:
+        from utils.sessions import close_login_session
+        close_login_session(current_user)
+    except Exception:
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        logging.getLogger('auth').exception(
+            "Could not close the login session for %s",
+            getattr(current_user, 'username', '?'),
+        )
+    try:
+        logout_user()
+    except Exception:
+        logging.getLogger('auth').exception("logout_user failed")
+    # Wipe every remaining key of this identity, but keep the remember
+    # cookie's deletion marker: flask-login's after_request hook reads
+    # session['_remember'] == 'clear' to actually delete the cookie, and
+    # without it the old user would be silently re-authenticated later.
+    session.clear()
+    if 'remember_token' in request.cookies:
+        session['_remember'] = 'clear'
     flash('You have been logged out.', 'info')
     return redirect(url_for('login'))
 
