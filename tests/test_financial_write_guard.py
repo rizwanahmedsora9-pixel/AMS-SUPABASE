@@ -151,3 +151,40 @@ def test_requested_services_fail_before_reading_without_pg_lock(monkeypatch):
     ]:
         with pytest.raises(RuntimeError, match='advisory lock'):
             getattr(import_module(module_name), name)()
+
+
+@pytest.mark.parametrize('dialect,expected', [
+    ('postgresql', ['lock', 'positions']),
+    ('sqlite', ['positions']),  # the guard must stay inert on SQLite
+])
+def test_dr_build_context_locks_before_guarded_board_read(dialect, expected,
+                                                          monkeypatch):
+    """GET /cash_flow is ``post_only``, so the embedded Daily Reconciliation
+    board builder must acquire the financial advisory lock itself before
+    ``account_positions_for_date`` (which purges stale residue and fails
+    closed without it).  Regression for the operator's live 500 on
+    /cash_flow: ``RuntimeError: PostgreSQL financial write requires an
+    advisory lock in the current transaction`` [E-6886bf].
+    """
+    from app.blueprints.reports import cash
+    events = []
+    fake_session = SimpleNamespace(
+        get_bind=lambda: SimpleNamespace(dialect=SimpleNamespace(name=dialect)))
+    monkeypatch.setattr(models, 'db', SimpleNamespace(session=fake_session))
+    monkeypatch.setattr(errors, 'begin_write_transaction',
+                        lambda session: events.append('lock'))
+
+    class _ReachedGuardedCall(Exception):
+        pass
+
+    def _boom(day):
+        events.append('positions')
+        raise _ReachedGuardedCall()
+
+    monkeypatch.setattr('app.services.cash_day_recon.account_positions_for_date',
+                        _boom)
+    app = Flask(__name__)
+    with app.test_request_context('/cash_flow'):
+        with pytest.raises(_ReachedGuardedCall):
+            cash._dr_build_context('2026-12-21', embed=True)
+    assert events == expected
