@@ -1145,6 +1145,18 @@ def _dr_build_context(day_value, embed=False):
     except ValueError:
         day_str = today_str
 
+    # The board purges stale reconciliation residue before reading — a
+    # financial write — so on PostgreSQL this render must hold the advisory
+    # lock: /cash_flow's GET is post_only and never takes it at the view
+    # edge, and account_positions_for_date fails closed without it
+    # ("PostgreSQL financial write requires an advisory lock...").  Acquire
+    # here, before the first guarded call, in the request's only transaction
+    # (the GET path commits nowhere, so the marker stays valid to teardown).
+    # No-op on SQLite, where the service guard is inert.
+    from models import db as _guard_db
+    if _guard_db.session.get_bind().dialect.name == 'postgresql':
+        from app.services.errors import begin_write_transaction
+        begin_write_transaction(_guard_db.session)
     positions = recon.account_positions_for_date(day_str)
     day_lock = recon.get_day_lock(day_str)
     shift_closes = recon.shift_closes_for_date(day_str)

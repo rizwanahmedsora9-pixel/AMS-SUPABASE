@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.78
+doc_version: 1.0.79
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,16 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0082 — 2026-12-21 — fix
+
+### Changed
+
+- **app/blueprints/reports/cash.py — `_dr_build_context`** — acquires the PostgreSQL financial advisory lock (`begin_write_transaction`) on PostgreSQL before calling `account_positions_for_date`, fixing the operator's live `GET /cash_flow` 500 (`RuntimeError: PostgreSQL financial write requires an advisory lock in the current transaction` [E-6886bf], post type-repair). Root cause: `/cash_flow` is decorated `@postgres_financial_write(post_only=True)` — a deliberate "GET only renders" choice (the idempotency index must not do DDL+commit per view) — but the embedded Daily Reconciliation board *writes*: it purges stale `CashDayAccountPosition` residue before reading, and that service fails closed without the lock. The standalone `/daily_reconciliation` page has no `post_only`, which is why only `/cash_flow` broke. Fix at the call site — exactly the guard's prescribed pattern ("service callers must acquire it before loading mutable state") — so the PDF-export branch (which returns before the board build) and every other early return stay lock-free; a re-entry for already-locked callers (e.g. `/daily_reconciliation`) re-taking the same transaction-scoped key is a no-op. AST-verified: zero commit/rollback calls are reachable on the GET path, so the lock marker stays valid from acquisition to request teardown. No-op on SQLite (decorator and check are PG-only). Audit: `_dr_build_context` was the only GET-reachable guarded call without a lock — all other `require_postgres_financial_lock` service calls in blueprints sit behind `post_only` POST branches or unlocked-free views, and `/daily_reconciliation/differences`' guarded calls are POST-only.
+
+### Tests
+
+- **tests/test_financial_write_guard.py** — `test_dr_build_context_locks_before_guarded_board_read` (parametrized): on `postgresql` the lock event must precede the guarded board read; on `sqlite` no lock may be taken (guard stays inert).
 
 ## CHG-0081 — 2026-12-21 — fix
 
