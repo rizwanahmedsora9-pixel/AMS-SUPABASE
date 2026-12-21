@@ -9,6 +9,7 @@ import calendar
 import threading
 import shutil
 import sqlite3
+import tempfile
 import zipfile
 import urllib.request
 import urllib.error
@@ -628,7 +629,15 @@ PERMISSION_GROUPS = [
 
 basedir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 legacy_instance_dir = os.path.join(basedir, 'instance')
-os.makedirs(legacy_instance_dir, exist_ok=True)
+try:
+    os.makedirs(legacy_instance_dir, exist_ok=True)
+except OSError:
+    # Read-only bundles (serverless, e.g. Vercel's /var/task) cannot create
+    # folders next to the code.  These legacy SQLite paths are unused on
+    # PostgreSQL deployments — fall back to a writable temp dir so importing
+    # this module never dies at startup.
+    legacy_instance_dir = os.path.join(tempfile.gettempdir(), 'ams-instance')
+    os.makedirs(legacy_instance_dir, exist_ok=True)
 legacy_db_path = os.path.join(legacy_instance_dir, 'ahmed_cement.db')
 v44_db_path = os.path.join(legacy_instance_dir, 'ahmed_cement_v44_fresh.db')
 db_path = os.environ.get('APP_DB_PATH') or v44_db_path

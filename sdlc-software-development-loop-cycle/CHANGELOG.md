@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.76
+doc_version: 1.0.77
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,16 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0080 — 2026-12-21 — fix
+
+### Changed
+
+- **app/services/constants.py** — import-time creation of the legacy SQLite `instance/` folder now falls back to a writable temp directory when the filesystem is read-only (`try/except OSError` → `tempfile.gettempdir()/ams-instance`). On Vercel the bundle root (`/var/task`) is read-only, so the unconditional `os.makedirs` crashed every cold start with `OSError: [Errno 30] Read-only file system: '/var/task/instance'` — reached from `wsgi → create_app → postgres_factory → services → api → constants` before any env-var validation. The legacy paths (`ahmed_cement*.db`, health snapshot) are unused on PostgreSQL deployments; local Windows behavior is unchanged (folder still created normally). Audit confirmed `constants.py:631` was the app's **only** module-level filesystem write — all other `makedirs` calls are runtime/on-demand and already `/tmp`-based (font cache, import dirs, factory `INSTANCE_PATH=/tmp/ams-instance`), and `_configure_logging`'s file handlers are outside the PostgreSQL branch.
+
+### Tests
+
+- **tests/test_database_url_safety.py** — `test_startup_survives_a_readonly_bundle` reproduces the platform exactly: a subprocess patches `os.makedirs`/`Path.mkdir` to raise `OSError EROFS` for every path outside the temp dir, then requires `create_app(...)` to succeed — the direct regression for the operator's Vercel traceback.
 
 ## CHG-0079 — 2026-12-21 — fix
 
