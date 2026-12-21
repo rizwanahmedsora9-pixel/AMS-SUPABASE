@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.79
+doc_version: 1.0.80
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,21 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0083 — 2026-12-17 — perf
+
+Decision Ledger renders from a fixed-cost batch of snapshot queries; the alarm/due background polls slow from 5 s/15 s to 30 s (operator report: "decision ledger is taking too much time. also the heart beat n logs are disturbing the database").
+
+### Changed
+
+- **app/blueprints/ledgers/other.py — `_client_snapshots` replaces the per-client `_client_snapshot`** — the old snapshot ran ≥10 queries *per client* (three separate `bookings_q.all()` fetches among them) across two date passes; on the operator's remote PostgreSQL (~200 ms per roundtrip) a roster of any size took minutes. The batch serves the whole roster with ~12 grouped queries regardless of client count: bookings/payments grouped by exact name, direct sales by case-insensitive name, waive-offs by `lower(trim(name))` with the same note/orphan filters and represented-payment-id set, legacy `Payment.discount` fallback (rules reproduced key-for-key from `app/services/waive.py:_client_waive_off_total`), one ordered booking-item fetch, one allocation GROUP BY, and the two Entry fetches attached client-side by name OR code with the unchanged Python-side as-of test (`_entry_on_or_before`). Opening snapshot keeps the cutoff rule (set `opening_balance_date` → date ≤ cutoff, else opening ≤ cutoff); any waive-section failure still degrades to "no waive-off" for everyone via rollback + swallow, exactly like the old per-client calls. A mid-refactor `group_by(1)` (rejected by SQLAlchemy 2: `ArgumentError: GROUP BY expression expected, got 1`) had silently emptied waive-offs and expired the session's clients (one reload per client) — both gone: group by the real expression.
+- **static/tasker_alarm.js — `POLL_MS` 5000 → 30000** — the dual `/tasker/api/alarm_state` + `/payment-promises/api/alarm_state` poll now runs every 30 s (siren/banner logic unchanged; the underlying alarm endpoints were audited read-only).
+- **templates/layout.html — due-reminder poll 15000 → 30000** — `/api/notifications/due` interval matches; heartbeat stays 60 s (its DB write is once per minute and stays).
+
+### Tests
+
+- **tests/test_decision_ledger_query_budget.py** — pins the batching contract: growing the roster 3 → 15 clients may add ≤10 statements (measured: fixed batch, the old code would add ~10 per client) and the whole page stays under 100 statements.
+- Decision-ledger suites stay green: `test_decision_ledger_time_filter.py`, `test_decision_ledger_categories.py`, `test_decision_ledger_returns.py` (22 tests) — as-of filters, opening = movement + closing, returns crediting and the seven-column contract unchanged.
 
 ## CHG-0082 — 2026-12-21 — fix
 

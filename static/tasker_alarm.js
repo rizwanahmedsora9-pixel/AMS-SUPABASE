@@ -1,6 +1,9 @@
 /* Tasker global alarm widget — loaded on every AMS page (layout.html).
  *
- * Polls /tasker/api/alarm_state every 5 seconds.  When any deadline is
+ * Polls /tasker/api/alarm_state and /payment-promises/api/alarm_state every
+ * 30 seconds (was 5s: two polls x every open tab x a ~1.5s remote database
+ * roundtrip drowned the serverless logs and the database — deadline alarms
+ * do not need sub-minute granularity).  When any deadline is
  * missed it shows a fixed RED FLASHING BANNER with the task numbers and plays
  * a continuous police-style siren until an admin resets the time.
  *
@@ -14,7 +17,7 @@
 (function () {
     'use strict';
 
-    var POLL_MS = 5000;
+    var POLL_MS = 30000;
     var timer = null;
     var banner = null;
     var bannerText = null;
