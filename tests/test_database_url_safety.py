@@ -77,6 +77,47 @@ def test_wsgi_exposes_toplevel_entrypoint_for_serverless_hosts():
         'wsgi.py must define app/application/handler at the top level')
 
 
+def test_startup_survives_a_readonly_bundle():
+    """Serverless bundles (Vercel: /var/task) are read-only except /tmp.
+
+    Reproduce the platform exactly — every directory creation OUTSIDE the
+    temp dir raises OSError EROFS — and require create_app() to succeed.
+    This is the regression for `Read-only file system: '/var/task/instance'`
+    raised by constants.py's import-time legacy-instance makedirs.
+    """
+    code = '''
+import errno, os, pathlib, tempfile
+tmp = tempfile.gettempdir()
+
+def _check(path):
+    if not str(path).startswith(tmp):
+        raise OSError(errno.EROFS, 'Read-only file system', str(path))
+
+_real_makedirs = os.makedirs
+def _makedirs(path, *args, **kwargs):
+    _check(path)
+    return _real_makedirs(path, *args, **kwargs)
+os.makedirs = _makedirs
+
+_real_mkdir = pathlib.Path.mkdir
+def _mkdir(self, *args, **kwargs):
+    _check(self)
+    return _real_mkdir(self, *args, **kwargs)
+pathlib.Path.mkdir = _mkdir
+
+from app import create_app
+app = create_app({'SECRET_KEY': 'serverless-readonly-test', 'TESTING': True})
+print('CREATE_APP_OK')
+'''
+    env = dict(os.environ,
+               DATABASE_URL='postgresql+psycopg2://user:pass@localhost/ams')
+    proc = subprocess.run([sys.executable, '-c', code], env=env,
+                          capture_output=True, text=True,
+                          cwd=str(Path(__file__).resolve().parents[1]))
+    assert proc.returncode == 0, proc.stderr
+    assert 'CREATE_APP_OK' in proc.stdout, proc.stdout
+
+
 @pytest.mark.parametrize('override', [
     {'SQLALCHEMY_DATABASE_URI': 'postgresql://user:secret@example.invalid/db'},
     {'SQLALCHEMY_BINDS': {'tracking': 'postgresql://user:secret@example.invalid/db'}},
