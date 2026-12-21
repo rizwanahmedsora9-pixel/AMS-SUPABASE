@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.77
+doc_version: 1.0.78
 last_updated: 2026-12-17
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,19 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0081 — 2026-12-21 — fix
+
+### Changed
+
+- **app/blueprints/auth.py — logout** (`/logout`) — now bulletproof against the operator's "previous user auto-redirects into the other account" report: (1) `close_login_session` is wrapped so an audit/bookkeeping failure can no longer abort logout half-way leaving the session AND remember cookie alive (the historical failure mode: `logout_user()` never ran); (2) after `logout_user()` the session is fully `session.clear()`ed — role, `ams_sid`, and every custom key of the old identity are gone; (3) the remember-cookie deletion marker (`session['_remember'] = 'clear'`, re-armed from `request.cookies` after the clear) is preserved so flask-login's `after_request` hook still deletes `remember_token` — clearing the session without it would have silently re-authenticated the old user on the next visit.
+- **app/blueprints/auth.py — login** — (1) `session.clear()` before `login_user` so a new sign-in on a shared browser starts from a clean session and can never inherit the previous account's `role`/custom keys (session fixation + cross-user bleed); (2) `login_user(user, remember=remember)` — the `remember_me` checkbox value is now honoured instead of being forced to `remember=True` for everyone.
+- **app/blueprints/auth.py — `_verify_and_upgrade_password`** — stored `password_hash`/`password_plain` values that are the literal strings `'null'`/`'none'` (manual Supabase inserts) are treated as "no password set" and can never match typed input; users with no stored password remain rejected for every password (defence against the operator's "wrong password logs in" observation, which was in fact a surviving session — see tests).
+- **templates/login.html** — the Remember-me checkbox is now checked by default, preserving the previous LAN convenience while making the setting real.
+
+### Tests
+
+- **tests/test_auth_session_safety.py** — 6 tests: null-password user rejected for every typed password (incl. literal `null`/`None`); logout clears identity, role, `ams_sid`, custom keys AND the `remember_token` cookie; logout survives a raising `close_login_session` (302 + signed out); a new login wipes stale keys injected by a simulated half-finished logout; remember follows the checkbox both ways; login template defaults the checkbox to checked.
 
 ## CHG-0080 — 2026-12-21 — fix
 
