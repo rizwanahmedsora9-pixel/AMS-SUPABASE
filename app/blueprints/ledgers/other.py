@@ -30,110 +30,134 @@ def _entry_on_or_before(entry, cutoff):
     return dt is None or dt <= cutoff
 
 
-def _client_snapshot(client, cutoff):
-    """Financial + material position for one client as of ``cutoff``.
+def _scope(query, column, cutoff):
+    """Apply the as-of window to a dated source (NULL dates stay in scope)."""
+    if cutoff is None:
+        return query
+    return query.filter(or_(column <= cutoff, column.is_(None)))
 
-    ``cutoff is None`` means all time and is the original, unfiltered
-    calculation.  A datetime narrows every dated source to that instant.
 
-    The as-of rule is deliberate: booked and delivered are both measured up to
-    the same instant, so ``remaining`` means "still owed on that day" and can
-    never go negative the way a same-window booked−delivered subtraction would
-    make it.  Which clients are listed is the caller's decision, so a client
-    deactivated later still appears in an as-of view of an earlier date.
+def _client_snapshots(clients, cutoff):
+    """Financial + material position for EVERY client as of ``cutoff``.
+
+    ``cutoff is None`` means all time.  This is the batched replacement for
+    the old per-client ``_client_snapshot``, which ran ~10 queries per
+    client (three separate ``bookings_q.all()`` calls among them) — on a
+    remote PostgreSQL a page of any size took minutes.  A fixed number of
+    grouped queries now serves the whole roster, and the per-client rules
+    are reproduced key-for-key: bookings/payments match the client name
+    exactly, direct sales match case-insensitively, waive-offs use
+    ``lower(trim(name))`` with the legacy ``Payment.discount`` fallback,
+    entries match by name OR code with their dates parsed in Python, and
+    the opening-balance cutoff rule is unchanged.
     """
-    def scope(query, column):
-        if cutoff is None:
-            return query
-        # Keep NULL dates in scope; only a known later date excludes a row.
-        return query.filter(or_(column <= cutoff, column.is_(None)))
+    if not clients:
+        return []
 
-    # --- Financial totals (void-safe) ---
-    bookings_q = scope(Booking.query.filter(Booking.client_name == client.name,
-                                            Booking.is_void == False),
-                       Booking.date_posted)
-    payments_q = scope(Payment.query.filter(Payment.client_name == client.name,
-                                            Payment.is_void == False),
-                       Payment.date_posted)
-    ds_q = scope(DirectSale.query.filter(
-        func.lower(DirectSale.client_name) == client.name.lower(),
-        DirectSale.is_void == False), DirectSale.date_posted)
+    # --- Financial aggregates: one grouped query per source ---------------
+    bookings_map = {}
+    for name, amt, paid, disc in _scope(
+        db.session.query(Booking.client_name,
+                         func.sum(Booking.amount),
+                         func.sum(Booking.paid_amount),
+                         func.sum(Booking.discount))
+        .filter(Booking.is_void == False)
+        .group_by(Booking.client_name), Booking.date_posted, cutoff):
+        bookings_map[name] = (float(amt or 0), float(paid or 0), float(disc or 0))
 
-    b_debit = sum(float(b.amount or 0) for b in bookings_q.all())
-    b_credit = sum(float(b.paid_amount or 0) for b in bookings_q.all())
-    p_credit = sum(float(p.amount or 0) for p in payments_q.all())
-    ds_rows = ds_q.all()
-    ds_debit = sum(float(s.amount or 0) for s in ds_rows)
-    ds_credit = sum(float(s.paid_amount or 0) for s in ds_rows)
+    payments_map = {}
+    for name, amt in _scope(
+        db.session.query(Payment.client_name, func.sum(Payment.amount))
+        .filter(Payment.is_void == False)
+        .group_by(Payment.client_name), Payment.date_posted, cutoff):
+        payments_map[name] = float(amt or 0)
 
-    b_discount = sum(float(b.discount or 0) for b in bookings_q.all())
+    ds_map = {}
+    for name, amt, paid, disc in _scope(
+        db.session.query(func.lower(DirectSale.client_name),
+                         func.sum(DirectSale.amount),
+                         func.sum(DirectSale.paid_amount),
+                         func.sum(DirectSale.discount))
+        .filter(DirectSale.is_void == False)
+        .group_by(func.lower(DirectSale.client_name)), DirectSale.date_posted, cutoff):
+        ds_map[name] = (float(amt or 0), float(paid or 0), float(disc or 0))
+
+    # --- Waive-offs + legacy Payment.discount fallback (waive.py rules) ---
+    # Any failure here degrades to "no waive-off" for everyone — the old
+    # per-client call swallowed its own errors the same way.
+    waive_map = {}
+    legacy_map = {}
     try:
-        p_discount = _client_waive_off_total((client.name or '').strip().lower(),
-                                             cutoff_dt=cutoff)
+        from models import WaiveOff
+        waive_q = WaiveOff.query.filter(
+            WaiveOff.is_void == False,
+            # DirectSale discounts are accounted from DirectSale.discount separately.
+            ~func.lower(func.coalesce(WaiveOff.note, '')).like('[direct_sale_discount:%'),
+            # Ignore orphan rows that reference a deleted payment.
+            or_(WaiveOff.payment_id.is_(None),
+                exists().where(Payment.id == WaiveOff.payment_id)),
+        )
+        if cutoff is not None:
+            waive_q = waive_q.filter(WaiveOff.date_posted <= cutoff)
+        for k, amt in waive_q.with_entities(
+                func.lower(func.trim(WaiveOff.client_name)),
+                func.sum(WaiveOff.amount)).group_by(
+                func.lower(func.trim(WaiveOff.client_name))).all():
+            if k:
+                waive_map[k] = float(amt or 0)
+        represented = {}
+        for k, pid in waive_q.with_entities(
+                func.lower(func.trim(WaiveOff.client_name)),
+                WaiveOff.payment_id).filter(WaiveOff.payment_id.isnot(None)).all():
+            if k and pid is not None:
+                represented.setdefault(k, set()).add(pid)
+        legacy_q = Payment.query.filter(Payment.is_void == False,
+                                        Payment.discount > 0)
+        if cutoff is not None:
+            legacy_q = legacy_q.filter(Payment.date_posted <= cutoff)
+        for k, pid, disc in legacy_q.with_entities(
+                func.lower(func.trim(Payment.client_name)),
+                Payment.id, Payment.discount).all():
+            if not k or pid in represented.get(k, ()):
+                continue
+            legacy_map[k] = legacy_map.get(k, 0.0) + float(disc or 0)
     except Exception:
-        p_discount = 0
-    ds_discount = sum(float(s.discount or 0) for s in ds_rows)
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        waive_map, legacy_map = {}, {}
 
-    opening_balance = _to_float_or_zero(getattr(client, 'opening_balance', 0))
-    # The opening balance is a business start date, not a transaction: as of a
-    # cutoff it counts only once it was posted.  Undated legacy openings count.
-    if cutoff is not None:
-        opening_dt = getattr(client, 'opening_balance_date', None)
-        if opening_dt is not None and opening_dt > cutoff:
-            opening_balance = 0.0
-    opening_debit = opening_balance if opening_balance > 0 else 0
-    opening_credit = abs(opening_balance) if opening_balance < 0 else 0
-
-    total_debit = b_debit + ds_debit + opening_debit
-    total_credit = (b_credit + p_credit + ds_credit + ds_discount + b_discount
-                    + p_discount + opening_credit)
-    balance = total_debit - total_credit
-
-    # --- Per-Client Material Summary ---
-    booked_res = scope(
-        db.session.query(BookingItem.material_name, func.sum(BookingItem.qty))
+    # --- Booking lots (one ordered fetch for the whole roster) -----------
+    booking_items = _scope(
+        db.session.query(BookingItem, Booking.client_name)
         .join(Booking)
-        .filter(Booking.client_name == client.name, Booking.is_void == False),
-        Booking.date_posted,
-    ).group_by(BookingItem.material_name).all()
+        .filter(Booking.is_void == False),
+        Booking.date_posted, cutoff,
+    ).order_by(Booking.date_posted.asc(), Booking.id.asc(),
+               BookingItem.id.asc()).all()
+    items_by_client = {}
+    for item, b_client_name in booking_items:
+        items_by_client.setdefault(b_client_name, []).append(item)
 
-    booked_map = {}
-    material_labels = {}
-    for mat_name, qty in booked_res:
-        mat_key = _material_norm_key(mat_name)
-        if not mat_key:
-            continue
-        booked_map[mat_key] = float(booked_map.get(mat_key, 0) or 0) + float(qty or 0)
-        material_labels.setdefault(mat_key, (mat_name or '').strip())
-
-    # Keep individual booking lots: prices can differ between bookings.
-    booking_items = scope(
-        BookingItem.query.join(Booking).filter(Booking.client_name == client.name,
-                                               Booking.is_void == False),
-        Booking.date_posted,
-    ).order_by(Booking.date_posted.asc(), Booking.id.asc(), BookingItem.id.asc()).all()
-    items_by_material = {}
-    for item in booking_items:
-        key = _material_norm_key(item.material_name)
-        if key:
-            items_by_material.setdefault(key, []).append(item)
-            material_labels.setdefault(key, (item.material_name or '').strip())
-    item_ids = [item.id for item in booking_items]
+    # Allocations are intentionally NOT date-scoped (the old per-client
+    # query never applied the cutoff either).
     allocated_by_item = {}
+    item_ids = [item.id for item, _ in booking_items]
     if item_ids:
-        allocation_rows = db.session.query(
-            BookingAllocation.booking_item_id, func.sum(BookingAllocation.qty)
+        for item_id, qty in db.session.query(
+                BookingAllocation.booking_item_id,
+                func.sum(BookingAllocation.qty)
         ).join(DirectSale, BookingAllocation.sale_id == DirectSale.id).filter(
             BookingAllocation.booking_item_id.in_(item_ids),
             BookingAllocation.is_void == False, DirectSale.is_void == False
-        ).group_by(BookingAllocation.booking_item_id).all()
-        allocated_by_item = {item_id: float(qty or 0) for item_id, qty in allocation_rows}
+        ).group_by(BookingAllocation.booking_item_id).all():
+            allocated_by_item[item_id] = float(qty or 0)
 
-    client_entry_match = (Entry.client == client.name)
-    if client.code:
-        client_entry_match = or_(Entry.client_code == client.code, client_entry_match)
-    entries = Entry.query.filter(
-        client_entry_match,
+    # --- Entries: matched by client name OR client code ------------------
+    # Entry.date is free text, so the as-of test stays in Python exactly as
+    # before (_entry_on_or_before); only the client match moves out of SQL.
+    out_entries = Entry.query.filter(
         Entry.type == 'OUT',
         Entry.is_void == False
     ).filter(
@@ -142,24 +166,7 @@ def _client_snapshot(client, cutoff):
             Entry.client_category == 'Booking Delivery'
         )
     ).all()
-
-    dispatched_map = {}
-    for e in entries:
-        if not _entry_on_or_before(e, cutoff):
-            continue
-        key = _material_norm_key(e.booked_material or e.material)
-        if key:
-            dispatched_map[key] = dispatched_map.get(key, 0) + float(e.qty or 0)
-            material_labels.setdefault(key, (e.booked_material or e.material or '').strip())
-
-    # Booked-material returns credit qty back into the booking pool. The
-    # cancel plan and the sale-allocation pool already net them (same
-    # tagging as booking_cancel_plan); without this the summary printed a
-    # negative remaining after a return + cancel — e.g. Ring 6x6 showed
-    # 87.1 dispatched − 12.4 returned = 74.7 booked, not −12.4.
-    returned_map = {}
     return_entries = Entry.query.filter(
-        client_entry_match,
         Entry.type == 'IN',
         Entry.is_void == False,
         Entry.nimbus_no == 'Material Return',
@@ -168,60 +175,142 @@ def _client_snapshot(client, cutoff):
             Entry.client_category == 'Booked Return',
         )
     ).all()
-    for e in return_entries:
-        if not _entry_on_or_before(e, cutoff):
-            continue
-        key = _material_norm_key(e.booked_material or e.material)
-        if key:
-            returned_map[key] = returned_map.get(key, 0) + float(e.qty or 0)
+    by_name = {}
+    by_code = {}
+    for c in clients:
+        by_name.setdefault(c.name, []).append(c)
+        if c.code:
+            by_code.setdefault(c.code, []).append(c)
+    out_by_client = {id(c): [] for c in clients}
+    ret_by_client = {id(c): [] for c in clients}
 
-    materials_summary = []
-    total_remaining_qty = 0
-    total_reserved_cost = 0
-    total_booked_cost = 0
-    total_dispatched_cost = 0
-    all_mats = set(booked_map.keys()) | set(dispatched_map.keys())
+    def _attach(entries, sink):
+        for e in entries:
+            matched = []
+            seen = set()
+            for c in by_name.get(e.client, ()):
+                if id(c) not in seen:
+                    seen.add(id(c))
+                    matched.append(c)
+            if e.client_code:
+                for c in by_code.get(e.client_code, ()):
+                    if id(c) not in seen:
+                        seen.add(id(c))
+                        matched.append(c)
+            for c in matched:
+                sink[id(c)].append(e)
 
-    for m in sorted(all_mats, key=lambda x: str(material_labels.get(x, x)).lower()):
-        b = booked_map.get(m, 0)
-        # Net of booked returns; never below zero — an over-return leaves
-        # the full booked obligation standing, as in booking_cancel_plan.
-        d = max(0.0, dispatched_map.get(m, 0) - returned_map.get(m, 0))
-        rem = b - d
-        booked_cost, dispatched_cost, remaining_cost, unpriced_qty = _material_values(
-            items_by_material.get(m, []), d, allocated_by_item
-        )
-        if b > 0 or d > 0 or rem != 0:
-            materials_summary.append({
-                'name': material_labels.get(m, m),
-                'booked': b,
-                'dispatched': d,
-                'remaining': rem,
-                'unpriced_qty': unpriced_qty,
-                'booked_cost': booked_cost,
-                'dispatched_cost': dispatched_cost,
-                'remaining_cost': remaining_cost
-            })
-            total_remaining_qty += rem
-            total_reserved_cost += remaining_cost
-            total_booked_cost += booked_cost
-            total_dispatched_cost += dispatched_cost
+    _attach(out_entries, out_by_client)
+    _attach(return_entries, ret_by_client)
 
-    return {
-        'client': client,
-        'financial': {
-            'debit': total_debit,
-            'credit': total_credit,
-            'balance': balance
-        },
-        'materials': materials_summary,
-        'material_totals': {
-            'total_remaining_qty': total_remaining_qty,
-            'total_reserved_cost': total_reserved_cost,
-            'total_booked_cost': total_booked_cost,
-            'total_dispatched_cost': total_dispatched_cost
-        }
-    }
+    # --- Assemble each client's row with the original per-client rules ----
+    rows = []
+    for client in clients:
+        b_debit, b_credit, b_discount = bookings_map.get(
+            client.name, (0.0, 0.0, 0.0))
+        p_credit = payments_map.get(client.name, 0.0)
+        ds_debit, ds_credit, ds_discount = ds_map.get(
+            (client.name or '').lower(), (0.0, 0.0, 0.0))
+        norm = (client.name or '').strip().lower()
+        p_discount = waive_map.get(norm, 0.0) + legacy_map.get(norm, 0.0)
+
+        opening_balance = _to_float_or_zero(getattr(client, 'opening_balance', 0))
+        # The opening balance is a business start date, not a transaction: as
+        # of a cutoff it counts only once it was posted.  Undated legacy
+        # openings count.
+        if cutoff is not None:
+            opening_dt = getattr(client, 'opening_balance_date', None)
+            if opening_dt is not None and opening_dt > cutoff:
+                opening_balance = 0.0
+        opening_debit = opening_balance if opening_balance > 0 else 0
+        opening_credit = abs(opening_balance) if opening_balance < 0 else 0
+
+        total_debit = b_debit + ds_debit + opening_debit
+        total_credit = (b_credit + p_credit + ds_credit + ds_discount
+                        + b_discount + p_discount + opening_credit)
+        balance = total_debit - total_credit
+
+        material_labels = {}
+        client_items = items_by_client.get(client.name, [])
+        booked_map = {}
+        items_by_material = {}
+        for item in client_items:
+            key = _material_norm_key(item.material_name)
+            if not key:
+                continue
+            booked_map[key] = booked_map.get(key, 0.0) + float(item.qty or 0)
+            items_by_material.setdefault(key, []).append(item)
+            material_labels.setdefault(key, (item.material_name or '').strip())
+
+        dispatched_map = {}
+        for e in out_by_client.get(id(client), ()):
+            if not _entry_on_or_before(e, cutoff):
+                continue
+            key = _material_norm_key(e.booked_material or e.material)
+            if key:
+                dispatched_map[key] = dispatched_map.get(key, 0) + float(e.qty or 0)
+                material_labels.setdefault(
+                    key, (e.booked_material or e.material or '').strip())
+
+        # Booked-material returns credit qty back into the booking pool (see
+        # the original note: without this the summary printed a negative
+        # remaining after a return + cancel).
+        returned_map = {}
+        for e in ret_by_client.get(id(client), ()):
+            if not _entry_on_or_before(e, cutoff):
+                continue
+            key = _material_norm_key(e.booked_material or e.material)
+            if key:
+                returned_map[key] = returned_map.get(key, 0) + float(e.qty or 0)
+
+        materials_summary = []
+        total_remaining_qty = 0
+        total_reserved_cost = 0
+        total_booked_cost = 0
+        total_dispatched_cost = 0
+        all_mats = set(booked_map.keys()) | set(dispatched_map.keys())
+
+        for m in sorted(all_mats,
+                        key=lambda x: str(material_labels.get(x, x)).lower()):
+            b = booked_map.get(m, 0)
+            # Net of booked returns; never below zero — an over-return leaves
+            # the full booked obligation standing, as in booking_cancel_plan.
+            d = max(0.0, dispatched_map.get(m, 0) - returned_map.get(m, 0))
+            rem = b - d
+            booked_cost, dispatched_cost, remaining_cost, unpriced_qty = _material_values(
+                items_by_material.get(m, []), d, allocated_by_item)
+            if b > 0 or d > 0 or rem != 0:
+                materials_summary.append({
+                    'name': material_labels.get(m, m),
+                    'booked': b,
+                    'dispatched': d,
+                    'remaining': rem,
+                    'unpriced_qty': unpriced_qty,
+                    'booked_cost': booked_cost,
+                    'dispatched_cost': dispatched_cost,
+                    'remaining_cost': remaining_cost
+                })
+                total_remaining_qty += rem
+                total_reserved_cost += remaining_cost
+                total_booked_cost += booked_cost
+                total_dispatched_cost += dispatched_cost
+
+        rows.append({
+            'client': client,
+            'financial': {
+                'debit': total_debit,
+                'credit': total_credit,
+                'balance': balance
+            },
+            'materials': materials_summary,
+            'material_totals': {
+                'total_remaining_qty': total_remaining_qty,
+                'total_reserved_cost': total_reserved_cost,
+                'total_booked_cost': total_booked_cost,
+                'total_dispatched_cost': total_dispatched_cost
+            }
+        })
+    return rows
 
 
 def _overall_material_summary(snapshot_rows):
@@ -264,7 +353,7 @@ def decision_ledger():
     else:
         clients = Client.query.filter_by(is_active=True).all()
 
-    client_financial_summary = [_client_snapshot(c, period.cutoff_to) for c in clients]
+    client_financial_summary = _client_snapshots(clients, period.cutoff_to)
 
     # Opening snapshot (end of the day before ``date_from``).  It is the same
     # function at an earlier instant, so ``opening + movement == closing``
@@ -273,7 +362,7 @@ def decision_ledger():
     if period.cutoff_from_exclusive is not None:
         opening_rows = {
             row['client'].id: row
-            for row in (_client_snapshot(c, period.cutoff_from_exclusive) for c in clients)
+            for row in _client_snapshots(clients, period.cutoff_from_exclusive)
         }
         for row in client_financial_summary:
             prior = opening_rows.get(row['client'].id)
