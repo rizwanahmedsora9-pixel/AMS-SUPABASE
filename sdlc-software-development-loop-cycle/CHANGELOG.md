@@ -1,7 +1,7 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.80
-last_updated: 2026-12-17
+doc_version: 1.0.81
+last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -10,6 +10,30 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0084 — 2026-12-22 — fix
+
+Login/identity bleed closed and users-table problems surfaced (operator report: "login systems not ok bleeds and also datbase have problem of users why check that").
+
+### Fixed
+
+- **utils/sessions.py — `close_login_session` now closes the presence row** — logout popped `ams_sid` and closed the `user_login_session` row, but the after-request hook that was supposed to call `close_presence` never ran (it sits after `if not who: return`, and `current_user` is anonymous once `logout_user()` has run; the sid was already popped anyway). Every logout therefore left an `activity_session` row with `ended_at IS NULL` that `live_sessions()` keeps forever — the Users tab ghost-session bleed. `close_login_session` (sole caller: the logout view) now calls `close_presence(sid)` right after closing the login-session row; `close_presence` is a guarded Core UPDATE that never raises.
+- **app/blueprints/auth.py — logout emits its `login/logout` audit event in the view** — the event moved from the dead hooks block to the top of `logout()`, while actor (`current_user`) and `session_sid` (`ams_sid`) are still live; `result='logout'`, entity User id/label, "signed out" summary. The dead block in `app/hooks.py` was removed (it could never execute).
+- **app/blueprints/auth.py — login verifies the password against every matching row** — `username` has no UNIQUE constraint (manual Supabase table-editor inserts can duplicate a name), and login used to verify only the oldest row (`.first()`), so a password set on a newer twin silently never authenticated ("password I set doesn't work"). Login now fetches all case-insensitive matches oldest-first and verifies the typed password against each until one matches; the matched row's own role/status decide the session. Failure log/existence check now uses the full match list. Empty-password rows still never match (Q13 fail-closed preserved per row).
+- **app/blueprints/auth.py — no-remember sign-in clears any incoming remember cookie** — after `session.clear()` + `login_user(user, remember=…)`, a sign-in without the remember checkbox re-arms flask-login's `_remember='clear'` marker so a stale remember_token left by a previous identity on this browser is deleted instead of silently auto-resurrecting that identity when the new session later lapses.
+- **app/services/startup_database_check.py — detect-only user-table warning (`warn_user_table_problems`)** — once per process after the structural gate passes, read-only SELECTs flag: duplicate usernames, NULL/empty `status` and `role` rows (ORM defaults never fire for table-editor inserts → NULL status fails closed as "suspended", NULL role gets no permissions), and rows with no usable password (NULL/empty/`'null'`/`'none'` in both password columns). Logs warnings with the fix SQL; never blocks, never writes.
+
+### Tests
+
+- **tests/test_auth_identity_bleed.py (new, 9 tests)** — two-browser isolation; A→B→A same-browser sequence; wrong-password never restores identity; NULL-status row (raw-SQL seeded to bypass ORM defaults) fails closed; NULL-role row authenticates without admin (302 on `/settings` vs 200 for admin); duplicate twins both authenticate against their own password/role (was: newest twin's password rejected); logout closes the presence row (`ended_at` set); no-remember login deletes a stale remember cookie and the identity does not resurrect; startup warning flags the seeded problems.
+
+### Operator follow-up (run yourself, Supabase SQL editor)
+
+- Find duplicates: `SELECT lower(trim(username)), count(*) FROM "user" GROUP BY 1 HAVING count(*) > 1;` — merge/delete the twin rows (keep the one whose data is right), then the app login stays deterministic.
+- Fix NULL status: `UPDATE "user" SET status='active' WHERE status IS NULL OR trim(status) = '';` (only if those accounts should be active).
+- Fix NULL role: `UPDATE "user" SET role='user' WHERE role IS NULL OR trim(role) = '';` — never blanket-set `'admin'`.
+- Set passwords for rows with no usable password (via the app's user edit, so the hash is written properly).
+- Existing ghost presence rows: `UPDATE activity_session SET ended_at = now() WHERE ended_at IS NULL AND last_heartbeat_at < now() - interval '45 minutes';` (new logouts close automatically after this deploy).
 
 ## CHG-0083 — 2026-12-17 — perf
 

@@ -46,8 +46,13 @@ def login():
             flash(f'Too many failed attempts. Try again in about {max(1, _locked_for // 60 + 1)} minutes.', 'danger')
             return render_template('login.html'), 429
         user = None
+        matches = []
         try:
-            user = User.query.filter(func.lower(func.trim(User.username)) == username_norm).order_by(User.id.asc()).first()
+            # CHG-0084: username has NO unique constraint (manual Supabase
+            # table-editor inserts can duplicate a name). Verify the typed
+            # password against EVERY case-insensitive match, oldest row
+            # first, so a password set on any twin row still authenticates.
+            matches = User.query.filter(func.lower(func.trim(User.username)) == username_norm).order_by(User.id.asc()).all()
         except Exception:
             # e.g. a database that failed to bootstrap ("no such table: user").
             # Show an actionable message instead of a bare HTTP 500.
@@ -114,7 +119,14 @@ def login():
 
             return False
 
-        if user and _verify_and_upgrade_password(user, password):
+        # Verify against every twin row, oldest first — first match wins.
+        user = None
+        for _candidate in matches:
+            if _verify_and_upgrade_password(_candidate, password):
+                user = _candidate
+                break
+
+        if user is not None:
             login_throttle.record_success(_client_ip, username_norm)
             if not user.is_active:
                 try:
@@ -135,6 +147,13 @@ def login():
             # instead of forcing it on for everyone.
             session.clear()
             login_user(user, remember=remember)
+            # CHG-0084: a stale remember_token from a previous identity on
+            # this browser must not survive a no-remember sign-in (it is
+            # ignored while this session lives, but would auto-resurrect the
+            # old user later). Re-arm cookie deletion unless remember was
+            # checked — login_user's after-request hook honours `_remember`.
+            if not remember:
+                session['_remember'] = 'clear'
             session.permanent = True
             session['role'] = user.role
             # Session bookkeeping is best-effort: a failure here must never
@@ -177,7 +196,7 @@ def login():
                 'login', 'login', result='failed', module='auth',
                 entity_type='User', entity_label=(username or '')[:200],
                 summary=f'Failed sign-in for "{username}" from {_client_ip}'
-                        f' (account {"exists" if user else "not found"})',
+                        f' (account {"exists" if matches else "not found"})',
             )
         except Exception:
             pass
@@ -185,8 +204,8 @@ def login():
             logging.getLogger('auth').info(
                 "Login failed username=%s exists=%s has_hash=%s",
                 username,
-                bool(user),
-                bool(getattr(user, 'password_hash', None))
+                bool(matches),
+                bool(getattr(matches[0] if matches else None, 'password_hash', None))
             )
         except Exception:
             pass
@@ -279,6 +298,19 @@ def root_recovery_codes():
 @bp.route('/logout', methods=['POST'])
 @login_required
 def logout():
+    # CHG-0084: emit the signed-out event FIRST, while actor (current_user)
+    # and session_sid (ams_sid) are still live — after logout_user() the
+    # actor is anonymous and close_login_session pops the sid.
+    try:
+        from app.services.activity_capture import log_event
+        log_event(
+            'login', 'logout', result='logout', module='auth',
+            entity_type='User', entity_id=getattr(current_user, 'id', None),
+            entity_label=getattr(current_user, 'username', None),
+            summary=f'{getattr(current_user, "username", "?")} signed out',
+        )
+    except Exception:
+        pass
     # Bookkeeping must never block the logout itself: if closing the
     # tracked session fails, the user still has to end up signed out —
     # a half-done logout is how a shared browser keeps showing the

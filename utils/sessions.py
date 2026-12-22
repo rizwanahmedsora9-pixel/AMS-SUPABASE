@@ -147,6 +147,16 @@ def close_login_session(user):
                     s.commit()
         except Exception:
             pass
+        # CHG-0084: the presence row (activity_session) must close with the
+        # login session.  The after-request hook that used to attempt this
+        # never ran (anonymous after logout_user, and the sid was already
+        # popped), so every logout left an ended_at-NULL ghost that the
+        # Users tab kept showing as a live session.
+        try:
+            from app.services.presence import close_presence
+            close_presence(sid)
+        except Exception:
+            pass
     audit_log(user, 'auth.logout', f'ip={_client_ip()} sid={sid or "-"}')
 
 

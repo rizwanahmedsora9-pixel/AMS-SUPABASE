@@ -313,17 +313,12 @@ def register_hooks(app):
                         text = f'{text} {marker}'
                     tagged.append((cat, text))
                 session['_flashes'] = tagged
-            if endpoint in ('logout', 'auth.logout'):
-                try:
-                    from app.services.presence import close_presence
-                    close_presence(session.pop('ams_sid', None))
-                    from app.services.activity_capture import log_event
-                    log_event(
-                        'login', 'logout', result='logout', module='auth',
-                        summary=f'{who} signed out',
-                    )
-                except Exception:
-                    pass
+            # CHG-0084: the old `endpoint in ('logout', ...)` block lived
+            # AFTER `if not who: return` — after logout_user() current_user
+            # is anonymous, so it never executed (and the sid had already
+            # been popped by close_login_session). Logout bookkeeping
+            # (presence close + audit) now happens in close_login_session /
+            # the logout view itself.
             if 200 <= int(response.status_code or 0) < 400:
                 from utils.audit import audit_log
                 audit_log(
