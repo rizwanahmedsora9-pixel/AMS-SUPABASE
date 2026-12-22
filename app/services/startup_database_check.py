@@ -229,9 +229,30 @@ def warn_user_table_problems() -> None:
                 'IN (\'null\',\'none\')) AND (password_plain IS NULL OR '
                 'trim(password_plain) = \'\' OR lower(trim(password_plain)) '
                 'IN (\'null\',\'none\')) THEN 1 ELSE 0 END) '
-                'AS no_password FROM "user"').fetchone()
+                'AS no_password, '
+                # CHG-0085: plaintext hygiene split — redundant (a usable
+                # hash exists; cleared by purge_redundant_password_plain)
+                # vs only (legacy rows that still need the plaintext to
+                # sign in once and be upgraded by the login route).
+                'sum(CASE WHEN password_plain IS NOT NULL AND '
+                'trim(password_plain) <> \'\' AND '
+                'lower(trim(password_plain)) NOT IN (\'null\',\'none\') '
+                'AND password_hash IS NOT NULL AND '
+                'trim(password_hash) <> \'\' AND '
+                'lower(trim(password_hash)) NOT IN (\'null\',\'none\') '
+                'THEN 1 ELSE 0 END) AS plain_redundant, '
+                'sum(CASE WHEN password_plain IS NOT NULL AND '
+                'trim(password_plain) <> \'\' AND '
+                'lower(trim(password_plain)) NOT IN (\'null\',\'none\') '
+                'AND (password_hash IS NULL OR '
+                'trim(password_hash) = \'\' OR lower(trim(password_hash)) '
+                'IN (\'null\',\'none\')) THEN 1 ELSE 0 END) '
+                'AS plain_only '
+                'FROM "user"').fetchone()
             null_status, null_role, no_password = (
                 int(bad[0] or 0), int(bad[1] or 0), int(bad[2] or 0))
+            plain_redundant = int(bad[3] or 0)
+            plain_only = int(bad[4] or 0)
             if null_status:
                 LOG.warning(
                     'user table: %d row(s) have NULL/empty status '
@@ -249,8 +270,57 @@ def warn_user_table_problems() -> None:
                     'user table: %d row(s) have no usable password '
                     '(NULL/empty/\'null\'/\'none\') — they can never sign '
                     'in; set a password for them', no_password)
+            if plain_redundant:
+                LOG.warning(
+                    'user table: %d row(s) carry redundant password_plain '
+                    'although a usable password_hash exists — cleared '
+                    'automatically (hashes are authoritative)',
+                    plain_redundant)
+            if plain_only:
+                LOG.warning(
+                    'user table: %d row(s) rely only on legacy '
+                    'password_plain (no usable password_hash) — a '
+                    'successful sign-in upgrades them to a hash and '
+                    'clears the plaintext; rows that never sign in keep '
+                    'cleartext until then', plain_only)
     except Exception:  # noqa: BLE001 - detect-only, never block a request
         LOG.debug('user table warning skipped', exc_info=True)
+
+
+def purge_redundant_password_plain() -> int:
+    """Clear ``password_plain`` only where a usable hash already exists.
+
+    CHG-0085.  The SQLite bootstrap purges plaintext wholesale, but the
+    PostgreSQL factory never did, so cleartext could sit in Supabase
+    indefinitely (old rows, CSV imports).  This runs once per process
+    after the structural gate passes: rows with a real ``password_hash``
+    lose their redundant plaintext; plaintext-*only* rows are left alone
+    because the login route upgrades them on first successful sign-in —
+    deleting those here would lock those users out.  Never blocks a
+    request; returns the number of rows cleared.
+    """
+    if getattr(purge_redundant_password_plain, '_done', False):
+        return 0
+    purge_redundant_password_plain._done = True
+    try:
+        with db.engine.begin() as connection:
+            result = connection.exec_driver_sql(
+                'UPDATE "user" SET password_plain = NULL '
+                'WHERE password_plain IS NOT NULL '
+                'AND trim(password_plain) <> \'\' '
+                'AND lower(trim(password_plain)) NOT IN (\'null\',\'none\') '
+                'AND password_hash IS NOT NULL '
+                'AND trim(password_hash) <> \'\' '
+                'AND lower(trim(password_hash)) NOT IN (\'null\',\'none\')')
+            cleared = int(result.rowcount or 0)
+        if cleared:
+            LOG.warning(
+                'user table: cleared redundant password_plain on %d '
+                'row(s) that already have a usable password_hash', cleared)
+        return cleared
+    except Exception:  # noqa: BLE001 - hygiene only, never block a request
+        LOG.debug('redundant password_plain purge skipped', exc_info=True)
+        return 0
 
 
 def register_startup_database_check(app) -> None:
@@ -273,8 +343,11 @@ def register_startup_database_check(app) -> None:
                         'connection strings.'), 503
         if report['ok']:
             # Detect-only user-row warning (once per process) — see
-            # warn_user_table_problems. Never blocks, never writes.
+            # warn_user_table_problems. Never blocks.
             warn_user_table_problems()
+            # CHG-0085: clear redundant cleartext passwords (once per
+            # process, only where a usable hash exists). Never blocks.
+            purge_redundant_password_plain()
             return None
         if report['missing'] and len(report['issues']) == 1:
             # Only tables this build knows are missing (fresh or older

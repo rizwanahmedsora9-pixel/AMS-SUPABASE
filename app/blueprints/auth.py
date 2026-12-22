@@ -47,20 +47,43 @@ def login():
             return render_template('login.html'), 429
         user = None
         matches = []
-        try:
-            # CHG-0084: username has NO unique constraint (manual Supabase
-            # table-editor inserts can duplicate a name). Verify the typed
-            # password against EVERY case-insensitive match, oldest row
-            # first, so a password set on any twin row still authenticates.
-            matches = User.query.filter(func.lower(func.trim(User.username)) == username_norm).order_by(User.id.asc()).all()
-        except Exception:
+        lookup_error = None
+        for _attempt in range(2):
+            try:
+                # CHG-0084: username has NO unique constraint (manual Supabase
+                # table-editor inserts can duplicate a name). Verify the typed
+                # password against EVERY case-insensitive match, oldest row
+                # first, so a password set on any twin row still authenticates.
+                matches = User.query.filter(func.lower(func.trim(User.username)) == username_norm).order_by(User.id.asc()).all()
+                lookup_error = None
+                break
+            except Exception as exc:  # noqa: BLE001 - mapped to a clean 503 below
+                lookup_error = exc
+                try:
+                    db.session.rollback()
+                except Exception:
+                    pass
+                # CHG-0085: one retry for a transient database failure (pooler
+                # restart, dropped connection) so a brief Supabase blip does
+                # not turn into a failed sign-in.  Permanent errors (missing
+                # table, bad credentials) go straight to the 503 below.
+                if _attempt == 0:
+                    try:
+                        from app.services.errors import is_transient_db_error
+                        _transient = is_transient_db_error(exc)
+                    except Exception:
+                        _transient = False
+                    if _transient:
+                        import time as _time
+                        _time.sleep(0.5)
+                        continue
+                break
+        if lookup_error is not None:
             # e.g. a database that failed to bootstrap ("no such table: user").
             # Show an actionable message instead of a bare HTTP 500.
-            try:
-                db.session.rollback()
-            except Exception:
-                pass
-            logging.getLogger('auth').exception("Login lookup failed")
+            logging.getLogger('auth').error(
+                "Login lookup failed (%s)", type(lookup_error).__name__,
+                exc_info=lookup_error)
             flash(
                 'Login is temporarily unavailable because the database could not '
                 'be read. Please contact the administrator.',
@@ -119,9 +142,19 @@ def login():
 
             return False
 
-        # Verify against every twin row, oldest first — first match wins.
+        # Verify against every twin row — first match wins.  CHG-0085:
+        # active rows are tried before suspended ones (oldest first within
+        # each group).  Previously the oldest matching row won outright, so
+        # a suspended twin sharing the password permanently locked out its
+        # active twin ("Account suspended" for a healthy account).  If no
+        # active row matches but a suspended one does, the fail-closed
+        # suspended branch below still applies.
         user = None
-        for _candidate in matches:
+        _ordered_candidates = (
+            [c for c in matches if c.is_active]
+            + [c for c in matches if not c.is_active]
+        )
+        for _candidate in _ordered_candidates:
             if _verify_and_upgrade_password(_candidate, password):
                 user = _candidate
                 break
@@ -236,8 +269,17 @@ def root_recovery():
             flash('Password confirmation does not match.', 'danger')
             return render_template('root_recovery.html', root_username=root_username)
 
-        root_user = User.query.filter_by(username=root_username).first()
-        if not root_user:
+        # CHG-0085: reset EVERY row for this username (case-insensitively).
+        # ``username`` has no unique constraint, so duplicate root rows are
+        # possible; resetting only ``.first()`` left the twin's old password
+        # working — a silent way back into a supposedly recovered account.
+        root_users = (
+            User.query
+            .filter(func.lower(func.trim(User.username)) == root_username.strip().lower())
+            .order_by(User.id.asc())
+            .all()
+        )
+        if not root_users:
             flash('Root account not found.', 'danger')
             return render_template('root_recovery.html', root_username=root_username)
 
@@ -246,8 +288,10 @@ def root_recovery():
             flash('Invalid or already used recovery code.', 'danger')
             return render_template('root_recovery.html', root_username=root_username)
 
-        root_user.password_hash = generate_password_hash(new_password)
-        root_user.password_plain = None
+        new_hash = generate_password_hash(new_password)
+        for root_user in root_users:
+            root_user.password_hash = new_hash
+            root_user.password_plain = None
         db.session.commit()
         flash('Root password reset successful. Please login with new password.', 'success')
         return redirect(url_for('login'))

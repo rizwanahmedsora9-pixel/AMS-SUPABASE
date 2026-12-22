@@ -10,6 +10,14 @@
 * Login throttling (`app/services/login_throttle.py`), password hashing
   (Werkzeug), legacy `password_plain` purge (`AMS_PURGE_PASSWORD_PLAIN`),
   `root_recovery_code` for recovery flows.
+* CHG-0085: the throttle also reads the shared `activity_event` login rows,
+  so the 5-failure lock survives serverless cold starts (a success still
+  resets it). With duplicate username rows the **active** twin is tried
+  first, so a suspended older twin can no longer lock out a healthy account
+  sharing the password. New/reset passwords must be entered explicitly
+  (≥ 8 characters) — the old known-default `User@12345` fallback is gone.
+  PostgreSQL additionally enforces one account per username via the
+  approved unique-index migration `0001_user_username_unique_index`.
 * Cookies: `ams_session`, HttpOnly, SameSite Lax/None+Secure via `AMS_HTTPS`.
 * Default admin bootstrap via `DEFAULT_ADMIN_USER` / `DEFAULT_ADMIN_PASSWORD`
   only when no user exists.
@@ -71,3 +79,4 @@ Only admins may access SQLite backup preview; uploads use a request-scoped priva
 2026-12-18 · Allow an existing administrator to create a missing Admin account safely · working branch · 02_SRS.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md
 
 Only administrators may create Admin; its password must be supplied and is not echoed in the success message. The root name remains reserved.
+2026-12-22 · CHG-0085: login reliability — active-twin precedence, cross-instance activity-backed throttle, PG connect/statement timeouts + transient SQLSTATE retry, redundant password_plain purge, no known-default passwords, approval-required unique username index migration, heartbeat/static/due polls silenced in request log · CHG-0085 · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md

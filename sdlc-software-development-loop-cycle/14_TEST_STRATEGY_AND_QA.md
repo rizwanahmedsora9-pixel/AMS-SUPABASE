@@ -1,7 +1,7 @@
 ---
 title: Test Strategy and QA
-doc_version: 1.0.40
-last_updated: 2026-12-17
+doc_version: 1.0.41
+last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
 update_triggers: test/coverage/CI change
@@ -113,6 +113,14 @@ client-ledger and decision-ledger neighbors — **38 passed**. The snapshot test
 `old data bases/AMS_FULL_20261216-080313.amsdb` to a throwaway DB before posting.
 Full suite (same day): **298 passed, 4 skipped, 2 failed**; both failures are the pre-existing
 missing `AMS_FULL_20261116-044312.amsdb` fixture in full-DB import tests, unrelated to cancellation.
+
+- 2026-12-22 CHG-0085: `tests/test_login_reliability_chg0085.py` (twin
+  precedence, cross-instance throttle, no default password, real-heartbeat
+  log silence, PG transient SQLSTATEs, engine timeouts, plaintext purge,
+  migration manifest) and a disposable-PostgreSQL CSV plaintext-strip case
+  in `tests/test_csv_migration_import_postgres.py`. Full suite green
+  (560 passed on the full run + the baselined PostgreSQL page-flow test
+  re-run green; 14 skipped).
 
 ## 3. Test inventory (pyramid: mostly integration-style unit tests)
 

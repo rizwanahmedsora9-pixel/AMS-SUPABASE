@@ -1,7 +1,7 @@
 ---
 title: Security and Privacy
-doc_version: 1.0.5
-last_updated: 2026-12-17
+doc_version: 1.0.6
+last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
 update_triggers: auth/permission/security/PII change or new finding
@@ -29,7 +29,7 @@ Threat model: internet-facing (PA free tier) shop ERP with money data, LAN yard 
 | Area | Control | Evidence |
 |------|---------|----------|
 | AuthN | Username/password, Werkzeug hash, Flask-Login session (`session_protection='basic'`) | `app/__init__.py:299`, `auth.py` |
-| Brute force | 5 fails / 15 min per (IP, username) → 15 min lock, in-process | `login_throttle.py` |
+| Brute force | 5 fails / 15 min per (IP, username) → 15 min lock; in-process counter **plus** shared `activity_event` login rows so the lock survives serverless cold starts (CHG-0085) | `login_throttle.py` |
 | CSRF | Per-session token, constant-time compare, all mutating methods, login included | `hooks.py:367–394` |
 | AuthZ | Role bypass (admin/root) + 30 `can_*` flags + `ENDPOINT_PERMISSION_MAP` + `/api` deny-by-default floor | `permissions.py`, `constants.py:216` |
 | Read-only mode | POST/PUT/PATCH/DELETE → 403 | `hooks.py:476` |
@@ -58,8 +58,8 @@ Threat model: internet-facing (PA free tier) shop ERP with money data, LAN yard 
 | ID | Sev | Finding | Evidence | Suggested fix |
 |----|-----|---------|----------|---------------|
 | SEC-001 | HIGH | **Default admin credentials shipped in docs/code** (`Admin / Admin@fbm12345`) | `schema.py:1292`, `LOCAL_RUN.md` | force password change on first login; rotate in prod |
-| SEC-002 | MED | **`user.password_plain` column still exists** (purged opportunistically; legacy rows may persist until login/boot purge) | `models/core.py:57`, `schema.py:878` | backfill purge + drop column migration |
-| SEC-003 | MED | **No rate limiting on login beyond in-process throttle** — restart clears counters; multi-worker would bypass (single worker today) | `login_throttle.py` docstring | persist counters or accept documented risk |
+| SEC-002 | MED | **`user.password_plain` column still exists** (CHG-0085: PG startup purges redundant plaintext where a usable hash exists, warns on plaintext-only rows, CSV/direct imports strip redundant plaintext; column retained for legacy first-sign-in upgrade) | `models/core.py:57`, `schema.py:878`, `startup_database_check.py`, `csv_migration.py` | backfill purge + drop column migration |
+| SEC-003 | MED→LOW | **Login throttle was in-process only** — restart cleared counters; serverless cold starts bypassed it. CHG-0085: lock also derived from shared `activity_event` login rows (success resets) | `login_throttle.py` | resolved for the single-DB deployment; external rate limiting still absent |
 | SEC-004 | MED | **HTTP LAN mode**: yard PCs use plain HTTP — session cookies unencrypted on LAN | `app/__init__.py:105–115` comments | network isolation assumption; document |
 | SEC-005 | MED | **Boot-time traceback served as500 body** if factory fails | `wsgi.py:64–77` | acceptable for debugging; gate behind flag in prod |
 | SEC-006 | LOW | **`/debug/db`, `/debug/recent_errors`, `/debug/recent_errors` endpoints exist** — check gating (admin?) | `system/settings.py:5`, `system/extra.py:12` | confirm permission map entry |

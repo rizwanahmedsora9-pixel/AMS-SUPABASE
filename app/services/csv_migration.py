@@ -378,9 +378,20 @@ def _insert_pass(cur, sql, execute_values, base, entry, types, zero_out=()):
             sql.Identifier(c) for c in names))
     insert_sql = insert.as_string(cur.connection)
     batch = []
+    # CHG-0085: never carry cleartext passwords into Supabase when the row
+    # already has a usable hash (the common SQLite->Supabase case).  Legacy
+    # plaintext-only rows keep their value so the first sign-in can upgrade
+    # them to a hash; rows with a hash get password_plain = NULL.
+    strip_plain = entry['table'] == 'user' and 'password_plain' in names and 'password_hash' in names
+    hash_pos = names.index('password_hash') if strip_plain else -1
     for row in _csv_rows(base, entry):
+        effective_zero = zero
+        if strip_plain:
+            stored_hash = (row[hash_pos] or '').strip()
+            if stored_hash and stored_hash.lower() not in ('null', 'none'):
+                effective_zero = zero | {'password_plain'}
         values = tuple(
-            None if name in zero else _adapt(row[i], types[name], f'{entry["table"]}.{name}')
+            None if name in effective_zero else _adapt(row[i], types[name], f'{entry["table"]}.{name}')
             for i, name in enumerate(names))
         batch.append(values)
         if len(batch) >= BATCH_SIZE:

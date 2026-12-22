@@ -1,7 +1,7 @@
 ---
 title: Data Model and Database
-doc_version: 1.0.8
-last_updated: 2026-12-17
+doc_version: 1.0.9
+last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
 update_triggers: schema/migration/table/column/index/data-lifecycle change
@@ -145,6 +145,14 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
   preserved even when a booked return offsets their historical gross quantity. No schema change.
 
 ## 5. Migrations
+
+- CHG-0085: `0001_user_username_unique_index` (approval-required,
+  idempotent) adds `ix_user_username_lower_trim_unique` on
+  `lower(trim(username))` in PostgreSQL only. The ORM models intentionally
+  keep no unique constraint so legacy duplicate rows on other deployments
+  stay resolvable (login tries active rows first); PostgreSQL rejects new
+  duplicates at the database level. The same startup check that gates
+  table shape also purges redundant `password_plain` once per process.
 
 - **Mechanism:** numbered SQL files `app/migrations/0001…0018_*.sql`, applied on every
   boot by `app/services/auto_migrate.py` (idempotent; duplicate-column statements are

@@ -59,7 +59,33 @@ _TRANSIENT_SIGNATURES = (
     "disk i/o error",
     "busy timeout",
     "unable to open database file",
+    # CHG-0085: PostgreSQL wordings seen when the Supabase pooler restarts,
+    # a server connection dies mid-request, or the database is briefly
+    # unreachable.  SQLSTATEs (below) are the primary signal; these phrases
+    # cover drivers that surface messages without a pgcode.
+    "server closed the connection unexpectedly",
+    "connection reset by peer",
+    "terminating connection due to administrator command",
+    "could not connect to server",
+    "connection timed out",
+    "the database system is starting up",
+    "too many clients already",
+    "sorry, too many clients",
+    "could not obtain lock",
+    "canceling statement due to lock timeout",
+    "deadlock detected",
 )
+
+# PostgreSQL SQLSTATEs that are transient *for a retry*: connection-class
+# failures (08xxx), admin shutdown/restart (57P01/02/03), too-many-clients
+# (53300), lock-not-available (55P03), deadlock (40P01), query cancellation
+# (57014) and serialization failures (40001).  Everything else carrying a
+# SQLSTATE (auth rejected 28P01, missing table 42P01, ...) is permanent and
+# must never be retried silently.
+_PG_TRANSIENT_SQLSTATES = frozenset({
+    '08000', '08001', '08003', '08004', '08006', '08007', '08P01',
+    '57P01', '57P02', '57P03', '53300', '55P03', '40P01', '57014', '40001',
+})
 
 _TOKEN_IN_PATH = re.compile(r"^/c/[^/]+")
 
@@ -97,8 +123,34 @@ def error_text(exc) -> str:
     return " | ".join(parts).lower()
 
 
+def _pg_sqlstate(exc):
+    """The PostgreSQL SQLSTATE anywhere in the exception chain, or None."""
+    for item in _iter_exception_chain(exc):
+        for attr in ('pgcode', 'sqlstate'):
+            code = getattr(item, attr, None)
+            if code:
+                return str(code).strip().upper()
+        diag = getattr(item, 'diag', None)
+        code = getattr(diag, 'sqlstate', None) if diag is not None else None
+        if code:
+            return str(code).strip().upper()
+    return None
+
+
 def is_transient_db_error(exc) -> bool:
-    """True for a SQLite/driver error that is likely to clear up on retry."""
+    """True for a SQLite/PostgreSQL error likely to clear up on a retry.
+
+    CHG-0085: previously only SQLite wording was recognised, so on
+    PostgreSQL (Supabase/Vercel) every transient failure — a pooler
+    restart, a dropped server connection — was treated as permanent:
+    ``load_user`` gave up instantly and bounced the logged-in user to
+    ``/login`` mid-session.  A recognisable SQLSTATE now wins over the
+    message text in both directions: transient classes retry, every other
+    SQLSTATE (bad password, missing table, ...) never does.
+    """
+    code = _pg_sqlstate(exc)
+    if code:
+        return code in _PG_TRANSIENT_SQLSTATES
     text = error_text(exc)
     if not any(sig in text for sig in _TRANSIENT_SIGNATURES):
         return False

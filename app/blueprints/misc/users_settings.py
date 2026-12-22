@@ -79,15 +79,20 @@ def add_user():
     if User.query.filter(func.lower(func.trim(User.username)) == un.lower()).first():
         flash('Username already exists', 'danger')
     else:
+        # CHG-0085: every account gets its own explicitly entered password.
+        # The old fallback silently created accounts with the known default
+        # ``User@12345`` whenever the form was left blank — anyone who knew
+        # the codebase knew that password.  No fallback any more.
+        if not raw_pw:
+            flash(f'Enter a password for the new user account ({un}).', 'danger')
+            return redirect(url_for('settings'))
+        if len(raw_pw) < 8:
+            flash('Password must be at least 8 characters.', 'danger')
+            return redirect(url_for('settings'))
         # PostgreSQL uses a pre-provisioned database; unlike the SQLite
         # bootstrap it does not automatically create the named Admin account.
         if un.lower() == 'admin':
-            if not raw_pw:
-                flash('Enter a password for the Admin account.', 'danger')
-                return redirect(url_for('settings'))
             rl = 'admin'
-        if not raw_pw:
-            raw_pw = os.environ.get('DEFAULT_TENANT_USER_PASSWORD', 'User@12345')
         pw = generate_password_hash(raw_pw)
         permission_values = _permissions_from_request_form()
         restrict_backdated_grn_edit = ('restrict_backdated_edit' in request.form)
@@ -121,8 +126,13 @@ def edit_user_permissions(id):
         return redirect(url_for('settings'))
     u = db.session.get(User, id)
     if u and u.role != 'root' and u.username != 'admin':
-        u.role = request.form.get('role', 'user')
         raw_pw = str(request.form.get('password') or '').strip()
+        # CHG-0085: a replacement password must meet the same minimum as a
+        # newly created account; blank still means "keep existing".
+        if raw_pw and len(raw_pw) < 8:
+            flash('New password must be at least 8 characters.', 'danger')
+            return redirect(url_for('settings'))
+        u.role = request.form.get('role', 'user')
         if raw_pw:
             u.password_hash = generate_password_hash(raw_pw)
             u.password_plain = None

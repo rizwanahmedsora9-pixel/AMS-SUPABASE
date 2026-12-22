@@ -316,6 +316,14 @@ def test_full_page_flow_on_postgresql(tmp_path, monkeypatch):
                             password_hash=generate_password_hash('pgcsv-password'),
                             status='active', role='admin'))
         db.session.commit()
+        # CHG-0085: the reviewed manifest now contains an approval-required
+        # unique-index migration.  On this disposable database the tables
+        # were just created by create_all(), so baseline the migration the
+        # way an administrator approval would — otherwise the request gate
+        # correctly redirects every business page to the review screen.
+        from app.services.postgres_migration_review import apply_pending, load_manifest
+        for _migration in load_manifest():
+            apply_pending(db.engine, approval=(_migration.id, _migration.checksum, 'test-admin'))
         # Pick a real target table with a mandatory column the CSV will omit,
         # so the import's transaction is guaranteed to fail and roll back.
         inspector = inspect(db.engine)

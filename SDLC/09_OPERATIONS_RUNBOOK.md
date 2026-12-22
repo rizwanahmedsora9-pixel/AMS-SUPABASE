@@ -124,6 +124,28 @@ vercel.json provides candidate Flask/static routing, but the app still rejects D
 
 DATABASE_URL is no longer rejected. Use a disposable staging project only: schema, tracking namespace, RLS, import compatibility and concurrent writers have not been validated. SECRET_KEY is required; Vercel uses NullPool.
 
+2026-12-22 · CHG-0085 login reliability (operations notes)
+
+* PostgreSQL connections are time-bounded: `AMS_PG_CONNECT_TIMEOUT_SECONDS`
+  (default 5) and `AMS_PG_STATEMENT_TIMEOUT_MS` (default 120000, 0 disables)
+  in `app/services/postgres_config.py`. An unreachable Supabase now fails
+  fast (~5 s to the clean 503 page) instead of hanging to the platform
+  timeout. Keep `DATABASE_URL` on the Supabase **pooler** (port 6543).
+* After deploying CHG-0085, an administrator must approve migration
+  `0001_user_username_unique_index` once (Settings → Online updates →
+  confirm backup + type `APPLY UPDATE`). Until then business pages redirect
+  admins to the review screen; login keeps working. It fails safely (no
+  changes) if duplicate usernames still exist — merge them first.
+* The presence heartbeat still POSTs every 60 s per visible tab, but it
+  writes **no** log rows (one `activity_session` row per session only) and
+  successful polls no longer appear in the Server/request log. Heartbeat
+  lines seen in Logs are either that request log (now silenced) or rows
+  written before the CHG-0084-era fixes — old rows are never auto-deleted.
+  Optional cleanup of pre-fix generic audit rows, in the Supabase SQL
+  editor (preview first):
+  `SELECT count(*) FROM audit_log WHERE action LIKE '%activity_heartbeat%';`
+  then the same with `DELETE`.
+
 2026-12-17 · Experimental PostgreSQL bootstrap and delivery photo upload · Arena agent · SDLC/09_OPERATIONS_RUNBOOK.md
 
 Use --direct --tracking-database PATH --check-target with DATABASE_URL to identify target schema and text-length problems before any experimental staging import. The check does not write or repair data; investigate findings without truncating or weakening constraints blindly.
@@ -204,3 +226,4 @@ Any SQLite AMS database can be moved to Supabase through CSV: export with `pytho
 2026-12-21 · cash.py _dr_build_context acquires the PostgreSQL financial advisory lock before account_positions_for_date: GET /cash_flow is post_only so the view edge never locked, yet the embedded reconciliation board purges stale residue through a fail-closed guarded service (live 500 E-6886bf); call-site acquisition per the guard contract, no-op on SQLite, GET path verified commit-free · CHG-0082 · 09_OPERATIONS_RUNBOOK.md
 2026-12-21 · Decision Ledger now batches client snapshot queries (~12 queries for the whole roster instead of 10+ per client) and alarm/due background polls run every 30 s (heartbeat unchanged at 60 s) - CHG-0083 · CHG-0083 · 09_OPERATIONS_RUNBOOK.md
 2026-12-22 · CHG-0084: login/identity bleed closed (presence row closes on logout, login verifies password across duplicate username rows, no-remember login clears stale remember cookie) + detect-only users-table warning · CHG-0084 · 09_OPERATIONS_RUNBOOK.md
+2026-12-22 · CHG-0085: login reliability — active-twin precedence, cross-instance activity-backed throttle, PG connect/statement timeouts + transient SQLSTATE retry, redundant password_plain purge, no known-default passwords, approval-required unique username index migration, heartbeat/static/due polls silenced in request log · CHG-0085 · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md

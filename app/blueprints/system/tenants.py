@@ -68,6 +68,11 @@ def tenants_create():
     if not name:
         flash('Tenant name required', 'danger')
         return redirect(url_for('tenants_dashboard'))
+    # CHG-0085: the tenant admin password must be configured explicitly;
+    # never fall back to a hardcoded default (checked before any write).
+    if not (os.environ.get('DEFAULT_TENANT_ADMIN_PASSWORD') or '').strip():
+        flash('Set DEFAULT_TENANT_ADMIN_PASSWORD in the server environment before creating a tenant; nothing was changed.', 'danger')
+        return redirect(url_for('tenants_dashboard'))
 
     existing = Tenant.query.filter_by(name=name).first()
     if existing:
@@ -83,9 +88,9 @@ def tenants_create():
     db.session.add(tenant)
     db.session.flush()
 
-    # Create a default tenant admin account
+    # Create a default tenant admin account (password env-checked above)
     default_username = os.environ.get('DEFAULT_TENANT_ADMIN_USERNAME', 'admin')
-    default_password = os.environ.get('DEFAULT_TENANT_ADMIN_PASSWORD', 'Admin@12345')
+    default_password = (os.environ.get('DEFAULT_TENANT_ADMIN_PASSWORD') or '').strip()
     existing_admin = User.query.filter_by(username=default_username, tenant_id=tenant.id).first()
     if not existing_admin:
         db.session.add(User(
@@ -112,7 +117,11 @@ def tenants_reset_admin(tenant_id):
         return redirect(url_for('tenants_dashboard'))
 
     default_username = os.environ.get('DEFAULT_TENANT_ADMIN_USERNAME', 'admin')
-    default_password = os.environ.get('DEFAULT_TENANT_ADMIN_PASSWORD', 'Admin@12345')
+    # CHG-0085: no hardcoded fallback password (see tenants_create).
+    default_password = (os.environ.get('DEFAULT_TENANT_ADMIN_PASSWORD') or '').strip()
+    if not default_password:
+        flash('Set DEFAULT_TENANT_ADMIN_PASSWORD in the server environment before resetting an admin password; nothing was changed.', 'danger')
+        return redirect(url_for('tenants_dashboard'))
 
     admin_user = User.query.filter_by(username=default_username, tenant_id=tenant.id).first()
     if not admin_user:
@@ -145,8 +154,15 @@ def tenants_reset_missing_passwords(tenant_id):
         flash('Tenant not found', 'danger')
         return redirect(url_for('tenants_dashboard'))
 
-    default_user_password = os.environ.get('DEFAULT_TENANT_USER_PASSWORD', 'User@12345')
-    default_admin_password = os.environ.get('DEFAULT_TENANT_ADMIN_PASSWORD', 'Admin@12345')
+    # CHG-0085: no built-in default passwords.  The DEFAULT_TENANT_*
+    # env vars must be configured explicitly for a reset; without them
+    # nothing is written (the old hardcoded fallbacks were known
+    # credentials to anyone with the source).
+    default_user_password = (os.environ.get('DEFAULT_TENANT_USER_PASSWORD') or '').strip()
+    default_admin_password = (os.environ.get('DEFAULT_TENANT_ADMIN_PASSWORD') or '').strip()
+    if not default_user_password or not default_admin_password:
+        flash('Reset passwords are not configured on the server. Set temporary reset passwords in the server environment first; nothing was changed.', 'danger')
+        return redirect(url_for('tenants_dashboard'))
 
     users = User.query.filter_by(tenant_id=tenant.id).all()
     updated = 0

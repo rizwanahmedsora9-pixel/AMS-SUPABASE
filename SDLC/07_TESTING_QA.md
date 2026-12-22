@@ -67,6 +67,13 @@ node tests/test_payment_promises_siren.js       # siren JS check
 * 2026-12-16 full suite: 298 passed, 4 skipped, 2 failed only for the missing
   2026-11-16 import fixture above; focused cancellation/ledger neighbors: 38 passed.
 * No load/performance suite yet (see roadmap).
+* 2026-12-22 · CHG-0085: `tests/test_login_reliability_chg0085.py` (twin
+  login precedence, cross-instance throttle via activity rows, no default
+  password, real-heartbeat log silence, PG transient SQLSTATEs, engine
+  timeouts, plaintext purge, manifest) + disposable-PostgreSQL CSV
+  plaintext-strip test; full suite green (560 passed on the full run; the one
+  PostgreSQL page-flow test baselined to the new migration and re-run green;
+  14 skipped).
 
 ## 5. QA gates for a change
 
@@ -193,3 +200,4 @@ Disposable PostgreSQL tests exercise automatic updates, RLS/grants, transactiona
 2026-12-18 · Add partial read-only SQLite-to-online target schema check; import remains unavailable · working branch · 02_SRS.md, 06_UX_UI_FLOWS.md, 07_TESTING_QA.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-18 · Fix Settings audit timestamps returned as text · working branch · 06_UX_UI_FLOWS.md, 07_TESTING_QA.md
 2026-12-18 · Support text-backed PostgreSQL due reminder timestamps · working branch · 05_API_ROUTES.md, 07_TESTING_QA.md
+2026-12-22 · CHG-0085: login reliability — active-twin precedence, cross-instance activity-backed throttle, PG connect/statement timeouts + transient SQLSTATE retry, redundant password_plain purge, no known-default passwords, approval-required unique username index migration, heartbeat/static/due polls silenced in request log · CHG-0085 · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md
