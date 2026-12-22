@@ -184,6 +184,75 @@ def _create_missing_tables(missing):
     return sorted(created)
 
 
+def warn_user_table_problems() -> None:
+    """Detect-only: log (never block, never write) user-table rows that
+    cannot work — the CHG-0084 follow-up to "database has problem of users".
+
+    * duplicate usernames (no UNIQUE constraint on ``username``) — login
+      verifies a password against every matching row, but role/status then
+      come from whichever row matched, so twins should be merged;
+    * NULL/empty ``status`` or ``role`` from manual Supabase table-editor
+      inserts (ORM defaults never fire outside the ORM) — NULL status
+      fails closed at login ("Account suspended"), NULL role means no
+      permissions;
+    * rows with no usable password (NULL/empty/`'null'`/`'none'` in both
+      ``password_hash`` and ``password_plain``) — those can never sign in.
+
+    Read-only SELECTs; runs once per process on PostgreSQL after the
+    structural gate passes.  Fixes are the operator's to run (SQL is
+    supplied in the change notes) — this only makes the problem visible
+    in the logs instead of silent.
+    """
+    if getattr(warn_user_table_problems, '_done', False):
+        return
+    warn_user_table_problems._done = True
+    try:
+        with db.engine.connect() as connection:
+            dupes = connection.exec_driver_sql(
+                'SELECT lower(trim(username)) AS uname, count(*) AS n '
+                'FROM "user" GROUP BY lower(trim(username)) '
+                'HAVING count(*) > 1').fetchall()
+            if dupes:
+                LOG.warning(
+                    'user table: %d duplicate username(s) (no UNIQUE '
+                    'constraint): %s — merge the twin rows',
+                    len(dupes),
+                    ', '.join(f'{u}×{n}' for u, n in dupes[:_MAX_NAMES]))
+            bad = connection.exec_driver_sql(
+                'SELECT '
+                'sum(CASE WHEN status IS NULL OR trim(status) = \'\' '
+                'THEN 1 ELSE 0 END) AS null_status, '
+                'sum(CASE WHEN role IS NULL OR trim(role) = \'\' '
+                'THEN 1 ELSE 0 END) AS null_role, '
+                'sum(CASE WHEN (password_hash IS NULL OR '
+                'trim(password_hash) = \'\' OR lower(trim(password_hash)) '
+                'IN (\'null\',\'none\')) AND (password_plain IS NULL OR '
+                'trim(password_plain) = \'\' OR lower(trim(password_plain)) '
+                'IN (\'null\',\'none\')) THEN 1 ELSE 0 END) '
+                'AS no_password FROM "user"').fetchone()
+            null_status, null_role, no_password = (
+                int(bad[0] or 0), int(bad[1] or 0), int(bad[2] or 0))
+            if null_status:
+                LOG.warning(
+                    'user table: %d row(s) have NULL/empty status '
+                    '(manual table-editor insert) — those accounts fail '
+                    'closed at login ("Account suspended"); '
+                    'UPDATE "user" SET status=\'active\' WHERE status IS '
+                    'NULL OR trim(status) = \'\';', null_status)
+            if null_role:
+                LOG.warning(
+                    'user table: %d row(s) have NULL/empty role — those '
+                    'accounts get no permissions; set role=\'user\' '
+                    '(or \'admin\') explicitly', null_role)
+            if no_password:
+                LOG.warning(
+                    'user table: %d row(s) have no usable password '
+                    '(NULL/empty/\'null\'/\'none\') — they can never sign '
+                    'in; set a password for them', no_password)
+    except Exception:  # noqa: BLE001 - detect-only, never block a request
+        LOG.debug('user table warning skipped', exc_info=True)
+
+
 def register_startup_database_check(app) -> None:
     """Fail-closed per-request confirmation (PostgreSQL factory only)."""
 
@@ -203,6 +272,9 @@ def register_startup_database_check(app) -> None:
                         'Supabase connection. Never share passwords or '
                         'connection strings.'), 503
         if report['ok']:
+            # Detect-only user-row warning (once per process) — see
+            # warn_user_table_problems. Never blocks, never writes.
+            warn_user_table_problems()
             return None
         if report['missing'] and len(report['issues']) == 1:
             # Only tables this build knows are missing (fresh or older
