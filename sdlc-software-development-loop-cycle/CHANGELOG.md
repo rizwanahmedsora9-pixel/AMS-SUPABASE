@@ -1,6 +1,6 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.81
+doc_version: 1.0.82
 last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
@@ -10,6 +10,35 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0085 — 2026-12-22 — fix/security
+
+Login reliability hardening from the 2026-12-22 review (disposable-PostgreSQL replica of the Supabase schema; operator counts confirmed the live user table has 0 duplicates / NULL statuses / plaintext passwords, so these were latent defects, not a live outage).
+
+### Fixed
+
+- **Suspended-twin lockout (auth.py)** — login now tries active duplicate username rows before suspended ones (oldest first within each group), so a suspended older twin sharing the password no longer locks out the healthy account with "Account suspended"; suspended-only matches still fail closed. The user lookup also retries once on transient database errors before the clean 503. Root recovery now resets **every** matching root row, not just `.first()`.
+- **Cross-instance throttle (login_throttle.py)** — the 5-fail/15-min lock is also derived from the shared `activity_event` login rows, so Vercel cold starts / concurrent instances no longer reset it; a recorded success resets the shared count; DB errors fail open to the in-process counter.
+- **Bounded PostgreSQL connections (postgres_config.py, errors.py)** — `connect_timeout` 5 s + keepalives + statement timeout 120 s (`AMS_PG_CONNECT_TIMEOUT_SECONDS` / `AMS_PG_STATEMENT_TIMEOUT_MS`); `is_transient_db_error` is SQLSTATE-aware (08xxx/57P0x/53300/55P03/40P01/57014/40001 retry; auth/missing-table SQLSTATEs never), so pooler blips no longer bounce logged-in users via `load_user`.
+- **`password_plain` hygiene (startup_database_check.py, csv_migration.py, migrate_sqlite_to_supabase.py)** — PostgreSQL startup purges redundant plaintext once per process (only where a usable hash exists; plaintext-only rows preserved for first-sign-in upgrade and now warned about); CSV and direct imports strip redundant plaintext instead of carrying it into Supabase.
+- **No known-default passwords (users_settings.py, extra.py, tenants.py, settings.html)** — creating an account, resetting one, or changing your own password now requires an explicit password of ≥ 8 characters; the silent `User@12345` (and tenant-reset hardcoded) fallbacks are removed.
+- **Duplicate usernames prevented on PostgreSQL (postgres_migrations/0001)** — reviewed approval-required migration adding `ix_user_username_lower_trim_unique` on `lower(trim(username))` (idempotent `IF NOT EXISTS`); ORM models unchanged so legacy twins elsewhere stay tolerated by the login route. **Operator action after deployment: approve it once in Settings → Online updates.**
+- **Heartbeat noise (hooks.py)** — successful heartbeat / activity-state / due-reminder polls and static files no longer write request-log lines (failures still do). The heartbeat itself never wrote DB log rows (one presence row per session); lines seen in Logs were this request log plus pre-fix historical rows, which are never auto-deleted (optional SQL cleanup in SDLC/09_OPERATIONS_RUNBOOK.md).
+
+### Tests
+
+- **tests/test_login_reliability_chg0085.py (new)** — twin precedence + suspended-only fail-closed; throttle lock survives in-memory reset and success resets the shared count; blank/short passwords create no account; the *real* heartbeat writes zero audit/activity rows and stays out of the request log; PG transient/permanent SQLSTATE classification; engine timeout options + env overrides; redundant-only plaintext purge; plaintext-only warning; manifest validation.
+- **tests/test_csv_migration_import_postgres.py** — disposable-PostgreSQL import strips `password_plain` where a hash exists, preserves plaintext-only rows.
+- **tests/test_csv_to_supabase_page.py** — PostgreSQL page-flow test baselines migration 0001 after `create_all()` (the gate correctly redirects business pages while it is pending).
+- Disposable replica verification: login + startup + purge against the loaded `supabase_schema.sql`, admin approval of 0001 through the real review route, duplicate insert rejected by the index, unreachable host fails fast in 5.0 s to the clean 503. Full suite green (560 passed on the full run + baselined test re-run green, 14 skipped).
+
+### Docs updated
+
+CHANGELOG, SDLC_LOOP_LOG, DECISIONS (+ ADR-0009), KNOWN_ISSUES_AND_TECH_DEBT, 08_DATA_MODEL_AND_DB, 12_CONFIG_ENV_AND_SECRETS_MAP, 13_SECURITY_AND_PRIVACY, 14_TEST_STRATEGY_AND_QA, 16_OBSERVABILITY_AND_OPERATIONS; SDLC/{04_DATABASE_DESIGN,07_TESTING_QA,08_SECURITY_ACCESS,09_OPERATIONS_RUNBOOK,10_CHANGELOG}.
+
+### Author
+
+AI agent (Arena)
 
 ## CHG-0084 — 2026-12-22 — fix
 

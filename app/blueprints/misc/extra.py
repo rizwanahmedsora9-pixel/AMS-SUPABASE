@@ -166,6 +166,9 @@ def change_password():
     if not raw_pw:
         flash('Password is required', 'danger')
         return redirect(url_for('settings'))
+    if len(raw_pw) < 8:  # CHG-0085: same minimum everywhere a password is set
+        flash('Password must be at least 8 characters.', 'danger')
+        return redirect(url_for('settings'))
     current_user.password_hash = generate_password_hash(raw_pw)
     current_user.password_plain = None
     db.session.commit()

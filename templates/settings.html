@@ -658,8 +658,8 @@ document.addEventListener('DOMContentLoaded', function(){
                     <input type="text" name="username" class="form-control bg-dark text-white border-secondary" placeholder="Username" required>
                 </div>
                 <div class="mb-3">
-                    <input type="password" name="password" class="form-control bg-dark text-white border-secondary" placeholder="Password (leave blank to use default)">
-                    <small class="text-white-50 d-block mt-1">The Admin username requires a password and is created as an administrator.</small>
+                    <input type="password" name="password" class="form-control bg-dark text-white border-secondary" placeholder="Password (required, at least 8 characters)" required minlength="8">
+                    <small class="text-white-50 d-block mt-1">Every account needs its own password. The Admin username is created as an administrator.</small>
                 </div>
                 <div class="mb-3">
                     <select name="role" class="form-select bg-dark text-white border-secondary">

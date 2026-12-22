@@ -13,7 +13,15 @@ username so a colleague fat-fingering a password does not lock out unrelated
 accounts from the same office IP; the shared admin account still becomes
 very hard to grind (5 tries per 15 minutes).
 
-A restart clears the counters — acceptable at this scale and documented.
+A restart clears the in-process counters — acceptable at this scale and
+documented.  CHG-0085: on serverless hosts (Vercel) a restart is every cold
+start and concurrent instances do not share memory, so ``locked_seconds``
+also consults the shared ``activity_event`` login rows (the route already
+writes one row per failed/blocked/successful attempt): five failures for
+the same (ip, username) inside the window lock the key on *every*
+instance, and a later success clears that again.  The database check is
+best-effort only — any error there falls back to the in-process counter
+and can never block or crash a login by itself.
 Set ``AMS_LOGIN_THROTTLE=0`` to disable (break-glass, not recommended).
 """
 from __future__ import annotations
@@ -52,6 +60,83 @@ def _prune(now: float) -> None:
             _ATTEMPTS.pop(k, None)
 
 
+def _db_locked_seconds(ip: str, username: str) -> int:
+    """Cross-instance lock state from activity_event login rows (CHG-0085).
+
+    Counts this (ip, username) key's failed logins after its most recent
+    success; at ``MAX_FAILS`` the key is locked until ``LOCK_SECONDS``
+    after the latest failure.  Returns 0 on any doubt (no app context, log
+    table unavailable, unparsable timestamps) — the in-process counter is
+    the floor, this is only the shared ceiling.
+    """
+    if not ip or not username:
+        return 0
+    try:
+        from flask import has_app_context
+        if not has_app_context():
+            return 0
+        from datetime import datetime, timedelta
+        from sqlalchemy import func
+        from models import ActivityEvent, db
+        from models.__base import PK_TZ, pk_model_now
+
+        user_key = (username or '').strip().lower()
+        key_filter = (
+            ActivityEvent.category == 'login',
+            ActivityEvent.action == 'login',
+            ActivityEvent.ip == ip,
+            func.lower(func.trim(ActivityEvent.entity_label)) == user_key,
+        )
+
+        def _naive(value):
+            if value is None:
+                return None
+            if isinstance(value, str):
+                try:
+                    value = datetime.fromisoformat(value.strip())
+                except ValueError:
+                    return None
+            if getattr(value, 'tzinfo', None) is not None:
+                value = value.astimezone(PK_TZ).replace(tzinfo=None)
+            return value
+
+        now = pk_model_now()
+        success = (
+            db.session.query(ActivityEvent.occurred_at)
+            .filter(*key_filter, ActivityEvent.result == 'success')
+            .order_by(ActivityEvent.occurred_at.desc())
+            .first()
+        )
+        since = _naive(success[0]) if success else None
+        rows = (
+            db.session.query(ActivityEvent.occurred_at)
+            .filter(*key_filter, ActivityEvent.result == 'failed')
+            .order_by(ActivityEvent.occurred_at.desc())
+            .limit(20)
+            .all()
+        )
+        stamps = []
+        for (stamp,) in rows:
+            stamp = _naive(stamp)
+            if stamp is None:
+                continue
+            if since is not None and stamp <= since:
+                continue
+            if now - stamp <= timedelta(seconds=WINDOW_SECONDS):
+                stamps.append(stamp)
+        if len(stamps) < MAX_FAILS:
+            return 0
+        remaining = (stamps[0] + timedelta(seconds=LOCK_SECONDS) - now).total_seconds()
+        return int(remaining) + 1 if remaining > 0 else 0
+    except Exception:
+        try:
+            from models import db
+            db.session.rollback()
+        except Exception:
+            pass
+        return 0
+
+
 def locked_seconds(ip: str, username: str) -> int:
     if not _enabled():
         return 0
@@ -60,7 +145,14 @@ def locked_seconds(ip: str, username: str) -> int:
         until = _LOCKS.get(_key(ip, username))
         if until and until > now:
             return int(until - now) + 1
-        return 0
+    # CHG-0085: another instance may hold the lock in the shared log even
+    # though this process has never seen the failures (Vercel cold starts).
+    db_locked = _db_locked_seconds(ip, username)
+    if db_locked:
+        with _LOCK:
+            _LOCKS[_key(ip, username)] = time.time() + db_locked
+        return db_locked
+    return 0
 
 
 def record_failure(ip: str, username: str) -> int:

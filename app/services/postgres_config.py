@@ -7,8 +7,17 @@ transaction) is kept as a write-isolation boundary, but no schema translation
 is applied anymore — the legacy ``tracking`` schema is only read by the
 one-shot consolidation in ``app.services.tracking_consolidation``.
 """
+import os
+
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
+
+
+def _env_int(name, default):
+    try:
+        return int((os.environ.get(name) or '').strip() or default)
+    except (TypeError, ValueError):
+        return default
 
 
 def prepare_postgres_bind_config(database_url, *, vercel=False):
@@ -34,7 +43,29 @@ def prepare_postgres_bind_config(database_url, *, vercel=False):
         raise ValueError('DATABASE_URL must include a valid host and database')
     # Never stringify a URL without explicitly retaining credentials.
     url = parsed.render_as_string(hide_password=False)
-    common = {'pool_pre_ping': True}
+    # CHG-0085: bounded connections.  Previously no connect timeout was set,
+    # so an unreachable or hung Supabase/pooler made the first query (often
+    # the login lookup) hang until the platform killed the function instead
+    # of failing fast with the login page's clean 503.  ``connect_timeout``
+    # bounds the TCP/auth handshake; keepalives reap dead sockets on pooled
+    # connections; a default statement timeout (overridable, 0 disables)
+    # bounds a single runaway statement.  Values already present in the
+    # DATABASE_URL query string are left alone (the URL is rendered as-is
+    # above and SQLAlchemy merges query params under connect_args).
+    connect_timeout = max(1, _env_int('AMS_PG_CONNECT_TIMEOUT_SECONDS', 5))
+    statement_timeout_ms = max(0, _env_int('AMS_PG_STATEMENT_TIMEOUT_MS', 120000))
+    connect_args = {
+        'connect_timeout': connect_timeout,
+        'keepalives': 1,
+        'keepalives_idle': 30,
+        'keepalives_interval': 10,
+        'keepalives_count': 5,
+    }
+    if statement_timeout_ms:
+        existing_options = (parsed.query.get('options') or '').strip()
+        gucs = f'-c statement_timeout={statement_timeout_ms}'
+        connect_args['options'] = f'{existing_options} {gucs}'.strip()
+    common = {'pool_pre_ping': True, 'connect_args': connect_args}
     if vercel:
         common['poolclass'] = NullPool
     tracking = dict(common)

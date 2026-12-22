@@ -332,6 +332,19 @@ def register_hooks(app):
 
     @app.after_request
     def _log_request_summary(response):
+        # CHG-0085: successful background polls are not request-log material.
+        # The presence heartbeat fires every minute per visible tab, the
+        # Users-tab autosync every 20 s and the due-reminder poll every
+        # 30 s — together they buried every real request line in the Server
+        # tab (the "heartbeat still in the logs" report) while proving
+        # nothing: the heartbeat writes no DB log row, it only updates the
+        # one presence row.  Failures (>= 400) are still logged.
+        _endpoint = request.endpoint or ''
+        _short = _endpoint.rsplit('.', 1)[-1] if _endpoint else ''
+        if int(response.status_code or 0) < 400 and _short in (
+                'activity_heartbeat', 'activity_state', 'api_notifications_due',
+                'static'):
+            return response
         started = getattr(request, '_log_started_at', None)
         elapsed_ms = ((time.time() - started) * 1000.0) if started else 0.0
         # QR links are bearer credentials. Never write a client's raw token

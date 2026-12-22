@@ -85,6 +85,17 @@ Design rules (non-negotiable):
   **TRACKING** (own store + embedded legacy copies, wiped). Unknown tables
   abort a full wipe protectively.
 
+* `user.username` has **no unique constraint in the ORM models** (legacy
+  duplicates must stay resolvable by the login route, which tries active
+  rows first — CHG-0085). On **PostgreSQL** the reviewed migration
+  `0001_user_username_unique_index` adds
+  `ix_user_username_lower_trim_unique` on `lower(trim(username))`
+  (approval-required, idempotent `IF NOT EXISTS`), so duplicates —
+  including manual table-editor inserts — are rejected by the database.
+  The startup check (once per process, PostgreSQL) also clears redundant
+  `password_plain` where a usable `password_hash` exists and warns about
+  plaintext-only legacy rows.
+
 ## 5. Schema lifecycle
 
 1. `db.create_all()` per bind (models are authoritative).
@@ -130,3 +141,4 @@ The draft PostgreSQL schema defines a normalized unique delivery-person name ind
 2026-12-19 · Online full reset recognizes the ams_tracking_consolidation marker table and preserves its row through the wipe (reset-safe: no re-copy of a restored archive); unknown tables still abort before any delete · CHG-0061 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-19 · CSV to Supabase admin sidebar page wraps the tested CSV round trip (SQLite export, read-only Supabase check, phrase-confirmed append/replace import) with no CLI or library behaviour change · CHG-0062 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-19 · CSV to Supabase Step 1 now uploads the SQLite file picked from the operator's device (private temp names, cleaned after export) alongside the server-path option, bounded by MAX_UPLOAD_MB · CHG-0063 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-22 · CHG-0085: login reliability — active-twin precedence, cross-instance activity-backed throttle, PG connect/statement timeouts + transient SQLSTATE retry, redundant password_plain purge, no known-default passwords, approval-required unique username index migration, heartbeat/static/due polls silenced in request log · CHG-0085 · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md

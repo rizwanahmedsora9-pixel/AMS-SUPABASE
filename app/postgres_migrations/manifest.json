@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "id": "0001_user_username_unique_index",
+    "description": "Unique index on lower(trim(username)) so duplicate user accounts cannot be created on PostgreSQL.",
+    "risk": "approval_required",
+    "checksum": "a3405397415c3f65737985dca0f91842cacea2d4daab7dbf64c05dc24f7045b8",
+    "filename": "0001_user_username_unique_index.sql"
+  }
+]

@@ -273,7 +273,16 @@ def direct_postgres_import(primary, tracking, database_url):
                     insert = sql.SQL('INSERT INTO {} ({}) VALUES %s').format(
                         ident, sql.SQL(', ').join(map(sql.Identifier, names)))
                     for batch in rows(db, table, cols, pk):
-                        vals = [tuple(None if n in self_cols else adapt(row[n], types[n], f'{table}.{n}')
+                        # CHG-0085: do not copy cleartext passwords into
+                        # Supabase when the row already carries a usable
+                        # hash (plaintext-only legacy rows keep their value
+                        # so first sign-in can upgrade them).
+                        def _strip_plain(row):
+                            if table != 'user':
+                                return False
+                            stored = str(row.get('password_hash') or '').strip()
+                            return bool(stored) and stored.lower() not in ('null', 'none')
+                        vals = [tuple(None if n in self_cols or (n == 'password_plain' and _strip_plain(row)) else adapt(row[n], types[n], f'{table}.{n}')
                                       for n in names) for row in batch]
                         execute_values(cur, insert.as_string(target), vals, page_size=BATCH_SIZE)
                     print(f'{schema}.{table}: copied', flush=True)

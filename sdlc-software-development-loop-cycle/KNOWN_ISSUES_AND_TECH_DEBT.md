@@ -1,11 +1,24 @@
 ---
 title: Known Issues and Tech Debt
-doc_version: 1.0.34
-last_updated: 2026-12-17
+doc_version: 1.0.35
+last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
 update_triggers: bug/debt found or resolved
 ---
+
+> CHG-0085 (2026-12-22) resolved from the login review: suspended-twin
+> lockout (active twins tried first), serverless throttle reset (shared
+> activity login rows), unbounded PostgreSQL connects (5 s connect /
+> 120 s statement timeouts, env-tunable), PostgreSQL transient errors
+> not retried in `load_user` (SQLSTATE-aware), redundant
+> `password_plain` on PostgreSQL (startup purge + import strip),
+> known-default `User@12345` for new accounts (explicit ≥8 required),
+> duplicate usernames on PostgreSQL (approved migration 0001). The
+> "heartbeat still in logs" report traced to per-minute request-log
+> lines (successful polls now silenced) plus pre-fix historical rows
+> that are never auto-deleted. Still pending operator action: approve
+> migration 0001 in Settings → Online updates after deployment.
 
 > PostgreSQL due-reminder polling failed with a text-backed reminder timestamp. The poll now casts valid date text for comparison; malformed values still require review and live Supabase verification remains pending.
 
@@ -83,7 +96,7 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 | KI-002 | MED | Booking FIFO exact-rate display not wired; status API picks latest rate w/o deterministic tie-break | `BOOKING_FIFO…PLAN.md` §2 | ship plan phases |
 | KI-003 | LOW | `app/services/wipe.py:364` TODO — further ledger consistency fixes | code comment | extend wipe rebuild registry |
 | KI-004 | MED | God-modules: `profit_loss.py` 3850 l, `cash.py` blueprint 1969 l, `_client_financial_ledger.py` 1480 l, `constants.py` 635 l | `wc -l` | incremental extraction (refactor safely, P3) |
-| KI-005 | MED | `user.password_plain` column retained; purged only opportunistically | `models/core.py:57`, `schema.py:878` | backfill purge + drop |
+| KI-005 | MED | `user.password_plain` column retained; redundant values now purged on PostgreSQL startup and stripped at import (CHG-0085), plaintext-only rows kept for first-sign-in upgrade | `models/core.py:57`, `schema.py:878`, `startup_database_check.py` | backfill purge + drop column |
 | KI-006 | LOW | `tests/run_all.py` + `tests/README.md` referenced by `LOCAL_RUN.md` but absent | file listing | restore or fix docs |
 | KI-007 | LOW | `tools/urlmap.py` hardcodes `/home/user/AMS` sys.path | `tools/_urlmap.py:2` | make path-relative |
 | KI-008 | LOW | 7 skipped tests — reasons not documented in suite output | run log | annotate skip markers |

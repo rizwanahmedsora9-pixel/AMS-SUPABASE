@@ -1,7 +1,7 @@
 ---
 title: Observability and Operations
-doc_version: 1.0.4
-last_updated: 2026-12-17
+doc_version: 1.0.5
+last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
 update_triggers: logging/metrics/alert/runbook change
@@ -23,7 +23,7 @@ Online reset waits briefly for PostgreSQL locks, then reports safe, actionable p
 |--------|-------|--------|
 | App log | `instance/` rotating file via `_configure_logging` (`app/__init__.py`) | `AMS_LOG_MAX_BYTES`, `AMS_LOG_BACKUP_COUNT` |
 | Error log (bounded, reference codes) | `errors.py` listener | `ERROR_LOG_MAX_BYTES`, `ERROR_LOG_BACKUP_COUNT` |
-| Request summary | `hooks.py::_log_request_summary` (after_request) | one line per request: IP, method, path, status, ms |
+| Request summary | `hooks.py::_log_request_summary` (after_request) | one line per request: IP, method, path, status, ms; **successful** heartbeat / activity-state / due-reminder polls and static files are not logged (CHG-0085) — errors still are |
 | Server log browser | `/logs/server/download/<filename>` (admin) | `system/logs.py:344` |
 | Security log | `logging.getLogger('security')` — CSRF rejections | `hooks.py:391` |
 
@@ -31,7 +31,7 @@ Online reset waits briefly for PostgreSQL locks, then reports safe, actionable p
 
 - **`/logs` center** (7 routes): tabs for entries, errors, users, import/export, server,
   activity summary (`templates/logs/*`, `system/logs.py`).
-- **Activity log**: `activity_event` (category/result/module/action/entity/amount/JSON
+- **Activity log**: `activity_event` (category/result/module/action/entity/amount/JSON. The presence heartbeat writes **no** log rows (one `activity_session` row per session, beat fields updated in place); heartbeat text seen in Logs is the request log (now silenced for successful polls) or pre-fix historical rows, which are never auto-deleted — optional SQL cleanup is documented in `SDLC/09_OPERATIONS_RUNBOOK.md` (CHG-0085)
   before-after) + `activity_session` presence (`activity_capture.py`, `/settings/activity`).
 - **Audit**: `audit_log` (generic), `accounting_audit_log` (money with before/after minor
   amounts), `future_account_audit_log`.

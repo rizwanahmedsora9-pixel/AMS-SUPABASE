@@ -1,7 +1,7 @@
 ---
 title: Config, Environment and Secrets Map
-doc_version: 1.0.8
-last_updated: 2026-12-17
+doc_version: 1.0.9
+last_updated: 2026-12-22
 owner: UNVERIFIED
 status: living
 update_triggers: env var/flag/config change
@@ -34,7 +34,9 @@ tools/, wsgi.py, main.py) on 2026-12-10: **46 distinct variables**.
 | `APP_DB_PATH` | main SQLite file path | `instance/ahmed_cement_v44_fresh.db` | no |
 | `TRACKING_DB_PATH` | tracking SQLite path | derived next to main DB | no |
 | `AMS_SCHEMA_VERSION` | schema gate; only `v44` supported | `v44` | no |
-| `SECRET_KEY` | Flask session secret | else `instance/secret_key` auto-generated | no (auto) |
+| `SECRET_KEY` | Flask session secret | else `instance/secret_key` auto-generated (SQLite path) | no (auto) |
+| `AMS_PG_CONNECT_TIMEOUT_SECONDS` | PostgreSQL connect timeout for both engines (CHG-0085) | `5` | no |
+| `AMS_PG_STATEMENT_TIMEOUT_MS` | PostgreSQL statement timeout per connection (CHG-0085; `0` disables) | `120000` | no |
 | `SESSION_COOKIE_SECURE` | force Secure cookies | follows `AMS_HTTPS` | no |
 | `SESSION_COOKIE_SAMESITE` | SameSite policy | `None` if secure else `Lax` | no |
 | `AMS_HTTPS` | `1` = HTTPS deployment mode | unset (0) | no |
