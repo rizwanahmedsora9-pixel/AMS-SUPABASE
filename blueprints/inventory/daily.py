@@ -1,6 +1,6 @@
 """daily — split from inventory.py."""
 from ._common import *  # noqa
-from app.services.time_money import pk_now
+from app.services.time_money import pk_now, coerce_datetime
 
 _ROW_TIME_FORMATS = ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M')
 
@@ -215,7 +215,7 @@ def daily_transactions():
                 payments_total += float(p.amount or 0)
             else:
                 credit_notes_total += float(p.amount or 0)
-            dt = p.date_posted or pk_now()
+            dt = coerce_datetime(p.date_posted) or pk_now()
             payment_rows.append(SimpleNamespace(
                 id=p.id,
                 date=dt.strftime('%Y-%m-%d'),

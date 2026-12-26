@@ -1,5 +1,6 @@
 """dispatch — split from ops.py."""
 from ._common import *  # noqa
+from app.services.time_money import coerce_datetime
 
 @bp.route('/tracking')
 @login_required
@@ -125,7 +126,7 @@ def tracking():
 
             code_by_client = {c.name: c.code for c in Client.query.with_entities(Client.name, Client.code).all()}
             for p in pay_query.order_by(Payment.date_posted.asc(), Payment.id.asc()).all():
-                dt = p.date_posted or pk_now()
+                dt = coerce_datetime(p.date_posted) or pk_now()
                 payment_rows.append(SimpleNamespace(
                     id=p.id,
                     date=dt.strftime('%Y-%m-%d'),
