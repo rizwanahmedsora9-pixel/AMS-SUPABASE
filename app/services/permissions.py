@@ -135,6 +135,7 @@ def load_user(user_id):
         return None
 
     from app.services.errors import is_transient_db_error
+    from flask import has_request_context, session
 
     delays = (0.5, 1.5)
     for attempt in range(len(delays) + 1):
@@ -142,6 +143,18 @@ def load_user(user_id):
             user = db.session.get(User, uid)
             if user is not None and not user.is_active:
                 return None
+            # A password changed since this browser signed in (by anyone) ends
+            # that sign-in.  Only meaningful inside a request; flask-login
+            # always calls the loader there.
+            if user is not None and has_request_context():
+                from utils.sessions import session_password_is_current
+                if not session_password_is_current(user):
+                    logging.getLogger("auth").info(
+                        "Session for user id %s ended: password changed since sign-in", uid)
+                    # Also drop the remember-me cookie so it cannot bring the
+                    # old password's sign-in back on the next request.
+                    session['_remember'] = 'clear'
+                    return None
             return user
         except Exception as exc:
             try:

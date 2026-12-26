@@ -189,6 +189,10 @@ def login():
                 session['_remember'] = 'clear'
             session.permanent = True
             session['role'] = user.role
+            # Bind this browser session to the password that just verified.
+            # Changing the password later invalidates it (see load_user).
+            from utils.sessions import password_fingerprint
+            session['pw_fp'] = password_fingerprint(user)
             # Session bookkeeping is best-effort: a failure here must never
             # turn a successful login into an HTTP 500.
             try:

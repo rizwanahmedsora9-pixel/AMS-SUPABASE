@@ -1,6 +1,8 @@
 """Concurrent login sessions (many users / many IPs at once)."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import secrets
 from datetime import timedelta
 
@@ -27,6 +29,34 @@ def _now():
     except Exception:
         from datetime import datetime
         return datetime.utcnow()
+
+
+def password_fingerprint(user):
+    """Keyed fingerprint of the user's *current* stored password hash.
+
+    Stored in the browser session at sign-in.  Any later password change
+    (admin edit, self-service change, root recovery, tenant reset) changes
+    the hash, so every session holding the old fingerprint stops
+    authenticating on its next request.  The raw hash never enters the
+    cookie: it is an HMAC keyed with the app secret.
+    """
+    key = (current_app.secret_key or '')
+    if isinstance(key, str):
+        key = key.encode('utf-8')
+    stored = (getattr(user, 'password_hash', None) or '').encode('utf-8')
+    return hmac.new(key, stored, hashlib.sha256).hexdigest()
+
+
+def session_password_is_current(user):
+    """True only when this browser session was opened with the user's current password.
+
+    A session with no fingerprint (signed in before this check existed, or a
+    tampered cookie) fails closed and must sign in again.
+    """
+    stored = session.get('pw_fp')
+    if not stored or not user:
+        return False
+    return hmac.compare_digest(str(stored), password_fingerprint(user))
 
 
 def open_login_session(user):
