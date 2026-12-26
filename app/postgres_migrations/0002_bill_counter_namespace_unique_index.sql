@@ -1,0 +1,17 @@
+-- Bill numbers could not be allocated on PostgreSQL databases whose
+-- bill_counter table was created from the SQLAlchemy model: that model had
+-- only a plain (non-unique) index on namespace, so
+-- "INSERT ... ON CONFLICT (namespace) DO NOTHING" failed with SQLSTATE
+-- 42P10 ("there is no unique or exclusion constraint matching the ON
+-- CONFLICT specification") and every save needing an auto bill number
+-- (direct sale, booking, payment, GRN, ...) rolled back.  No business data
+-- was lost -- the failure happened before the document row was inserted.
+--
+-- The allocator no longer requires this constraint (it inserts only when
+-- the namespace is absent and reads legacy duplicates at their maximum),
+-- but the unique index makes concurrent first-use of a namespace race-safe
+-- at the database level.  If duplicate rows exist for a namespace, creating
+-- the index fails and the update stays pending: fold duplicates first with
+-- SUPABASE_BILL_COUNTER_FIX.sql (keeps MIN(id), MAX(count) per namespace),
+-- then approve this update again.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bill_counter_namespace ON public."bill_counter" (namespace);

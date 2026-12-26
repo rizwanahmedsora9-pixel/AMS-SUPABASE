@@ -85,6 +85,20 @@ Design rules (non-negotiable):
   **TRACKING** (own store + embedded legacy copies, wiped). Unknown tables
   abort a full wipe protectively.
 
+* `bill_counter.namespace` IS unique (`unique=True` in
+  `models/sales.py` — CHG-0086). Databases created before that declaration
+  carried only a plain index, which made the PostgreSQL allocator's
+  `ON CONFLICT (namespace)` fail with SQLSTATE 42P10 and rolled back every
+  save needing an auto bill number (business data intact: the failure
+  precedes the document insert). The allocator
+  (`billing.get_next_bill_no`) therefore no longer assumes the constraint:
+  it inserts only when the namespace is absent, serializes per namespace
+  with a transaction-scoped advisory lock, locks all rows for the namespace
+  `FOR UPDATE`, reads legacy duplicates at their maximum `count`, and
+  updates every row. Reviewed PostgreSQL migration
+  `0002_bill_counter_namespace_unique_index` (approval-required) adds
+  `uq_bill_counter_namespace` to older databases;
+  `SUPABASE_BILL_COUNTER_FIX.sql` folds duplicates first for manual runs.
 * `user.username` has **no unique constraint in the ORM models** (legacy
   duplicates must stay resolvable by the login route, which tries active
   rows first — CHG-0085). On **PostgreSQL** the reviewed migration
@@ -144,3 +158,4 @@ The draft PostgreSQL schema defines a normalized unique delivery-person name ind
 2026-12-22 · CHG-0085: login reliability — active-twin precedence, cross-instance activity-backed throttle, PG connect/statement timeouts + transient SQLSTATE retry, redundant password_plain purge, no known-default passwords, approval-required unique username index migration, heartbeat/static/due polls silenced in request log · CHG-0085 · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-26 · Fix History and Daily Breakdown 500 (E-dda219, E-176ae4): payment rows whose date_posted arrives as text crashed on strftime; new coerce_datetime helper in app/services/time_money.py normalises text, datetime and date values used by /tracking and /inventory/daily_transactions; tests/test_history_payment_string_dates.py added · arena/fe9f78f9-ams-supabase · 07_TESTING_QA.md, 04_DATABASE_DESIGN.md, 10_CHANGELOG.md
 2026-12-26 · Date and datetime columns that load as text are converted once on load by app/services/text_dates.py for every model, so no page crashes on strftime (GRN E-4ce89a, History and Daily Breakdown E-dda219 and E-176ae4); unreadable values become blank; tests/test_grn_text_dates.py added · arena/fe9f78f9-ams-supabase · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md
+2026-12-26 · CHG-0086: fix PostgreSQL bill-number allocation (SQLSTATE 42P10) — allocator no longer assumes a unique constraint on bill_counter.namespace (insert-if-absent + per-namespace advisory lock + MAX over legacy duplicates), BillCounter.namespace unique=True, reviewed approval-required migration 0002_bill_counter_namespace_unique_index, SUPABASE_BILL_COUNTER_FIX.sql dedupe script; verified on disposable PostgreSQL (old SQL reproduces 42P10, new allocator + concurrent first-use + dedupe all pass) · CHG-0086 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md

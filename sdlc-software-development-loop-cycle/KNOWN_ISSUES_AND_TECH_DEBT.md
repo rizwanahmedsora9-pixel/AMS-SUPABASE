@@ -127,6 +127,8 @@ Append-only. When resolved, move the row to §Resolved (keep the ID; never delet
 
 Bill-counter locking SQL is prepared but not validated on PostgreSQL; alternate paths, bootstrap, cross-bind transactions and financial concurrency remain blockers.
 
+**Update 2026-12-26 (CHG-0086): the bill-counter allocator itself is now validated on a disposable PostgreSQL** — the live failure (SQLSTATE 42P10, `ON CONFLICT (namespace)` against a model-created table with no unique constraint) was reproduced verbatim and fixed: insert-if-absent + per-namespace advisory lock + MAX over legacy duplicates, sequential/concurrent/first-use allocation verified with and without the unique index; model now declares `unique=True` and reviewed migration 0002 adds it to existing databases. The remaining blockers above (alternate allocator paths such as the legacy accounts helper, bootstrap, cross-bind transactions, broader financial concurrency) are unchanged.
+
 | 2026-12-17 | Prepare bill-counter locking; retain PostgreSQL guard | AI agent (Arena) | CHG-0020 |
 
 | 2026-12-17 | Prepare dual-bind config and fail-closed financial lock guard | AI agent (Arena) | CHG-0021 |

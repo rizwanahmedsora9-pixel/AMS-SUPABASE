@@ -254,23 +254,49 @@ def peek_next_bill_no(namespace=AUTO_BILL_NS_DEFAULT):
 def get_next_bill_no(namespace=AUTO_BILL_NS_DEFAULT):
     """Allocate under a transaction-scoped lock; caller must commit or roll back.
 
-    PostgreSQL requires the unique namespace constraint in the reviewed schema.
-    SQLite holds its database write lock from the conditional insert through the
-    caller's commit; legacy duplicate rows are read using their maximum count.
+    The counter row is created only when the namespace has none.  PostgreSQL
+    used to use ``ON CONFLICT (namespace)``, which *requires* a unique
+    constraint on ``namespace`` (SQLSTATE 42P10 when it is absent) — but live
+    databases created from the SQLAlchemy model had only a plain index on
+    ``namespace`` (see ``models/sales.BillCounter``), so every allocation
+    failed before any document was saved even though all business data was
+    intact.  The insert therefore uses ``WHERE NOT EXISTS`` (the same
+    portable form as the SQLite branch); the target-less
+    ``ON CONFLICT DO NOTHING`` additionally suppresses a concurrent insert
+    of the same namespace once the unique index from postgres migration
+    0002 exists, instead of raising a uniqueness error.  Legacy duplicate
+    rows for a namespace are locked together and read at their maximum
+    ``count``; the closing UPDATE sets every row for the namespace, so
+    duplicates can never hand out the same bill twice.
+
+    A transaction-scoped advisory lock per namespace serializes allocators
+    before the row exists: without a unique constraint two simultaneous
+    first uses could both insert a counter row and read the same count.
+    The lock is held until the caller's commit (like the row lock below)
+    and is harmless when the unique index does exist.
     """
     ns = _normalize_namespace(namespace)
     conn = db.session.connection()
     dialect = conn.dialect.name
     if dialect == "postgresql":
         conn.execute(
-            text("INSERT INTO bill_counter (namespace, count) VALUES (:ns, :base) "
-                 "ON CONFLICT (namespace) DO NOTHING"),
+            text("SELECT pg_advisory_xact_lock(hashtext('ams_bill_counter_' || :ns))"),
+            {"ns": ns},
+        )
+        conn.execute(
+            text("INSERT INTO bill_counter (namespace, count) "
+                 "SELECT :ns, :base WHERE NOT EXISTS "
+                 "(SELECT 1 FROM bill_counter WHERE namespace = :ns) "
+                 "ON CONFLICT DO NOTHING"),
             {"ns": ns, "base": 1000},
         )
-        row = conn.execute(
+        rows = conn.execute(
             text("SELECT count FROM bill_counter WHERE namespace = :ns FOR UPDATE"),
             {"ns": ns},
-        ).fetchone()
+        ).fetchall()
+        if not rows:
+            raise RuntimeError("Bill counter row is missing after insertion")
+        current = max(int(r[0] or 1000) for r in rows)
     elif dialect == "sqlite":
         # This is a write statement even when no row is inserted. Unlike the
         # old INSERT OR IGNORE it works with existing non-unique SQLite schemas.
@@ -284,11 +310,11 @@ def get_next_bill_no(namespace=AUTO_BILL_NS_DEFAULT):
             text("SELECT MAX(count) FROM bill_counter WHERE namespace = :ns"),
             {"ns": ns},
         ).fetchone()
+        if row is None:
+            raise RuntimeError("Bill counter row is missing after insertion")
+        current = int(row[0] or 1000)
     else:
         raise RuntimeError(f"Unsupported bill counter dialect: {dialect}")
-    if row is None:
-        raise RuntimeError("Bill counter row is missing after insertion")
-    current = int(row[0] or 1000)
     max_used = _max_used_auto_bill_seq(ns)
     required_next = max(1000, max_used + 1)
     if current < required_next:

@@ -136,6 +136,17 @@ DATABASE_URL is no longer rejected. Use a disposable staging project only: schem
   confirm backup + type `APPLY UPDATE`). Until then business pages redirect
   admins to the review screen; login keeps working. It fails safely (no
   changes) if duplicate usernames still exist — merge them first.
+* CHG-0086 (bill numbers on PostgreSQL): if saving a sale fails with
+  "there is no unique or exclusion constraint matching the ON CONFLICT
+  specification" (SQLSTATE 42P10), the live `bill_counter` table lacks the
+  unique index on `namespace` — all business data is intact, only the
+  counter insert is rejected. Deploying CHG-0086 alone restores saving
+  (the allocator no longer needs the constraint). Then approve migration
+  `0002_bill_counter_namespace_unique_index` once in Settings → Online
+  updates for the permanent database-level fix. If that approval fails,
+  duplicate counter rows exist: run `SUPABASE_BILL_COUNTER_FIX.sql` in the
+  Supabase SQL editor (keeps lowest id + MAX(count) per namespace, then
+  adds the same index) and approve again.
 * The presence heartbeat still POSTs every 60 s per visible tab, but it
   writes **no** log rows (one `activity_session` row per session only) and
   successful polls no longer appear in the Server/request log. Heartbeat
@@ -227,3 +238,4 @@ Any SQLite AMS database can be moved to Supabase through CSV: export with `pytho
 2026-12-21 · Decision Ledger now batches client snapshot queries (~12 queries for the whole roster instead of 10+ per client) and alarm/due background polls run every 30 s (heartbeat unchanged at 60 s) - CHG-0083 · CHG-0083 · 09_OPERATIONS_RUNBOOK.md
 2026-12-22 · CHG-0084: login/identity bleed closed (presence row closes on logout, login verifies password across duplicate username rows, no-remember login clears stale remember cookie) + detect-only users-table warning · CHG-0084 · 09_OPERATIONS_RUNBOOK.md
 2026-12-22 · CHG-0085: login reliability — active-twin precedence, cross-instance activity-backed throttle, PG connect/statement timeouts + transient SQLSTATE retry, redundant password_plain purge, no known-default passwords, approval-required unique username index migration, heartbeat/static/due polls silenced in request log · CHG-0085 · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-26 · CHG-0086: fix PostgreSQL bill-number allocation (SQLSTATE 42P10) — allocator no longer assumes a unique constraint on bill_counter.namespace (insert-if-absent + per-namespace advisory lock + MAX over legacy duplicates), BillCounter.namespace unique=True, reviewed approval-required migration 0002_bill_counter_namespace_unique_index, SUPABASE_BILL_COUNTER_FIX.sql dedupe script; verified on disposable PostgreSQL (old SQL reproduces 42P10, new allocator + concurrent first-use + dedupe all pass) · CHG-0086 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md

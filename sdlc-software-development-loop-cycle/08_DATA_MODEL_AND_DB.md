@@ -1,7 +1,7 @@
 ---
 title: Data Model and Database
-doc_version: 1.0.9
-last_updated: 2026-12-22
+doc_version: 1.0.10
+last_updated: 2026-12-26
 owner: UNVERIFIED
 status: living
 update_triggers: schema/migration/table/column/index/data-lifecycle change
@@ -136,7 +136,12 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
 - **Void, don't delete:** `is_void` + `voided_by/at/reason` on business rows;
   `void_rebuild.py` rewrites derived balances after voids.
 - **Bill numbers:** `manual_bill_no` + `auto_bill_no` + `bill_counter(namespace,count)`
-  (`models/sales.py:194`); uniqueness enforced in billing service, collision page exists.
+  (`models/sales.py:194`); `namespace` is unique in the model (CHG-0086) and
+  backed by `uq_bill_counter_namespace` on PostgreSQL (migration 0002; older
+  databases have only the plain index until it is approved, which the
+  allocator tolerates: insert-if-absent + advisory lock + MAX over legacy
+  duplicates). Uniqueness of issued bills enforced in billing service,
+  collision page exists.
 - **Optimistic concurrency:** `revision` columns (`cash_flow_entry`, `grn`, `account`).
 - **Entry seq:** `entry_seq` on high-volume docs (`app/services/entry_seq.py`, migration 0016).
 - **Booking cancellation:** `booking_item.qty` is current quantity; `cancelled_qty` is cumulative
@@ -146,6 +151,12 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
 
 ## 5. Migrations
 
+- CHG-0086: `0002_bill_counter_namespace_unique_index` (approval-required,
+  idempotent) adds `uq_bill_counter_namespace` on
+  `bill_counter(namespace)` in PostgreSQL. Fixes SQLSTATE 42P10 on databases
+  created from the pre-unique model; approve once via Settings → Online
+  updates (run `SUPABASE_BILL_COUNTER_FIX.sql` first if duplicate counter
+  rows block the index). The allocator works correctly before approval.
 - CHG-0085: `0001_user_username_unique_index` (approval-required,
   idempotent) adds `ix_user_username_lower_trim_unique` on
   `lower(trim(username))` in PostgreSQL only. The ORM models intentionally

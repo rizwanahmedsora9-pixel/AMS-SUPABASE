@@ -1,7 +1,7 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.82
-last_updated: 2026-12-22
+doc_version: 1.0.83
+last_updated: 2026-12-26
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -10,6 +10,31 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0086 — 2026-12-26 — fix
+
+**Symptom (live Supabase):** saving a sale failed with "Transaction save unsuccessful"; the server traceback showed `psycopg2.errors.InvalidColumnReference: there is no unique or exclusion constraint matching the ON CONFLICT specification` (SQLSTATE 42P10) on `INSERT INTO bill_counter ... ON CONFLICT (namespace) DO NOTHING`, called from `get_next_bill_no('SL')` before the `DirectSale` row was created — which is why all business data stayed intact while every save rolled back.
+
+### Root cause
+
+The reviewed `supabase_schema.sql` declares `uq_bill_counter_namespace`, but the live table was created from the SQLAlchemy model, where `BillCounter.namespace` was only `index=True` (non-unique). PostgreSQL rejects an `ON CONFLICT (namespace)` target with no matching unique index/constraint at plan time, so the statement failed even when the counter row already existed. Every PG allocation path (`billing.get_next_bill_no`: direct sale, booking, payment, GRN, returns, stock adjustment, cement conversion) was affected.
+
+### Fixed
+
+- **Constraint-independent allocator (`app/services/billing.py`)** — PostgreSQL now inserts the counter row only when the namespace is absent (`INSERT ... SELECT ... WHERE NOT EXISTS` + target-less `ON CONFLICT DO NOTHING` for the indexed case), takes a per-namespace transaction-scoped advisory lock first (serializes simultaneous first use even without the constraint), then `SELECT ... FOR UPDATE`s all rows for the namespace and reads the maximum `count` (legacy duplicates tolerated, as on SQLite); the closing update sets every row. Deploying this alone restores saving on affected databases.
+- **Model (`models/sales.py`)** — `BillCounter.namespace` is now `unique=True`, so freshly created databases get the constraint `create_all` alone.
+- **Reviewed migration (`postgres_migrations/0002_bill_counter_namespace_unique_index`)** — approval-required `CREATE UNIQUE INDEX IF NOT EXISTS uq_bill_counter_namespace`; **operator action after deployment: approve it once in Settings → Online updates.** If duplicates exist it fails safely (no changes); run `SUPABASE_BILL_COUNTER_FIX.sql` in the Supabase SQL editor first (normalizes namespaces, keeps MIN(id) + MAX(count) per namespace, adds the same index), then approve again.
+- **Tests** — `tests/test_bill_counter_port.py`: no-target-conflict PG allocator shape, MAX-of-duplicates, model uniqueness, real-manifest 0002 presence; `test_login_reliability_chg0085.py` manifest expectation extended. Verified end-to-end on a disposable PostgreSQL: the old SQL reproduces 42P10 verbatim; the new allocator allocates sequentially, tolerates duplicate rows, hands out 4 distinct bills to 4 concurrent first-use transactions **with and without** the unique index; the manual dedupe script collapses duplicates with MAX(count) preserved; migration 0002 is idempotent. Full suite: 588 passed, 14 skipped (after the manifest-expectation update).
+
+### Docs updated
+
+CHANGELOG, SDLC_LOOP_LOG, DECISIONS (+ ADR-0010), KNOWN_ISSUES_AND_TECH_DEBT, 08_DATA_MODEL_AND_DB; SDLC/{04_DATABASE_DESIGN, 09_OPERATIONS_RUNBOOK, 10_CHANGELOG}.
+
+### Author
+
+AI agent (Arena).
+
+---
 
 ## CHG-0085 — 2026-12-22 — fix/security
 
