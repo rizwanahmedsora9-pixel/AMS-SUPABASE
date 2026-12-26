@@ -20,3 +20,8 @@ back/
 *.amsdb
 *.amsdb-*
 .cache/
+
+# Legacy import reports contain business data; never commit
+ams_import_report/
+legacy_import/*report*/
+legacy_import/report/
