@@ -26,13 +26,15 @@ def app(tmp_path, monkeypatch):
     application = create_app({'TESTING': True, 'INSTANCE_PATH': str(tmp_path / 'instance'),
                               'SECRET_KEY': 'test-only-secret', 'ENABLE_BACKGROUND_WORKERS': False})
     # Simulate the deployment: Payment.date_posted is loaded as text.
-    @event.listens_for(Payment, 'load')
-    def _payment_date_as_text(target, _context):
+    def _payment_date_as_text(target, _context, *_args):
         value = target.__dict__.get('date_posted')
         if isinstance(value, datetime):
             target.__dict__['date_posted'] = value.strftime('%Y-%m-%d %H:%M:%S.%f') + '+05:00'
-    yield application
-    event.remove(Payment, 'load', _payment_date_as_text)
+    event.listen(Payment, 'load', _payment_date_as_text, insert=True)
+    try:
+        yield application
+    finally:
+        event.remove(Payment, 'load', _payment_date_as_text)
 
 
 def _seed_and_login(app):

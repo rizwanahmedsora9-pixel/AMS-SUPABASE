@@ -268,6 +268,15 @@ def register_hooks(app):
     except Exception:
         logging.getLogger('app').exception('Activity capture listeners could not be installed')
 
+    # Date/datetime columns that arrive as text are converted on load, so no
+    # page calls strftime on a string (E-4ce89a and the History/Daily reports).
+    try:
+        from app.services.text_dates import install_text_date_normalizers
+        from models import db as _db
+        install_text_date_normalizers(_db)
+    except Exception:
+        logging.getLogger('app').exception('Text-date normalisers could not be installed')
+
     @app.before_request
     def _touch_concurrent_login_session():
         try:
