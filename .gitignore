@@ -25,3 +25,4 @@ back/
 ams_import_report/
 legacy_import/*report*/
 legacy_import/report/
+legacy_import/dburl.local.txt

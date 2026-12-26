@@ -713,6 +713,327 @@ def find_sibling_databases(main_path: Path) -> List[Dict[str, Any]]:
 
 
 # --------------------------------------------------------------------------- #
+# target (Supabase) preflight - read only
+# --------------------------------------------------------------------------- #
+def redact_database_url(url: str) -> Dict[str, Any]:
+    """Show where we are connecting without ever echoing the password."""
+    info: Dict[str, Any] = {"url_ok": False}
+    if not url:
+        return info
+    try:
+        from urllib.parse import urlsplit, unquote
+        parts = urlsplit(url)
+    except ValueError:
+        return info
+    if parts.scheme not in ("postgres", "postgresql"):
+        return info
+    info.update({
+        "url_ok": True,
+        "host": parts.hostname or "",
+        "port": parts.port or 5432,
+        "database": (parts.path or "/postgres").lstrip("/") or "postgres",
+        "user": unquote(parts.username or "") or "postgres",
+        "has_password": bool(parts.password),
+        "sslmode": "require" if "sslmode=require" in (parts.query or "") else "prefer",
+    })
+    return info
+
+
+def connect_target(url: str, timeout: int = 15):
+    """Open a Postgres connection, with a message that names the real problem."""
+    try:
+        import psycopg2  # noqa: PLC0415 - optional dependency, step 2 only
+    except ImportError as exc:
+        raise SourceError(
+            "The PostgreSQL driver is not installed. Run this once in a terminal:\n"
+            "    python -m pip install psycopg2-binary\n"
+            "then open the tool again."
+        ) from exc
+    if not url:
+        raise SourceError("No database connection string was given.")
+    info = redact_database_url(url)
+    if not info.get("url_ok"):
+        raise SourceError("That does not look like a PostgreSQL URL. It must start with "
+                          "postgresql:// and come from Supabase → Project Settings → "
+                          "Database → Connection string → URI.")
+    try:
+        return psycopg2.connect(url, connect_timeout=timeout,
+                                application_name="ams_legacy_import")
+    except Exception as exc:  # noqa: BLE001 - driver raises its own hierarchy
+        message = str(exc).strip().replace("\n", " ")
+        hint = ""
+        if "password authentication failed" in message:
+            hint = (" The password is wrong (or it is the anon/service key instead of the "
+                    "database password).")
+        elif "could not translate host name" in message or "Name or service not known" in message:
+            hint = " The host name in the connection string is not reachable from this PC."
+        elif "timeout" in message.lower():
+            hint = " No answer in time: check the internet connection or a firewall."
+        elif "does not exist" in message and "database" in message:
+            hint = " The database name in the string is wrong; Supabase default is 'postgres'."
+        elif "SSL" in message or "ssl" in message:
+            hint = " SSL negotiation failed; use the Session pooler connection string."
+        raise SourceError(f"Could not connect to {info['host']}:{info['port']}: {message}.{hint}") from exc
+
+
+def target_inventory(url: str, expected: Dict[str, dict],
+                     report: Callable[[str], None] = lambda message: None) -> Dict[str, Any]:
+    """Read-only look at the destination: emptiness, drift, sequences, permissions."""
+    info = redact_database_url(url)
+    result: Dict[str, Any] = {
+        "target": info, "tool_version": TOOL_VERSION,
+        "created": dt.datetime.now().isoformat(timespec="seconds"),
+        "tables": [], "issues": [], "verdict": {},
+        "expected_table_count": len(expected),
+    }
+    con = connect_target(url)
+    con.set_session(readonly=True, autocommit=True)
+    try:
+        with con.cursor() as cur:
+            cur.execute("select version(), current_database(), current_user, "
+                        "current_setting('server_version_num')::int")
+            version, database, user, version_num = cur.fetchone()
+            cur.execute("select coalesce(inet_server_addr()::text, 'socket'), "
+                        "coalesce(inet_server_port(), 0)")
+            address, port = cur.fetchone()
+            report(f"Connected to {database} as {user} on {address}:{port}")
+            result.update({
+                "server_version": version, "database": database, "user": user,
+                "server_version_num": version_num, "address": address, "port": port,
+            })
+
+            cur.execute("""
+                SELECT c.relname, c.relrowsecurity, c.reltuples::bigint,
+                       pg_catalog.obj_description(c.oid, 'pg_class')
+                FROM pg_catalog.pg_class c
+                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relkind = 'r'
+                ORDER BY c.relname
+            """)
+            real_tables = cur.fetchall()
+            result["actual_table_count"] = len(real_tables)
+
+            names = [row[0] for row in real_tables]
+            counts: Dict[str, Any] = {}
+            for index, name in enumerate(names, 1):
+                report(f"counting rows in public.{name} ({index}/{len(names)})")
+                try:
+                    cur.execute(f"SELECT count(*) FROM public.{quote(name)}")
+                    counts[name] = int(cur.fetchone()[0])
+                except Exception as exc:  # noqa: BLE001
+                    con.rollback() if not con.autocommit else None
+                    counts[name] = {"error": str(exc).strip().split("\n")[0][:120]}
+
+            cur.execute("""
+                SELECT table_name, column_name, data_type, character_maximum_length,
+                       is_nullable, column_default, is_identity, is_generated
+                FROM information_schema.columns WHERE table_schema = 'public'
+                ORDER BY table_name, ordinal_position
+            """)
+            columns: Dict[str, List[str]] = {}
+            for table_name, column_name, *_rest in cur.fetchall():
+                columns.setdefault(table_name, []).append(column_name)
+
+            cur.execute("""
+                SELECT c.relname, a.attname,
+                       pg_get_serial_sequence(format('public.%I', c.relname), a.attname)
+                FROM pg_catalog.pg_class c
+                JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+                JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relkind = 'r'
+                  AND a.attnum > 0 AND NOT a.attisdropped AND a.attidentity <> ''
+            """)
+            identity_columns = cur.fetchall()
+
+            permissions = {}
+            for name in names:
+                # quote in Python: psycopg2 would read %I inside a query as a placeholder
+                qualified = f"public.{quote(name)}"
+                cur.execute("SELECT has_table_privilege(current_user, %s, 'INSERT'), "
+                            "has_table_privilege(current_user, %s, 'SELECT')",
+                            (qualified, qualified))
+                permissions[name] = cur.fetchone()
+
+            rls = {row[0]: bool(row[1]) for row in real_tables}
+            non_empty = {name: count for name, count in counts.items()
+                         if isinstance(count, int) and count > 0}
+
+            # sequences: the trap after a manual delete, and after explicit-ID inserts
+            sequence_state = {}
+            for table_name, column_name, sequence in identity_columns:
+                if not sequence:
+                    continue
+                cur.execute(f"SELECT last_value, is_called FROM {sequence}")
+                last_value, is_called = cur.fetchone()
+                maximum = None
+                if isinstance(counts.get(table_name), int) and counts[table_name] > 0:
+                    try:
+                        cur.execute(f"SELECT max({quote(column_name)}) FROM "
+                                    f"public.{quote(table_name)}")
+                        maximum = cur.fetchone()[0]
+                    except Exception:  # noqa: BLE001
+                        maximum = None
+                sequence_state[f"{table_name}.{column_name}"] = {
+                    "sequence": sequence, "last_value": int(last_value),
+                    "is_called": bool(is_called),
+                    "max_existing_id": int(maximum) if maximum is not None else None,
+                }
+            result["sequences"] = sequence_state
+
+        issues: List[Dict[str, Any]] = []
+        expected_tables = set(expected)
+        actual_tables = set(names)
+        for name in sorted(expected_tables - actual_tables):
+            issues.append({
+                "severity": SEV_FAIL, "kind": "TABLE_MISSING_IN_TARGET", "table": name,
+                "column": "", "count": 1,
+                "detail": "The new schema is missing this table; the old rows cannot be "
+                          "imported until it exists.",
+            })
+        for name in sorted(actual_tables - expected_tables):
+            issues.append({
+                "severity": SEV_INFO, "kind": "EXTRA_TABLE_IN_TARGET", "table": name,
+                "column": "", "count": 1,
+                "detail": "The database has a table that supabase_schema.sql does not describe.",
+            })
+        for name in sorted(actual_tables & expected_tables):
+            target_cols = {c["name"] for c in expected[name]["columns"]}
+            actual_cols = set(columns.get(name, []))
+            missing = sorted(target_cols - actual_cols)
+            if missing:
+                issues.append({
+                    "severity": SEV_FAIL, "kind": "COLUMN_MISSING_IN_TARGET", "table": name,
+                    "column": ", ".join(missing[:10]), "count": len(missing),
+                    "detail": "Columns defined in supabase_schema.sql but absent from the live "
+                              "database.",
+                })
+            extra = sorted(actual_cols - target_cols)
+            if extra:
+                issues.append({
+                    "severity": SEV_INFO, "kind": "EXTRA_COLUMN_IN_TARGET", "table": name,
+                    "column": ", ".join(extra[:10]), "count": len(extra),
+                    "detail": "Live columns not in supabase_schema.sql; harmless, noted for drift.",
+                })
+        for name, count in sorted(non_empty.items()):
+            issues.append({
+                "severity": SEV_DECISION, "kind": "TARGET_TABLE_NOT_EMPTY", "table": name,
+                "column": "", "count": count,
+                "detail": f"The destination already holds {count} row(s); the import must merge "
+                          f"into them instead of restoring cleanly.",
+            })
+        for key, state in sorted(sequence_state.items()):
+            table_name = key.split(".")[0]
+            count = counts.get(table_name)
+            if isinstance(count, int) and count == 0 and state["is_called"] and state["last_value"] > 1:
+                issues.append({
+                    "severity": SEV_INFO, "kind": "IDENTITY_SEQUENCE_AHEAD", "table": table_name,
+                    "column": key.split(".")[1], "count": state["last_value"],
+                    "detail": f"Table is empty but its id counter is at {state['last_value']} "
+                              f"(rows were deleted by hand). New rows will start after that "
+                              f"number; history is not affected.",
+                })
+            if state["max_existing_id"] is not None and state["last_value"] < state["max_existing_id"]:
+                issues.append({
+                    "severity": SEV_FAIL, "kind": "IDENTITY_SEQUENCE_BEHIND", "table": table_name,
+                    "column": key.split(".")[1], "count": state["last_value"],
+                    "detail": f"The id counter is at {state['last_value']} but the table already "
+                              f"contains id {state['max_existing_id']}. The next insert would "
+                              f"collide; the counter must be moved forward.",
+                })
+        for name, (can_insert, can_select) in sorted(permissions.items()):
+            if not can_insert:
+                issues.append({
+                    "severity": SEV_FAIL, "kind": "NO_INSERT_PERMISSION", "table": name,
+                    "column": "", "count": 1,
+                    "detail": "This database user may not insert into this table.",
+                })
+            if rls.get(name) and not can_insert:
+                issues.append({
+                    "severity": SEV_INFO, "kind": "ROW_LEVEL_SECURITY_ON", "table": name,
+                    "column": "", "count": 1,
+                    "detail": "Row Level Security is on for this table; a direct postgres "
+                              "connection bypasses it, a limited role does not.",
+                })
+
+        result["issues"] = issues
+        result["tables"] = [{
+            "name": row[0], "rows": counts.get(row[0]), "rls": rls.get(row[0], False),
+            "in_schema_file": row[0] in expected_tables,
+            "can_insert": permissions.get(row[0], (None, None))[0],
+        } for row in real_tables]
+        total_rows = sum(c for c in counts.values() if isinstance(c, int))
+        empty_tables = sum(1 for c in counts.values() if c == 0)
+        result["verdict"] = {
+            "total_rows": total_rows,
+            "empty_tables": empty_tables,
+            "non_empty_tables": len(non_empty),
+            "is_empty": total_rows == 0,
+            "blockers": sum(1 for i in issues if i["severity"] == SEV_FAIL),
+            "decisions": sum(1 for i in issues if i["severity"] == SEV_DECISION),
+            "infos": sum(1 for i in issues if i["severity"] == SEV_INFO),
+        }
+    finally:
+        con.close()
+    return result
+
+
+def render_target_summary(result: Dict[str, Any]) -> str:
+    target = result.get("target", {})
+    verdict = result.get("verdict", {})
+    lines = [
+        "AMS LEGACY IMPORT - SUPABASE TARGET CHECK (read only)",
+        "=" * 60,
+        f"Created      : {result.get('created')}",
+        f"Host         : {target.get('host')}:{target.get('port')} "
+        f"(ssl {target.get('sslmode')})",
+        f"Database     : {result.get('database')}",
+        f"Connected as : {result.get('user')}",
+        f"Server       : {str(result.get('server_version'))[:60]}",
+        "",
+        f"Tables in database : {result.get('actual_table_count')}",
+        f"Tables in schema   : {result.get('expected_table_count', 0)} (supabase_schema.sql)",
+        f"Rows in total      : {verdict.get('total_rows', 0):,}",
+        f"Empty tables       : {verdict.get('empty_tables', 0)}",
+        f"Tables with data   : {verdict.get('non_empty_tables', 0)}",
+        "",
+    ]
+    if verdict.get("is_empty"):
+        lines += [
+            "VERDICT: the destination is EMPTY.",
+            "  Your old data can be restored with its original IDs, so bill numbers,",
+            "  links and ledgers stay exactly as they were.",
+        ]
+    else:
+        lines += [
+            "VERDICT: the destination already holds data.",
+            "  The import will merge: existing rows are never overwritten, and any old row",
+            "  whose ID is already taken gets a new ID with the old->new link recorded.",
+        ]
+    blockers = [i for i in result.get("issues", []) if i["severity"] in (SEV_FAIL, SEV_DECISION)]
+    if blockers:
+        lines += ["", "Things to look at before importing:"]
+        for issue in blockers[:25]:
+            lines.append(f"  [{issue['severity']}] {issue['table']}"
+                         f"{('.' + issue['column']) if issue.get('column') else ''} "
+                         f"- {issue['kind']} ({issue['count']})")
+    lines += ["", "No changes were made to the database."]
+    return "\n".join(lines)
+
+
+def write_target_report(result: Dict[str, Any], out_dir: Path) -> List[Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    json_path = out_dir / "target_report.json"
+    json_path.write_text(json.dumps(sanitize(result), indent=1, ensure_ascii=False,
+                                    default=json_safe), encoding="utf-8")
+    written.append(json_path)
+    summary_path = out_dir / "target_summary.txt"
+    summary_path.write_text(safe_text(render_target_summary(result)), encoding="utf-8")
+    written.append(summary_path)
+    return written
+
+
+# --------------------------------------------------------------------------- #
 # report writing
 # --------------------------------------------------------------------------- #
 def json_safe(value: Any) -> Any:
@@ -981,10 +1302,24 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--out", type=Path, metavar="DIR", help="folder for the report")
     parser.add_argument("--samples", action="store_true",
                         help="include 3 sample rows per table in the JSON report")
+    parser.add_argument("--check-target", metavar="DATABASE_URL",
+                        help="read-only check of the Supabase destination")
     parser.add_argument("--selftest", action="store_true",
                         help="prove the tool works using a small built-in test database")
     parser.add_argument("--gui", action="store_true", help="open the window (default with no arguments)")
     args = parser.parse_args(argv)
+    if args.check_target:
+        out = args.out or (Path.cwd() / "ams_import_report")
+        try:
+            result = target_inventory(args.check_target, load_expected(), say)
+        except SourceError as exc:
+            say(f"ERROR: {exc}")
+            return 2
+        for path in write_target_report(result, out):
+            say(f"wrote {path}")
+        say("")
+        say(render_target_summary(result))
+        return 0
     if args.selftest:
         return selftest()
     if args.inspect:
@@ -1016,6 +1351,16 @@ def launch_gui() -> int:
     tracking_var = tk.StringVar()
     out_var = tk.StringVar(value=str(Path.home() / "ams_import_report"))
     samples_var = tk.BooleanVar(value=False)
+    db_var = tk.StringVar()
+    show_db_var = tk.BooleanVar(value=False)
+    remember_db_var = tk.BooleanVar(value=False)
+    saved_url = HERE / "dburl.local.txt"
+    if saved_url.is_file():
+        try:
+            db_var.set(saved_url.read_text(encoding="utf-8").strip())
+            remember_db_var.set(True)
+        except OSError:
+            pass
     status_var = tk.StringVar(value="Choose your old .db file, then press Inspect.")
     messages: "queue.Queue[Tuple[str, Any]]" = queue.Queue()
     state: Dict[str, Any] = {"payload": None, "running": False}
@@ -1136,6 +1481,58 @@ def launch_gui() -> int:
     log.configure(yscrollcommand=log_scroll.set)
     log.pack(side="left", fill="both", expand=True)
     log_scroll.pack(side="right", fill="y")
+
+    target_tab = ttk.Frame(notebook, padding=10)
+    notebook.add(target_tab, text="Supabase target (read-only)")
+    ttk.Label(
+        target_tab, style="Note.TLabel", wraplength=1100, justify="left",
+        text=("Paste the connection string from Supabase → Project Settings → Database → "
+              "Connection string → URI (use the Session pooler, port 5432). It is used only "
+              "on this PC, is never written into the report, and is only saved if you tick "
+              "the box. This check only reads: it proves whether the destination is really "
+              "empty and whether its id counters will collide with your old bill numbers."),
+    ).pack(anchor="w")
+
+    url_row = ttk.Frame(target_tab)
+    url_row.pack(fill="x", pady=6)
+    url_entry = ttk.Entry(url_row, textvariable=db_var, show="•")
+    url_entry.pack(side="left", fill="x", expand=True)
+
+    def toggle_show():
+        url_entry.configure(show="" if show_db_var.get() else "•")
+
+    ttk.Checkbutton(url_row, text="show", variable=show_db_var,
+                    command=toggle_show).pack(side="left", padx=4)
+
+    remember = ttk.Checkbutton(
+        url_row, text="remember on this PC", variable=remember_db_var,
+        command=lambda: save_url())
+    remember.pack(side="left", padx=4)
+
+    target_actions = ttk.Frame(target_tab)
+    target_actions.pack(fill="x", pady=(0, 6))
+    target_button = ttk.Button(target_actions, text="Check target (read-only)",
+                               command=lambda: start_target())
+    target_button.pack(side="left")
+    target_progress = ttk.Progressbar(target_actions, mode="indeterminate", length=160)
+    target_progress.pack(side="left", padx=8)
+
+    target_body = ttk.Frame(target_tab)
+    target_body.pack(fill="both", expand=True)
+    target_cols = ("table", "rows", "schema", "insert", "rls")
+    target_tree = ttk.Treeview(target_body, columns=target_cols, show="headings")
+    for col, width, label in (("table", 260, "table"), ("rows", 90, "rows"),
+                              ("schema", 90, "in schema"), ("insert", 90, "may insert"),
+                              ("rls", 70, "RLS")):
+        target_tree.heading(col, text=label)
+        target_tree.column(col, width=width,
+                           anchor="e" if col == "rows" else "w")
+    target_scroll = ttk.Scrollbar(target_body, orient="vertical", command=target_tree.yview)
+    target_tree.configure(yscrollcommand=target_scroll.set)
+    target_tree.pack(side="left", fill="both", expand=True)
+    target_scroll.pack(side="right", fill="y")
+    target_summary = tk.Text(target_tab, height=9, wrap="word")
+    target_summary.pack(fill="x", pady=(6, 0))
 
     plan_tab = ttk.Frame(notebook, padding=16)
     notebook.add(plan_tab, text="Next steps (not built yet)")
@@ -1288,6 +1685,72 @@ def launch_gui() -> int:
                         issue["kind"], f"{issue['count']:,}",
                     ))
 
+
+    def save_url():
+        if remember_db_var.get() and db_var.get().strip():
+            try:
+                saved_url.write_text(db_var.get().strip(), encoding="utf-8")
+                status_var.set("Connection string saved on this PC (dburl.local.txt).")
+            except OSError as exc:
+                messagebox.showerror("Could not save", str(exc))
+        elif saved_url.exists():
+            try:
+                saved_url.unlink()
+                status_var.set("Saved connection string deleted.")
+            except OSError:
+                pass
+
+    def start_target():
+        url = db_var.get().strip()
+        if not url:
+            messagebox.showwarning("No connection string",
+                                   "Paste the Supabase connection URI first.")
+            return
+        target_button.configure(state="disabled")
+        target_progress.start(12)
+        target_tree.delete(*target_tree.get_children())
+        target_summary.configure(state="normal")
+        target_summary.delete("1.0", "end")
+        target_summary.insert("1.0", "Checking the destination (read-only) ...")
+        target_summary.configure(state="disabled")
+        save_url()
+
+        def worker():
+            try:
+                result = target_inventory(url, load_expected(),
+                                          lambda m: messages.put(("log", m)))
+                messages.put(("target_done", result))
+            except SourceError as exc:
+                messages.put(("target_error", str(exc)))
+            except Exception as exc:  # noqa: BLE001
+                messages.put(("target_error", f"{type(exc).__name__}: {exc}"))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def show_target(result):
+        for table in result["tables"]:
+            target_tree.insert("", "end", values=(
+                table["name"], f"{table['rows']:,}" if isinstance(table["rows"], int) else "?",
+                "yes" if table["in_schema_file"] else "NO",
+                "yes" if table["can_insert"] else "NO",
+                "on" if table["rls"] else "",
+            ))
+        target_summary.configure(state="normal")
+        target_summary.delete("1.0", "end")
+        target_summary.insert("1.0", render_target_summary(result))
+        target_summary.configure(state="disabled")
+        verdict = result["verdict"]
+        status_var.set(
+            f"Target: {verdict['total_rows']:,} existing row(s), "
+            f"{verdict['empty_tables']} empty table(s), {verdict['blockers']} blocker(s)."
+        )
+        try:
+            written = write_target_report(result, Path(out_var.get()))
+            for path in written:
+                log_line(f"wrote {path}")
+        except OSError as exc:
+            log_line(f"could not write target report: {exc}")
+
     def poll():
         try:
             while True:
@@ -1326,6 +1789,23 @@ def launch_gui() -> int:
                     status_var.set("Failed.")
                     log_line("ERROR " + payload)
                     messagebox.showerror("Inspection failed", payload)
+                elif kind == "target_done":
+                    target_button.configure(state="normal")
+                    target_progress.stop()
+                    show_target(payload)
+                    messagebox.showinfo(
+                        "Target check finished",
+                        render_target_summary(payload),
+                    )
+                elif kind == "target_error":
+                    target_button.configure(state="normal")
+                    target_progress.stop()
+                    log_line("TARGET ERROR " + payload)
+                    target_summary.configure(state="normal")
+                    target_summary.delete("1.0", "end")
+                    target_summary.insert("1.0", payload)
+                    target_summary.configure(state="disabled")
+                    messagebox.showerror("Could not check the target", payload)
         except queue.Empty:
             pass
         root.after(120, poll)

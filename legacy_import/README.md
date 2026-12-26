@@ -41,6 +41,47 @@ names would collide with rows already in Supabase. That is what this tool measur
 
 Close the AMS app first if it is running, so nothing is mid-write.
 
+
+---
+
+## Step 1b: check the Supabase destination (read-only)
+
+The **“Supabase target (read-only)”** tab answers three questions before anything is written:
+
+1. **Is it really empty?** Every table is counted. Your notes say the old settings/users rows were
+   deleted by hand — this proves it, table by table, instead of trusting memory.
+2. **Will the id counters collide?** Deleting rows by hand does **not** reset Postgres identity
+   counters, and inserting old rows with explicit ids leaves the counter behind. Both directions
+   are reported (`IDENTITY_SEQUENCE_AHEAD` / `IDENTITY_SEQUENCE_BEHIND`), because
+   `IDENTITY_SEQUENCE_BEHIND` means the next new bill would fail with a duplicate key.
+3. **Does the live schema match `supabase_schema.sql`?** Missing tables/columns are listed, plus
+   which tables this database user may actually insert into (and whether Row Level Security is on).
+
+Paste the connection string from **Supabase → Project Settings → Database → Connection string →
+URI**, and prefer the **Session pooler (port 5432)**; the transaction pooler (6543) cannot hold an
+import inside one transaction.
+
+The string stays on your PC. It is never written into any report. It is only saved to
+`dburl.local.txt` if you tick **remember on this PC** (that file is git-ignored — never commit it).
+
+Headless equivalent:
+
+```
+python ams_legacy_import.py --check-target "postgresql://postgres:PASSWORD@host:5432/postgres" --out "C:\path\report"
+```
+
+It writes `target_report.json` and `target_summary.txt`. The driver is needed only for this tab:
+
+```
+python -m pip install psycopg2-binary
+```
+
+The verdict decides the import strategy:
+
+- **empty** → restore with your **original IDs**, so bill numbers, links and ledgers stay identical.
+- **already has data** → merge: nothing is overwritten, old rows whose id is taken get a new id and
+  the old→new link is recorded, bill numbers stay as typed.
+
 ---
 
 ## What the report contains
@@ -121,3 +162,4 @@ Exit code `0` on success, `2` when the file cannot be opened (with the reason pr
 | `build_expected_schema.py` | Developer script that regenerates the JSON after any schema change |
 | `Run Legacy Import Tool.bat` | Windows launcher |
 | `Run Self-Test.bat` | Windows launcher for the self-test |
+| `dburl.local.txt` | Optional, created only if you tick “remember on this PC”. Contains your connection string — **never commit or share this file** |
