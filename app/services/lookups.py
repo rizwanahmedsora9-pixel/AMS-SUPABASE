@@ -530,6 +530,33 @@ def get_or_create_delivery_person(name_input, phone=None, name_ur=None):
     # DeliveryPerson.name is globally unique in current schema.
     # Under tenant-scoped ORM filters, a name that exists in another tenant can be invisible here.
     # Use raw SQL fallback to avoid duplicate insert integrity errors.
+    conn = db.session.connection()
+    if conn.dialect.name == 'postgresql':
+        # Serialize creators of this normalized name for the rest of the
+        # caller's transaction.  The reviewed schema's normalized unique
+        # index (lower(trim(name))) is not present on databases created
+        # from the models — their unique index is on the exact-case name —
+        # so without this lock, simultaneous first-time entries with
+        # case-variant spellings ("Ali" / "ali") each insert their own
+        # delivery person.  Held to the caller's commit, like the
+        # bill-counter advisory lock in billing.get_next_bill_no.
+        conn.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext('ams_delivery_person_' || :n))"),
+            {'n': name.lower()},
+        )
+        # Re-check inside the lock: a concurrent creator may have committed
+        # this person while we waited.  Adopt it through the same scoped
+        # query as the fast path above (a row invisible to that query still
+        # falls through to the raw global check below and returns None).
+        existing = DeliveryPerson.query.filter(func.lower(func.trim(DeliveryPerson.name)) == name.lower()).first()
+        if existing:
+            if not existing.is_active:
+                existing.is_active = True
+            if phone_value:
+                existing.phone = phone_value
+            if name_ur_value:
+                existing.name_ur = name_ur_value
+            return existing
     global_row = db.session.execute(
         text("SELECT id FROM delivery_person WHERE lower(trim(name)) = :n LIMIT 1"),
         {'n': name.lower()}
@@ -540,10 +567,12 @@ def get_or_create_delivery_person(name_input, phone=None, name_ur=None):
     # to create it.  The INSERT below — even when it ignores an existing row —
     # takes SQLite's write lock FIRST, so concurrent creators serialise here:
     # the first inserts the row, the waiters' inserts are ignored, and every
-    # caller then adopts the same committed row.
+    # caller then adopts the same committed row.  On PostgreSQL the advisory
+    # lock above serializes creators instead (the target-less
+    # ON CONFLICT DO NOTHING additionally suppresses the exact-case unique
+    # race when the reviewed normalized index is present).
     from app.services.time_money import pk_now
     now = pk_now()
-    conn = db.session.connection()
     if conn.dialect.name == 'sqlite':
         insert_sql = (
             "INSERT OR IGNORE INTO delivery_person "
@@ -551,8 +580,10 @@ def get_or_create_delivery_person(name_input, phone=None, name_ur=None):
             "VALUES (:n, :nu, :p, 1, 0, :now, :now)"
         )
     elif conn.dialect.name == 'postgresql':
-        # Requires the normalized unique index in the reviewed schema. It
-        # serializes simultaneous creators even when their name case differs.
+        # Target-less ON CONFLICT: valid with any unique index (exact-case
+        # name in model-created databases, normalized name in reviewed
+        # ones) and never an error without one; the advisory lock above
+        # is what serializes case-variant creators in the latter case.
         insert_sql = (
             "INSERT INTO delivery_person "
             "(name, name_ur, phone, is_active, opening_balance, opening_balance_date, created_at) "

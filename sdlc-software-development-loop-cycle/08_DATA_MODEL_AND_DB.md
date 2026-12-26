@@ -144,6 +144,11 @@ FKs; tracking rows name-snapshot masters (e.g. `client_name` not `client_id`).
   collision page exists.
 - **Optimistic concurrency:** `revision` columns (`cash_flow_entry`, `grn`, `account`).
 - **Entry seq:** `entry_seq` on high-volume docs (`app/services/entry_seq.py`, migration 0016).
+  Installed by both factories (CHG-0087 — the PostgreSQL factory previously
+  missed it, leaving Supabase entries unnumbered); on PostgreSQL stamping is
+  serialized per table by a transaction advisory lock. All bill-number
+  allocation goes through the single `billing.get_next_bill_no` (the legacy
+  Accounts-module copy delegates to it, CHG-0087).
 - **Booking cancellation:** `booking_item.qty` is current quantity; `cancelled_qty` is cumulative
   removed quantity, not subtracted again. Zeroed lines stay present. New `entry.type='CANCEL'`
   notes carry `booking_item_id=<id>` for exact revert; active `booking_allocation` rows are

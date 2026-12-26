@@ -55,3 +55,4 @@ update_triggers: bill_counter schema, get_next_bill_no, postgres migration set c
 | Date | Change | By | Related CHANGELOG entry |
 |------|--------|----|-------------------------|
 | 2026-12-26 | Recorded bill-counter allocator decisions | AI agent (Arena) | CHG-0086 |
+| 2026-12-26 | CHG-0087: legacy Accounts allocator delegates to the central allocator; same constraint-free advisory-lock pattern applied to delivery-person auto-create and entry_seq stamping (now installed by the PostgreSQL factory) | AI agent (Arena) | CHG-0087 |

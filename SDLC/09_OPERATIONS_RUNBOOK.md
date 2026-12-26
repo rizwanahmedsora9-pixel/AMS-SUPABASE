@@ -147,6 +147,16 @@ DATABASE_URL is no longer rejected. Use a disposable staging project only: schem
   duplicate counter rows exist: run `SUPABASE_BILL_COUNTER_FIX.sql` in the
   Supabase SQL editor (keeps lowest id + MAX(count) per namespace, then
   adds the same index) and approve again.
+* CHG-0087 (all entry sections): GRN, booking, material return, accounts
+  expenses/payments, cash flow, dispatch, stock and cement entries all
+  allocate bill/entry numbers through the single allocator fixed in
+  CHG-0086 — including the Accounts module, whose legacy allocator copy
+  now delegates to it. If any entry section still shows the 42P10
+  ON CONFLICT error, the running deployment predates CHG-0086/0087 (this
+  branch must be merged/deployed); there is no per-section setting.
+  Permanent `entry_seq` numbers are also now stamped on PostgreSQL
+  (they were SQLite-factory-only), so lists keep their numbering on
+  Supabase.
 * The presence heartbeat still POSTs every 60 s per visible tab, but it
   writes **no** log rows (one `activity_session` row per session only) and
   successful polls no longer appear in the Server/request log. Heartbeat
@@ -239,3 +249,4 @@ Any SQLite AMS database can be moved to Supabase through CSV: export with `pytho
 2026-12-22 · CHG-0084: login/identity bleed closed (presence row closes on logout, login verifies password across duplicate username rows, no-remember login clears stale remember cookie) + detect-only users-table warning · CHG-0084 · 09_OPERATIONS_RUNBOOK.md
 2026-12-22 · CHG-0085: login reliability — active-twin precedence, cross-instance activity-backed throttle, PG connect/statement timeouts + transient SQLSTATE retry, redundant password_plain purge, no known-default passwords, approval-required unique username index migration, heartbeat/static/due polls silenced in request log · CHG-0085 · 04_DATABASE_DESIGN.md, 07_TESTING_QA.md, 08_SECURITY_ACCESS.md, 09_OPERATIONS_RUNBOOK.md
 2026-12-26 · CHG-0086: fix PostgreSQL bill-number allocation (SQLSTATE 42P10) — allocator no longer assumes a unique constraint on bill_counter.namespace (insert-if-absent + per-namespace advisory lock + MAX over legacy duplicates), BillCounter.namespace unique=True, reviewed approval-required migration 0002_bill_counter_namespace_unique_index, SUPABASE_BILL_COUNTER_FIX.sql dedupe script; verified on disposable PostgreSQL (old SQL reproduces 42P10, new allocator + concurrent first-use + dedupe all pass) · CHG-0086 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md
+2026-12-26 · CHG-0087: every entry section on PostgreSQL — legacy Accounts allocator delegates to the central bill allocator (no divergent copy), delivery-person auto-create serialized by per-name advisory lock (model-created DBs lack the normalized unique index), entry_seq listeners now installed by the PostgreSQL factory and serialized per table; verified all namespaces + concurrent delivery/entry inserts on disposable PostgreSQL built from the models with the bill_counter unique index dropped · CHG-0087 · 04_DATABASE_DESIGN.md, 09_OPERATIONS_RUNBOOK.md

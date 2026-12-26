@@ -105,4 +105,22 @@ def create_postgres_app(database_url, test_config=None):
     register_startup_database_check(app)
     from app.hooks import register_hooks
     register_hooks(app)
+    # Permanent entry numbers (entry_seq): assigned once on INSERT and never
+    # updated, so editing a record cannot move it in a list.  The SQLite
+    # factory installs these listeners in app/__init__.py; the PostgreSQL
+    # factory must do the same or every entry made on Supabase keeps a NULL
+    # entry_seq (CHG-0087).  A failure here must never stop trading: lists
+    # fall back to their secondary ordering.
+    try:
+        from app.services.entry_seq import install_listeners as _install_entry_seq
+
+        _install_entry_seq()
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).warning(
+            "Permanent entry numbering could not be installed; lists fall "
+            "back to date ordering.",
+            exc_info=True,
+        )
     return app

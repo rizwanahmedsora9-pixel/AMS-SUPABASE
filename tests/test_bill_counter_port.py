@@ -71,6 +71,33 @@ def test_postgres_allocator_uses_max_of_duplicate_counter_rows(monkeypatch):
     assert conn.statements[-1][1]['next'] == 1601
 
 
+def test_postgres_allocator_covers_every_entry_section_namespace(monkeypatch):
+    # GRN, booking, material return, payments, supplier payments, dispatch
+    # entries, stock adjustments and cement conversions all allocate
+    # through this one function — each namespace must use the
+    # constraint-free insert (never a targeted ON CONFLICT).
+    namespaces = sorted(set(billing.AUTO_BILL_NAMESPACES.values()) | {'GP', 'GEN'})
+    for ns in namespaces:
+        conn = _mock_pg_conn(monkeypatch, [1800])
+        assert billing.get_next_bill_no(ns) == f'SB-{ns}-1800'
+        sql = [s for s, _ in conn.statements]
+        assert any('pg_advisory_xact_lock' in s for s in sql), ns
+        insert = next(s for s in sql if s.startswith('INSERT'))
+        assert 'WHERE NOT EXISTS' in insert, ns
+        assert 'ON CONFLICT (namespace)' not in insert, ns
+        assert any('FOR UPDATE' in s for s in sql), ns
+
+
+def test_legacy_accounts_allocator_delegates_to_central(monkeypatch):
+    calls = []
+    monkeypatch.setattr(billing, 'get_next_bill_no',
+                        lambda ns: calls.append(ns) or f'SB-{ns}-4242')
+    from blueprints.accounts.extra import get_next_bill_no as legacy_alloc
+    assert legacy_alloc('CP') == 'SB-CP-4242'
+    assert legacy_alloc('GP') == 'SB-GP-4242'
+    assert calls == ['CP', 'GP']
+
+
 def test_bill_counter_model_namespace_is_unique():
     from models import BillCounter
     assert BillCounter.__table__.c.namespace.unique is True

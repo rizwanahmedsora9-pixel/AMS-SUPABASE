@@ -49,7 +49,11 @@ def test_delivery_postgres_insert_uses_upsert_and_boolean(monkeypatch):
     monkeypatch.setattr(lookups, 'DeliveryPerson', Model)
     monkeypatch.setattr(lookups, 'db', SimpleNamespace(session=Session()))
     assert lookups.get_or_create_delivery_person('Alice') is person
-    sql = conn.calls[0][0]
+    # CHG-0087: creators first take the per-name advisory lock, then insert
+    # with the target-less upsert (valid with or without the reviewed
+    # normalized unique index).
+    assert any('pg_advisory_xact_lock' in sql for sql, _ in conn.calls)
+    sql = next(sql for sql, _ in conn.calls if sql.startswith('INSERT'))
     assert 'ON CONFLICT DO NOTHING' in sql and 'TRUE' in sql
     assert 'INSERT OR IGNORE' not in sql
 

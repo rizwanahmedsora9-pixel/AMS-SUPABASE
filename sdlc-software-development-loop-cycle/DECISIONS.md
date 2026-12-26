@@ -41,3 +41,4 @@ with a new numbered ADR and note the supersession here.
 
 | 2026-12-22 | Linked ADR-0009 for login reliability decisions | AI agent (Arena) | CHG-0085 |
 | 2026-12-26 | Linked ADR-0010: allocator works without the unique constraint; migration 0002 adds it | AI agent (Arena) | CHG-0086 |
+| 2026-12-26 | ADR-0010 extended by CHG-0087: no divergent allocator copies; constraint-free pattern also covers delivery-person creation and entry_seq | AI agent (Arena) | CHG-0087 |
