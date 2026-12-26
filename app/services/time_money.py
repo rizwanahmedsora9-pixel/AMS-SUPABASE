@@ -218,6 +218,46 @@ def _parse_discount_fields(raw_discount, raw_reason='', *, label='Discount', req
     return discount, reason
 
 
+_TZ_SUFFIX_RE = re.compile(r'\s*(?:Z|[+-]\d{2}(?::?\d{2})?)$')
+
+
+def coerce_datetime(value):
+    """Return a ``datetime`` for a value that may arrive as text.
+
+    A row's timestamp can reach the page as a ``str`` (for example a
+    PostgreSQL text value with fractional seconds or a ``+05`` offset) rather
+    than a ``datetime``.  Callers that format it with ``strftime`` must get a
+    real datetime, or the whole page fails.  Returns ``None`` when the value
+    is empty or cannot be read, so the caller can fall back explicitly.
+    """
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value
+    if isinstance(value, date):
+        return datetime.combine(value, datetime.min.time())
+    if not isinstance(value, str):
+        return None
+    txt = value.strip()
+    if not txt:
+        return None
+    # Naive wall-clock time, like pk_now(), so rows sort and format consistently.
+    candidates = [txt, _TZ_SUFFIX_RE.sub('', txt)]
+    for candidate in candidates:
+        try:
+            return datetime.fromisoformat(candidate).replace(tzinfo=None)
+        except ValueError:
+            pass
+    try:
+        return datetime.strptime(txt[:19].replace('T', ' '), '%Y-%m-%d %H:%M:%S')
+    except ValueError:
+        pass
+    try:
+        return datetime.strptime(txt[:16].replace('T', ' '), '%Y-%m-%d %H:%M')
+    except ValueError:
+        return None
+
+
 def _parse_dt_safe(value):
     if value is None:
         return None
