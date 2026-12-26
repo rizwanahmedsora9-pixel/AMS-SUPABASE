@@ -172,6 +172,11 @@ def change_password():
     current_user.password_hash = generate_password_hash(raw_pw)
     current_user.password_plain = None
     db.session.commit()
+    # Every OTHER browser signed in with the old password is now signed out
+    # (load_user rejects it). Re-bind this browser so the user stays in here.
+    from flask import session as _session
+    from utils.sessions import password_fingerprint
+    _session['pw_fp'] = password_fingerprint(current_user)
     flash('Password Updated', 'success')
     return redirect(url_for('settings'))
 
