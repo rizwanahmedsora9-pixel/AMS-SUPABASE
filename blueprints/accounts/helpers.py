@@ -62,14 +62,13 @@ def _format_auto_bill(namespace, seq):
 
 
 def _get_or_create_bill_counter(namespace):
-    ns = _normalize_namespace(namespace)
-    counter = BillCounter.query.filter_by(namespace=ns).first()
-    if counter:
-        return counter
-    counter = BillCounter(namespace=ns, count=1000)
-    db.session.add(counter)
-    db.session.flush()
-    return counter
+    # Delegates to the central billing service (CHG-0087): one counter
+    # implementation for every entry section.  The local query-first copy
+    # could create duplicate counter rows under concurrent first use on
+    # PostgreSQL databases without the unique constraint.
+    from app.services.billing import _get_or_create_bill_counter as _central
+
+    return _central(_normalize_namespace(namespace))
 
 
 def _max_existing_seq_for_namespace(namespace):
@@ -90,14 +89,13 @@ def _max_existing_seq_for_namespace(namespace):
 
 
 def _sync_bill_counter_with_db(namespace):
-    ns = _normalize_namespace(namespace)
-    counter = _get_or_create_bill_counter(ns)
-    max_seq = _max_existing_seq_for_namespace(ns)
-    next_seq = (max_seq + 1) if max_seq else int(counter.count or 1000)
-    if int(counter.count or 0) < next_seq:
-        counter.count = next_seq
-        db.session.flush()
-    return int(counter.count or 1000)
+    # Delegates to the central billing service (CHG-0087), whose sync scans
+    # every bill-bearing table for the namespace.  The local copy synced
+    # from the Payment table only, so namespaces written elsewhere (GP,
+    # SP, GRN, ...) could be handed out twice.
+    from app.services.billing import _sync_bill_counter_with_db as _central
+
+    return _central(_normalize_namespace(namespace))
 
 
 @accounts_bp.before_request

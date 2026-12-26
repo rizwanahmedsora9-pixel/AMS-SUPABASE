@@ -193,7 +193,14 @@ class Invoice(db.Model):
 
 class BillCounter(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    namespace = db.Column(db.String(12), default='GEN', index=True, nullable=False)
+    # One counter row per namespace.  ``unique=True`` matters beyond tidiness:
+    # the allocator's insert-if-missing relies on being able to detect a
+    # duplicate namespace, and PostgreSQL ``ON CONFLICT (namespace)`` refuses
+    # to run at all (SQLSTATE 42P10) when no unique constraint backs it.
+    # Databases created before this was declared only have the plain index
+    # below; postgres migration 0002 adds the missing unique index there
+    # (the allocator also works without it — see billing.get_next_bill_no).
+    namespace = db.Column(db.String(12), default='GEN', index=True, nullable=False, unique=True)
     count = db.Column(db.Integer, default=1000)
 
 

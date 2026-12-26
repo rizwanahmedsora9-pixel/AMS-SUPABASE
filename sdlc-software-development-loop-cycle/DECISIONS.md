@@ -26,6 +26,7 @@ with a new numbered ADR and note the supersession here.
 
 | [0008](adr/0008-direct-postgresql-plan.md) | Direct PostgreSQL deployment plan | Accepted direction; supersedes ADR-0007, not implemented | 2026-12-17 |
 | [0009](adr/0009-login-reliability-postgresql-serverless.md) | Login reliability on PostgreSQL/serverless | Accepted | 2026-12-22 |
+| [0010](adr/0010-bill-counter-allocator-without-assumed-unique-constraint.md) | Bill-counter allocator must not assume the unique constraint exists | Accepted | 2026-12-26 |
 
 ## Change History (append-only)
 
@@ -39,3 +40,5 @@ with a new numbered ADR and note the supersession here.
 | 2026-12-17 | Linked ADR-0008 for direct PostgreSQL plan | AI agent (Arena) | CHG-0018 |
 
 | 2026-12-22 | Linked ADR-0009 for login reliability decisions | AI agent (Arena) | CHG-0085 |
+| 2026-12-26 | Linked ADR-0010: allocator works without the unique constraint; migration 0002 adds it | AI agent (Arena) | CHG-0086 |
+| 2026-12-26 | ADR-0010 extended by CHG-0087: no divergent allocator copies; constraint-free pattern also covers delivery-person creation and entry_seq | AI agent (Arena) | CHG-0087 |

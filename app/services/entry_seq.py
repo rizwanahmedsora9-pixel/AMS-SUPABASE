@@ -19,10 +19,11 @@ in the application can change an existing number, and the schema has no
 mechanism to renumber.  That is the whole guarantee.
 
 Numbers are allocated per table as ``MAX(entry_seq) + 1``.  This runs inside the
-INSERT's own transaction on a single SQLite file, where writers are serialised,
-so two concurrent inserts cannot read the same ``MAX``.  Even in the
-pathological case they could, the outcome is a duplicated display number — a
-cosmetic flaw — never a lost or deleted row.
+INSERT's own transaction: on a single SQLite file writers are serialised by
+the database write lock, and on PostgreSQL stamping takes a per-table
+transaction-scoped advisory lock (CHG-0087), so two concurrent inserts cannot
+read the same ``MAX``.  Even in the pathological case they could, the outcome
+is a duplicated display number — a cosmetic flaw — never a lost or deleted row.
 
 Existing rows are numbered in true posting order by
 ``app/migrations/0016_sale_entry_seq.sql`` (``id`` ascending = order of entry).
@@ -31,7 +32,7 @@ from __future__ import annotations
 
 import logging
 
-from sqlalchemy import event, func, select
+from sqlalchemy import event, func, select, text
 from sqlalchemy.orm import Session, object_session
 
 LOG = logging.getLogger(__name__)
@@ -94,6 +95,18 @@ def _stamp(mapper, connection, target):
     if cache is not None and table in cache:
         base = cache[table]
     else:
+        if connection.dialect.name == "postgresql":
+            # Serialize number-stamping per table for the caller's whole
+            # transaction: on PostgreSQL (unlike single-writer SQLite) two
+            # concurrent inserts could otherwise read the same MAX and
+            # stamp the same permanent number.  Re-entrant within the
+            # transaction, so multi-row flushes are unaffected.
+            connection.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext('ams_entry_seq_' || :t))"),
+                {"t": table},
+            )
+            # The wait above may have let another transaction commit new
+            # rows; the MAX read below uses a fresh READ COMMITTED snapshot.
         base = _db_high(mapper, connection)
 
     next_seq = base + 1

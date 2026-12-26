@@ -260,7 +260,10 @@ def test_user_warning_reports_plaintext_only_rows(app, caplog):
 def test_manifest_contains_unique_username_index():
     from app.services.postgres_migration_review import load_manifest, validate_sql
     manifest = load_manifest()
-    assert [m.id for m in manifest] == ['0001_user_username_unique_index']
+    assert [m.id for m in manifest] == [
+        '0001_user_username_unique_index',
+        '0002_bill_counter_namespace_unique_index',
+    ]
     migration = manifest[0]
     assert migration.risk == 'approval_required'
     assert 'UNIQUE INDEX' in migration.sql.upper()

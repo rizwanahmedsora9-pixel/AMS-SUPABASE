@@ -2,13 +2,21 @@
 from ._common import *  # noqa
 
 def get_next_bill_no(namespace):
-    ns = _normalize_namespace(namespace)
-    counter = _get_or_create_bill_counter(ns)
-    current = _sync_bill_counter_with_db(ns)
-    bill_no = _format_auto_bill(ns, current)
-    counter.count = current + 1
-    db.session.flush()
-    return bill_no
+    """Allocate the next auto bill number via the one central allocator.
+
+    This legacy copy used to keep its own counter logic (query-first ORM
+    insert, Payment-table-only sync, single-row update).  That diverged
+    from ``app/services/billing.get_next_bill_no`` — the allocator every
+    entry section (GRN, booking, material return, payments, dispatch,
+    stock adjustment, cement conversion) now shares, and the one fixed
+    for PostgreSQL databases whose ``bill_counter`` lacks the unique
+    constraint (SQLSTATE 42P10, CHG-0086).  Delegating keeps Accounts
+    expenses/payments on exactly the same proven path; the helpers in
+    ``.helpers`` delegate likewise.
+    """
+    from app.services.billing import get_next_bill_no as _central_get_next_bill_no
+
+    return _central_get_next_bill_no(namespace)
 
 
 def pk_now():

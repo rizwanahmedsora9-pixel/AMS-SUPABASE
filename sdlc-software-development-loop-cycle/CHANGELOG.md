@@ -1,7 +1,7 @@
 ---
 title: Changelog (append-only, newest first)
-doc_version: 1.0.82
-last_updated: 2026-12-22
+doc_version: 1.0.84
+last_updated: 2026-12-26
 owner: UNVERIFIED
 status: living
 update_triggers: every change to the app
@@ -10,6 +10,59 @@ update_triggers: every change to the app
 # Changelog
 
 Newest at top. Append-only — never rewrite or delete entries.
+
+## CHG-0087 — 2026-12-26 — fix
+
+Follow-up to CHG-0086: the operator reported the same failure across **all** entry-making sections (GRN, booking, material return, accounts expenses, cash flow), since entry-making is the core requirement. Audit of every allocator on a model-built PostgreSQL schema (the live shape, unique index dropped) found:
+
+### Fixed
+
+- **One allocator everywhere** — the GRN (`GRN`), booking (`BK`), material-return (`RTN`), payment (`CP`), supplier-payment (`SP`), GRN-payment (`GP`), dispatch-entry (`EN`), stock-adjustment (`SA`), cement-conversion (`CC`) and direct-sale (`SL`) paths already shared `billing.get_next_bill_no` (fixed in CHG-0086). The one divergent copy — the legacy Accounts-module allocator in `blueprints/accounts/extra.py` + `helpers.py` (query-first ORM insert, Payment-table-only sync, single-row update) — now **delegates** to the central allocator and its sync scans every bill-bearing table.
+- **Delivery-person auto-creation** (`lookups.get_or_create_delivery_person`, used by sale/dispatch entry) relied on the reviewed schema's normalized unique index, which model-created databases lack (exact-case unique only): concurrent case-variant creators ("Ali"/"ali") each inserted a person — reproduced live (2 rows). Now serialized by a per-normalized-name transaction advisory lock with an in-lock re-check that adopts the winner's row (tenant-invisible rows still return None).
+- **`entry_seq` on PostgreSQL** — permanent entry numbers were installed only by the SQLite factory (`app/__init__.py`), never by `postgres_factory`, so every Supabase entry kept a NULL `entry_seq`. The PG factory now installs them (never blocks trading on failure), and stamping takes a per-table advisory lock on PostgreSQL so concurrent saves cannot stamp the same number.
+- Accounts expenses / cash-flow entries create `AccountTransaction`/`CashFlowEntry` rows directly (no bill-counter allocation; idempotency is query-first under the financial lock) — verified working on the model-built schema; their permanent numbers come from the entry_seq fix above.
+
+### Tests
+
+- `tests/test_bill_counter_port.py` — namespace matrix (every entry section) asserts advisory lock + insert-if-absent + no targeted `ON CONFLICT`; legacy Accounts allocator delegation.
+- `tests/test_entry_allocators_postgres.py` (new, disposable PG) — all namespaces allocate SB-…-1000/1001 with the unique index dropped; legacy allocator continues the sequence; PG factory stamps entry_seq 1,2…; concurrent case-variant delivery persons collapse to one row; concurrent expense inserts get distinct entry numbers.
+- `tests/test_postgres_dialect_preparation.py` — delivery-person assertion updated for the lock-first statement order.
+- Full suite: 594 passed, 14 skipped.
+
+### Docs updated
+
+CHANGELOG, SDLC_LOOP_LOG, KNOWN_ISSUES_AND_TECH_DEBT, 08_DATA_MODEL_AND_DB, ADR-0010 history; SDLC/{04_DATABASE_DESIGN, 09_OPERATIONS_RUNBOOK, 10_CHANGELOG}.
+
+### Author
+
+AI agent (Arena).
+
+---
+
+## CHG-0086 — 2026-12-26 — fix
+
+**Symptom (live Supabase):** saving a sale failed with "Transaction save unsuccessful"; the server traceback showed `psycopg2.errors.InvalidColumnReference: there is no unique or exclusion constraint matching the ON CONFLICT specification` (SQLSTATE 42P10) on `INSERT INTO bill_counter ... ON CONFLICT (namespace) DO NOTHING`, called from `get_next_bill_no('SL')` before the `DirectSale` row was created — which is why all business data stayed intact while every save rolled back.
+
+### Root cause
+
+The reviewed `supabase_schema.sql` declares `uq_bill_counter_namespace`, but the live table was created from the SQLAlchemy model, where `BillCounter.namespace` was only `index=True` (non-unique). PostgreSQL rejects an `ON CONFLICT (namespace)` target with no matching unique index/constraint at plan time, so the statement failed even when the counter row already existed. Every PG allocation path (`billing.get_next_bill_no`: direct sale, booking, payment, GRN, returns, stock adjustment, cement conversion) was affected.
+
+### Fixed
+
+- **Constraint-independent allocator (`app/services/billing.py`)** — PostgreSQL now inserts the counter row only when the namespace is absent (`INSERT ... SELECT ... WHERE NOT EXISTS` + target-less `ON CONFLICT DO NOTHING` for the indexed case), takes a per-namespace transaction-scoped advisory lock first (serializes simultaneous first use even without the constraint), then `SELECT ... FOR UPDATE`s all rows for the namespace and reads the maximum `count` (legacy duplicates tolerated, as on SQLite); the closing update sets every row. Deploying this alone restores saving on affected databases.
+- **Model (`models/sales.py`)** — `BillCounter.namespace` is now `unique=True`, so freshly created databases get the constraint `create_all` alone.
+- **Reviewed migration (`postgres_migrations/0002_bill_counter_namespace_unique_index`)** — approval-required `CREATE UNIQUE INDEX IF NOT EXISTS uq_bill_counter_namespace`; **operator action after deployment: approve it once in Settings → Online updates.** If duplicates exist it fails safely (no changes); run `SUPABASE_BILL_COUNTER_FIX.sql` in the Supabase SQL editor first (normalizes namespaces, keeps MIN(id) + MAX(count) per namespace, adds the same index), then approve again.
+- **Tests** — `tests/test_bill_counter_port.py`: no-target-conflict PG allocator shape, MAX-of-duplicates, model uniqueness, real-manifest 0002 presence; `test_login_reliability_chg0085.py` manifest expectation extended. Verified end-to-end on a disposable PostgreSQL: the old SQL reproduces 42P10 verbatim; the new allocator allocates sequentially, tolerates duplicate rows, hands out 4 distinct bills to 4 concurrent first-use transactions **with and without** the unique index; the manual dedupe script collapses duplicates with MAX(count) preserved; migration 0002 is idempotent. Full suite: 588 passed, 14 skipped (after the manifest-expectation update).
+
+### Docs updated
+
+CHANGELOG, SDLC_LOOP_LOG, DECISIONS (+ ADR-0010), KNOWN_ISSUES_AND_TECH_DEBT, 08_DATA_MODEL_AND_DB; SDLC/{04_DATABASE_DESIGN, 09_OPERATIONS_RUNBOOK, 10_CHANGELOG}.
+
+### Author
+
+AI agent (Arena).
+
+---
 
 ## CHG-0085 — 2026-12-22 — fix/security
 
