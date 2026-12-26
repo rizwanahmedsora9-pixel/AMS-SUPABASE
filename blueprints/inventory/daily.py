@@ -2,6 +2,29 @@
 from ._common import *  # noqa
 from app.services.time_money import pk_now
 
+_ROW_TIME_FORMATS = ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M')
+
+
+def _row_sort_datetime(row):
+    """Sort key for a ledger row, tolerant of both stored time formats.
+
+    Entry.time is free text: the edit form saves an HTML time input as
+    ``HH:MM`` while other writers save ``HH:MM:SS``.  A strict single-format
+    parse raised ValueError for every ``HH:MM`` row and turned the whole
+    Daily Breakdown page into a 500.  Unparseable rows sort first instead.
+    """
+    day = (getattr(row, 'date', '') or '').strip()
+    clock = (getattr(row, 'time', '') or '').strip()
+    if not day or not clock:
+        return datetime.min
+    for fmt in _ROW_TIME_FORMATS:
+        try:
+            return datetime.strptime(f'{day} {clock}', fmt)
+        except ValueError:
+            continue
+    return datetime.min
+
+
 @inventory_bp.route('/daily_transactions')
 @login_required
 def daily_transactions():
@@ -214,8 +237,7 @@ def daily_transactions():
     all_rows = entries_list + payment_rows
     all_rows.sort(
         key=lambda r: (
-            datetime.strptime(f"{(getattr(r, 'date', '') or '').strip()} {(getattr(r, 'time', '') or '').strip()}".strip(), '%Y-%m-%d %H:%M:%S')
-            if (getattr(r, 'date', None) and getattr(r, 'time', None)) else datetime.min,
+            _row_sort_datetime(r),
             0 if getattr(r, 'source_type', '') == 'Entry' else 1,
             int(getattr(r, 'id', 0) or 0),
         ),
