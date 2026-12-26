@@ -22,6 +22,9 @@ from app.services.time_money import coerce_datetime
 
 _log = logging.getLogger(__name__)
 _installed: set[type] = set()
+# Per-model map of date-typed attributes, computed once: the normaliser runs on
+# every row load, so it must not re-inspect the mapper each time.
+_columns_by_class: dict[type, dict[str, bool]] = {}
 
 
 def _date_columns(cls):
@@ -37,7 +40,12 @@ def _date_columns(cls):
 
 
 def _normalise_loaded(target, *_args):
-    keys = _date_columns(type(target))
+    cls = type(target)
+    keys = _columns_by_class.get(cls)
+    if keys is None:
+        keys = _columns_by_class[cls] = _date_columns(cls)
+    if not keys:
+        return
     for key, date_only in keys.items():
         value = target.__dict__.get(key)
         if not isinstance(value, str):
@@ -58,6 +66,7 @@ def install_text_date_normalizers(db):
         cls = mapper.class_
         if cls in _installed or not _date_columns(cls):
             continue
+        _columns_by_class[cls] = _date_columns(cls)
         event.listen(cls, 'load', _normalise_loaded)
         event.listen(cls, 'refresh', _normalise_loaded)
         _installed.add(cls)
